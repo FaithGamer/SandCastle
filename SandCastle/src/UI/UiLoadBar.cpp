@@ -78,9 +78,10 @@ namespace SandCastle
 
 		// Hack: hide filling entirely when current is effectively zero. UiFrame always
 		// instances its corners/borders at a minimum size, so a tiny progress would
-		// still leave visible artefacts regardless of the frame template used.
-		if (current < 0.01)
-			frameFilling.SetAlpha(0);
+		// still leave visible artefacts regardless of the frame template used. The frame
+		// keeps its alpha across rebuilds (SetColor only takes rgb), so a bar refilled
+		// from empty must be handed its alpha back, or it stays invisible for good.
+		frameFilling.SetAlpha(current < 0.01 ? 0 : context.fillingColor.a);
 
 		// Reposition filling frame to account for margin
 		if (frameFilling.root.Valid())
