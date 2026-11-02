@@ -274,9 +274,12 @@ namespace SandCastle
 	{
 		if (m_orthographic)
 		{
+			//Exact inverse of ScreenToWorld: the renderer scales world by
+			//zoom * reduction, so dividing by the reduction here put every point
+			//1/reduction^2 too far from the centre whenever the view is letterboxed.
 			Vec2f screenNorm =
-				Vec2f(-worldPosition.x / m_aspectRatio * zoom / m_reduction, worldPosition.y * zoom / m_reduction)
-				- Vec2f(-m_position.x / m_aspectRatio * zoom / m_reduction, m_position.y * zoom / m_reduction);
+				Vec2f(-worldPosition.x / m_aspectRatio * zoom * m_reduction, worldPosition.y * zoom * m_reduction)
+				- Vec2f(-m_position.x / m_aspectRatio * zoom * m_reduction, m_position.y * zoom * m_reduction);
 			return Vec2f((-screenNorm.x + 0.5f) * screenSize.x, (-screenNorm.y + 0.5f) * screenSize.y);
 		}
 		else
