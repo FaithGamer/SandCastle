@@ -1,5 +1,6 @@
 #pragma once
 
+#include <deque>
 #include <miniaudio/miniaudio.h>
 #include "SandCastle/Internal/Singleton.h"
 #include "SandCastle/Audio/SoundHandle.h"
@@ -87,8 +88,8 @@ namespace SandCastle
 		std::vector<bool> m_muteWhenMinimized;
 		std::vector<float> m_preMinimizeVolumes;
 		bool m_minimizeMuted = false;
-		std::vector<Sound> m_sounds;
-		std::vector<HighrateSound> m_hrSounds;
+		std::deque<Sound> m_sounds; // deque: MakeSound hands out pointers, which must survive later emplaces
+		std::deque<HighrateSound> m_hrSounds;
 	
 		float m_spikeDetector = 0.f;
 		std::vector<float> m_spikeLastVolumes;

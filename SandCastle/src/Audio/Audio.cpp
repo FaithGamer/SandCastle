@@ -30,8 +30,6 @@ namespace SandCastle
 	}
 	void Audio::PostAssetInit()
 	{
-		m_sounds.reserve(m_soundCount);
-		m_hrSounds.reserve(m_soundCount);
 	}
 
 	void Audio::LoadSound(const String& path)
