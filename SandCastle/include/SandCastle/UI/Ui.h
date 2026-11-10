@@ -102,8 +102,10 @@ namespace SandCastle
 		template <typename... Ts>
 		static UiTxt* TextLoc(const String& key, float width = -1.f, Ts... args);
 		/// @brief Image element loading the sprite from the Assets store by name.
+		/// A name that isn't registered logs an error and draws nothing, as a null Sprite does.
 		static UiImg* Image(String sprite);
-		/// @brief Image element using an existing Sprite pointer.
+		/// @brief Image element using an existing Sprite pointer. Null is allowed: it logs
+		/// an error and the image stands at size zero, drawing nothing.
 		static UiImg* Image(Sprite* sprite);
 		/// @brief Button with a text label.
 		static UiBtn* Button(std::string_view utf8);

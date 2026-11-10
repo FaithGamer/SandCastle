@@ -198,6 +198,7 @@ Click-released only fires if the press started on the same element (`pressed` fl
 ### Image — `Ui::Image(name)` / `Ui::Image(Sprite*)`
 
 - Single sprite, size = sprite pixel size, origin compensated to top-left. `SetSprite` swaps at runtime (re-anchors), `SetColor` tints.
+- A missing sprite never crashes: a null `Sprite*` or an unregistered name logs an error and gives an image of size zero that draws nothing.
 - Not interactive until you attach a listener. Images with `ListenClickPressed` are the games' lightweight icon-buttons.
 - The "scaled square" idiom: a 1×1 (or small) white `square.png` image stretched via `img->root.gtr()->SetScale(...)` makes backings, scrims, glows, scrollbar tracks — the engine has no rectangle-fill primitive. Set `SetAbsolutePos(true)` on it so layout ignores it.
 

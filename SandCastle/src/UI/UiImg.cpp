@@ -16,13 +16,14 @@ namespace SandCastle
 		auto tr = root.Get<Transform>();
 		auto rd = root.Get<SpriteRender>();
 		auto spr = rd->GetSprite();
-		auto dim = spr->GetDimensions();
-		Vec2f offset = {
-			((float)spr->orgX + 0.5f) * dim.x,
-			((float)spr->orgY - 0.5f) * dim.y
-		};
-
-		pos += offset;
+		if (spr)
+		{
+			auto dim = spr->GetDimensions();
+			pos += Vec2f{
+				((float)spr->orgX + 0.5f) * dim.x,
+				((float)spr->orgY - 0.5f) * dim.y
+			};
+		}
 		
 
 		if (parent != nullptr)

@@ -548,13 +548,28 @@ namespace SandCastle
 		render->SetMaterial(i->m_context.material->GetID());
 		auto spr = render->GetSprite();
 		image->sprite = spr;
-		image->size = image->sprite->GetDimensions();
+		if (spr)
+		{
+			image->size = spr->GetDimensions();
+		}
+		else
+		{
+			// Art not drawn yet, or a lookup that came back empty: the image stands at
+			// size zero and draws nothing (SpriteRenderSystem skips a null sprite).
+			image->size = { 0.f, 0.f };
+			LOG_ERROR("Ui::Image: no sprite, drawing nothing.");
+		}
 
 		i->NewElem(image, parent);
 		return image;
 	}
 	UiImg* Ui::Image(String sprite)
 	{
+		if (!Assets::HasSprite(sprite))
+		{
+			LOG_ERROR("Ui::Image: sprite '{}' doesn't exist, drawing nothing.", sprite);
+			return Image((Sprite*)nullptr);
+		}
 		return Image(Assets::Get<Sprite>(sprite));
 	}
 

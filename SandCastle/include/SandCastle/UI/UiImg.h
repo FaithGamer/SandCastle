@@ -17,7 +17,7 @@ namespace SandCastle
 	public:
 		UiElem::Type GetType() const override;
 		void SetPosition(Vec2f pos) override;
-		/// @brief Replace the displayed sprite.
+		/// @brief Replace the displayed sprite. Null draws nothing.
 		void SetSprite(Sprite* sprite);
 		/// @brief Tint the displayed sprite.
 		void SetColor(const Color& color);
