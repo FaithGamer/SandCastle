@@ -16,8 +16,8 @@ namespace SandCastle
 		~SoundHandle();
 		SoundHandle(const SoundHandle& obj);
 		SoundHandle& operator=(const SoundHandle& obj);
-		SoundHandle(const SoundHandle&& obj);
-		SoundHandle& operator=(const SoundHandle&& obj);
+		SoundHandle(SoundHandle&& obj) noexcept;
+		SoundHandle& operator=(SoundHandle&& obj) noexcept;
 		void Play();
 		/// @brief Start at an absolute audio-clock time (see Audio::GetTime). Sample-accurate
 		/// relative to every other sound scheduled on the same clock.
@@ -33,6 +33,8 @@ namespace SandCastle
 		/// @brief Length of the sound in audio-clock frames (0 if unknown).
 		uint64_t GetLengthInFrames();
 	private:
+		/// @brief Drop this handle's reference, freeing the ma_sound with the last one.
+		void Release();
 		int* m_refcount = nullptr;
 		ma_sound* m_sound = nullptr;
 

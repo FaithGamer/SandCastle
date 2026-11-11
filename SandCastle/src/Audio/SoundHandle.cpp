@@ -13,6 +13,11 @@ namespace SandCastle
 	}
 	SoundHandle::~SoundHandle()
 	{
+		Release();
+	}
+
+	void SoundHandle::Release()
+	{
 		if (m_sound != nullptr)
 		{
 			*m_refcount = *m_refcount - 1;
@@ -24,6 +29,8 @@ namespace SandCastle
 				delete m_refcount;
 			}
 		}
+		m_sound = nullptr;
+		m_refcount = nullptr;
 	}
 
 	SoundHandle::SoundHandle(const SoundHandle& obj)
@@ -36,28 +43,33 @@ namespace SandCastle
 
 	SoundHandle& SoundHandle::operator=(const SoundHandle& obj)
 	{
+		if (this == &obj || m_sound == obj.m_sound)
+			return *this;
+		Release();
 		m_sound = obj.m_sound;
 		m_refcount = obj.m_refcount;
 		if (m_sound != nullptr)
 			*m_refcount = *m_refcount + 1;
 		return *this;
-
 	}
 
-	SoundHandle::SoundHandle(const SoundHandle&& obj)
+	SoundHandle::SoundHandle(SoundHandle&& obj) noexcept
 	{
 		m_sound = obj.m_sound;
 		m_refcount = obj.m_refcount;
-		if (m_sound != nullptr)
-			*m_refcount = *m_refcount + 1;
+		obj.m_sound = nullptr;
+		obj.m_refcount = nullptr;
 	}
 
-	SoundHandle& SoundHandle::operator=(const SoundHandle&& obj)
+	SoundHandle& SoundHandle::operator=(SoundHandle&& obj) noexcept
 	{
+		if (this == &obj)
+			return *this;
+		Release();
 		m_sound = obj.m_sound;
 		m_refcount = obj.m_refcount;
-		if (m_sound != nullptr)
-			*m_refcount = *m_refcount + 1;
+		obj.m_sound = nullptr;
+		obj.m_refcount = nullptr;
 		return *this;
 	}
 
