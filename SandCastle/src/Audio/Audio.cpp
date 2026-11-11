@@ -8,6 +8,8 @@
 #include "SandCastle/Core/Log.h"
 #include "SandCastle/Audio/Sound.h"
 #include "SandCastle/Render/Window.h"
+#include "SandCastle/Core/Time.h"
+#include <cmath>
 
 namespace SandCastle
 {
@@ -84,6 +86,7 @@ namespace SandCastle
 		auto& sound = i->m_sounds.emplace_back(Sound(GetChannel(channel)));
 		sound.AddVariant(filename);
 		sound.m_id = i->m_sounds.size()-1;
+		i->m_allSounds.push_back(&sound);
 		return &sound;
 	}
 
@@ -93,7 +96,85 @@ namespace SandCastle
 		auto& sound = i->m_hrSounds.emplace_back(HighrateSound(GetChannel(channel)));
 		sound.AddVariant(filename);
 		sound.m_id = i->m_hrSounds.size() - 1;
+		i->m_allSounds.push_back(&sound);
 		return &sound;
+	}
+
+	size_t Audio::GetSoundCount()
+	{
+		return Instance()->m_allSounds.size();
+	}
+
+	Sound* Audio::GetSound(size_t i)
+	{
+		auto ins = Instance();
+		return i < ins->m_allSounds.size() ? ins->m_allSounds[i] : nullptr;
+	}
+
+	void Audio::SetPlayRateWindow(float seconds)
+	{
+		Instance()->m_rateWindow = seconds > 0.01f ? seconds : 0.01f;
+	}
+
+	float Audio::GetPlayRateWindow()
+	{
+		return Instance()->m_rateWindow;
+	}
+
+	SoundHandle Audio::MakeHandleOnGroup(const String& soundPath, ma_sound_group* group, bool play)
+	{
+		auto i = Instance();
+		ma_sound* masound = new ma_sound;
+		ma_sound_init_from_file(i->m_engine, soundPath.c_str(), MA_SOUND_FLAG_DECODE, group, NULL, masound);
+		if (play)
+			ma_sound_start(masound);
+		return SoundHandle(masound);
+	}
+
+	SoundFilter* Audio::MakeSoundFilter(unsigned int channel)
+	{
+		auto i = Instance();
+		if (channel >= i->m_channels.size())
+			return nullptr;
+		SoundFilter* filter = new SoundFilter;
+		if (ma_sound_group_init(i->m_engine, MA_SOUND_FLAG_NO_PITCH | MA_SOUND_FLAG_NO_SPATIALIZATION,
+			i->m_channels[channel], &filter->bus) != MA_SUCCESS)
+		{
+			LOG_ERROR("Can't initialize a sound's filter bus.");
+			delete filter;
+			return nullptr;
+		}
+		ma_hpf_node_config cfg = ma_hpf_node_config_init(ma_engine_get_channels(i->m_engine),
+			ma_engine_get_sample_rate(i->m_engine), 20.0, 2);
+		if (ma_hpf_node_init(ma_engine_get_node_graph(i->m_engine), &cfg, NULL, &filter->hpf) != MA_SUCCESS)
+		{
+			LOG_ERROR("Can't initialize a sound's high-pass node.");
+			ma_sound_group_uninit(&filter->bus);
+			delete filter;
+			return nullptr;
+		}
+		// Born attached to the endpoint: kept out of the graph until engaged.
+		ma_node_detach_output_bus(&filter->hpf, 0);
+		return filter;
+	}
+
+	void Audio::EngageSoundFilter(SoundFilter* filter, unsigned int channel, bool engage)
+	{
+		auto i = Instance();
+		if (!filter || filter->engaged == engage || channel >= i->m_channels.size())
+			return;
+		ma_sound_group* out = i->m_channels[channel];
+		if (engage)
+		{
+			ma_node_attach_output_bus(&filter->hpf, 0, out, 0);
+			ma_node_attach_output_bus(&filter->bus, 0, &filter->hpf, 0);
+		}
+		else
+		{
+			ma_node_attach_output_bus(&filter->bus, 0, out, 0);
+			ma_node_detach_output_bus(&filter->hpf, 0);
+		}
+		filter->engaged = engage;
 	}
 
 	String Audio::Path(const String& filename)
@@ -155,6 +236,8 @@ namespace SandCastle
 
 	Audio::~Audio()
 	{
+		for (Sound* sound : m_allSounds)
+			sound->ReleaseFilter();
 		for (auto& sound : m_maSounds)
 		{
 			ma_sound_uninit(sound);
@@ -170,6 +253,11 @@ namespace SandCastle
 	void Audio::Update()
 	{
 		SpikeProtectionUpdate();
+		const float delta = Time::UnscaledDelta();
+		Sound::s_rateDecay = std::exp(-delta / m_rateWindow);
+		Sound::s_rateGain = 1.f / m_rateWindow;
+		// The high-pass cutoff glides over ~30 ms (its time constant), in log-frequency.
+		Sound::s_cutoffGlide = 1.f - std::exp(-delta / 0.03f);
 		for (int i = 0; i < m_sounds.size(); i++)
 		{
 			m_sounds[i].Update();

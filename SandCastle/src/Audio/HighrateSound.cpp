@@ -61,7 +61,7 @@ namespace SandCastle
 			{
 				m_mergeVolumeTarget[i] = ComputeMergeVolume(i);
 				m_mergeVolume[i] = Math::Lerp(m_mergeVolume[i], m_mergeVolumeTarget[i], delta * 5.f);
-				m_mergeSounds[i].SetVolume(m_mergeVolume[i]);
+				m_mergeSounds[i].SetVolume(m_mergeVolume[i] * m_gain);
 	
 				m_mergePitchTarget[i] = ComputeMergePitch(i);
 				m_mergePitch[i] = Math::Lerp(m_mergePitch[i], m_mergePitchTarget[i], delta * 5.f);
@@ -99,11 +99,18 @@ namespace SandCastle
 	{
 		m_playingMerged = true;
 
-		m_mergeSounds[i] = Audio::MakeHandle(m_mergePath[i], m_channel, false);
+		m_mergeSounds[i] = MakeInstance(m_mergePath[i], false);
 		m_mergeVolume[i] = 0.f;
 		m_mergeSounds[i].SetVolume(m_mergeVolume[i]);
 		m_mergeSounds[i].SetLoop(true);
 		m_mergeSounds[i].Play();
+	}
+
+	void HighrateSound::ReleaseFilter()
+	{
+		for (auto& merged : m_mergeSounds)
+			merged.Stop();
+		Sound::ReleaseFilter();
 	}
 
 	void HighrateSound::StopMerged(int i)

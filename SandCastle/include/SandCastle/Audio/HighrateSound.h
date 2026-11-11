@@ -32,6 +32,8 @@ namespace SandCastle
 		double GetRate();
 		void SetPitch(float pitch) override;
 
+	protected:
+		void ReleaseFilter() override;
 	private:
 		void PlayMerged(int i);
 		void StopMerged(int i);
