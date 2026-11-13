@@ -131,7 +131,9 @@ PBO streaming:
 - `texture.SetPBOStreaming(true)` — uses two PBOs round-robined for asynchronous uploads.
 - `texture.UpdateRegion(x, y, w, h, rgba8Bytes)` — partial upload.
 
-Get pixels back on the CPU only if `TextureImportSettings::keepData = true`.
+Get pixels back on the CPU only if `TextureImportSettings::keepData = true`: `GetPixels()` is then the RGBA8 image (`size.x * size.y * 4` bytes, rows bottom up: `Assets` loads with `stbi_set_flip_vertically_on_load(true)`, so row 0 is the image's bottom row), and `nullptr` otherwise (also for empty, region and render textures).
+
+Ownership: a `Texture` owns its CPU pixels (freed by its destructor) but not its GL texture, which copies share (a copy keeps the same GL id and deep-copies the kept pixels; a move hands over both). `Destroy()` frees the GL texture, the PBOs and the pixels, so it kills the GL id of every copy too. `Reload()` (hot reload) frees and reloads the pixels and replaces the GL id, re-reading `keepData` from the new settings.
 
 ## Sprites and animations
 

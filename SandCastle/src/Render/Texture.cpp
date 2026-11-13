@@ -19,6 +19,30 @@ namespace SandCastle
 		Copy(texture);
 	}
 
+	Texture::Texture(Texture&& texture) noexcept
+	{
+		Move(texture);
+	}
+
+	Texture& Texture::operator=(const Texture& texture)
+	{
+		if (this != &texture)
+			Copy(texture);
+		return *this;
+	}
+
+	Texture& Texture::operator=(Texture&& texture) noexcept
+	{
+		if (this != &texture)
+			Move(texture);
+		return *this;
+	}
+
+	Texture::~Texture()
+	{
+		FreePixels();
+	}
+
 	Texture::Texture(std::string path, TextureImportSettings importSettings)
 		: m_size(0, 0), m_nbChannels(0), m_pixels(nullptr), m_id(0), m_importSettings(importSettings)
 	{
@@ -251,38 +275,87 @@ namespace SandCastle
 	{
 		WaitIfPending();
 		glDeleteTextures(1, &m_id);
-		if (m_importSettings.keepData)
-		{
-			stbi_image_free(m_pixels);
-		}
+		m_id = 0;
+		FreePixels();
+		m_importSettings = importSettings;
+		m_ppu = 1.f / importSettings.pixelPerUnit;
 		LoadFromFile(path);
 		Generate(importSettings);
 	}
 
 	void Texture::Copy(const Texture& texture)
 	{
+		FreePixels();
 		m_importSettings = texture.m_importSettings;
 		m_ppu = texture.m_ppu;
 		m_size = texture.m_size;
 		m_nbChannels = texture.m_nbChannels;
 		m_id = texture.m_id;
+		if (texture.m_pixels)
+		{
+			const size_t bytes = static_cast<size_t>(m_size.x) * static_cast<size_t>(m_size.y) * 4; // always loaded as RGBA8
+			// malloc, so FreePixels' stbi_image_free (free) releases it like an stb buffer
+			m_pixels = static_cast<unsigned char*>(malloc(bytes));
+			ASSERT_LOG_ERROR(m_pixels, "Texture copy: out of memory for the kept pixels.");
+			memcpy(m_pixels, texture.m_pixels, bytes);
+		}
 		m_pbos[0] = 0;
 		m_pbos[1] = 0;
 		m_currentPBO = 0;
 		m_pboSize = 0;
 		m_pboEnabled = false;
-		m_pendingFence = { 0 };
+		if (GLsync old = m_pendingFence.exchange(0, std::memory_order_acq_rel))
+			glDeleteSync(old);
+	}
+
+	void Texture::Move(Texture& texture)
+	{
+		FreePixels();
+		m_importSettings = texture.m_importSettings;
+		m_ppu = texture.m_ppu;
+		m_size = texture.m_size;
+		m_nbChannels = texture.m_nbChannels;
+		m_id = texture.m_id;
+		m_pixels = texture.m_pixels;
+		m_pbos[0] = texture.m_pbos[0];
+		m_pbos[1] = texture.m_pbos[1];
+		m_currentPBO = texture.m_currentPBO;
+		m_pboSize = texture.m_pboSize;
+		m_pboEnabled = texture.m_pboEnabled;
+		GLsync old = m_pendingFence.exchange(texture.m_pendingFence.exchange(0, std::memory_order_acq_rel), std::memory_order_acq_rel);
+		if (old) glDeleteSync(old);
+
+		texture.m_id = 0;
+		texture.m_pixels = nullptr;
+		texture.m_pbos[0] = 0;
+		texture.m_pbos[1] = 0;
+		texture.m_currentPBO = 0;
+		texture.m_pboSize = 0;
+		texture.m_pboEnabled = false;
+	}
+
+	void Texture::FreePixels()
+	{
+		if (m_pixels)
+		{
+			stbi_image_free(m_pixels);
+			m_pixels = nullptr;
+		}
 	}
 
 	void Texture::Destroy()
 	{
-		glDeleteTextures(1, &m_id);
-		if (m_importSettings.keepData)
-		{
-			stbi_image_free(m_pixels);
-		}
+		WaitIfPending();
+		if (m_id)
+			glDeleteTextures(1, &m_id);
+		m_id = 0;
+		FreePixels();
 		if (m_pbos[0] || m_pbos[1])
 			glDeleteBuffers(2, m_pbos);
+		m_pbos[0] = m_pbos[1] = 0;
+		m_currentPBO = 0;
+		m_pboSize = 0;
+		m_pboEnabled = false;
 	}
 
 	void Texture::Bind(uint32_t textureUnit) const

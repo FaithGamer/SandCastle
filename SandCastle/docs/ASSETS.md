@@ -54,7 +54,7 @@ Fields recognised:
 - `filtering` — `Linear` or `Nearest` (use Nearest for pixel art).
 - `wrapping` — `Clamp` or `Repeat`.
 - `pixelPerUnit` — texels per world unit (drives sprite world dimensions).
-- `useMipmaps`, `keepData`, `lodMin`, `lodMax`.
+- `useMipmaps`, `keepData` (keep the RGBA8 pixels on the CPU, read through `Texture::GetPixels()`, refreshed by hot reload), `lodMin`, `lodMax`.
 - A spritesheet block describing rect grid → `Sprite` ids `<file>_<row>_<col>` (row 0 = top row).
 
 ## `.anim` files

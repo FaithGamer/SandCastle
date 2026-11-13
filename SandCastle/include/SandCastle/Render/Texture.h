@@ -19,8 +19,19 @@ namespace SandCastle
     public:
         /// @brief Empty texture (zero-sized, no GL handle).
         Texture();
-        /// @brief Copy-construct (shares no GL state; reuploads).
+        /// @brief Copy-construct. Shares the source's GL texture id (no reupload,
+        /// no new GL object) and deep-copies the CPU pixels when the source kept them.
         Texture(const Texture& texture);
+        /// @brief Move-construct. Takes the source's GL id and CPU pixels; the source
+        /// is left empty (no id, no pixels).
+        Texture(Texture&& texture) noexcept;
+        /// @brief Copy-assign, as the copy constructor; frees this texture's own pixels first.
+        Texture& operator=(const Texture& texture);
+        /// @brief Move-assign, as the move constructor; frees this texture's own pixels first.
+        Texture& operator=(Texture&& texture) noexcept;
+        /// @brief Frees the CPU pixels this object owns. Never touches the GL
+        /// texture, which copies may share: call Destroy() for that.
+        ~Texture();
         /// @brief Load from an image file on disk (PNG, JPG, etc. via stb_image).
         Texture(std::string path, TextureImportSettings importSettings = TextureImportSettings::defaultSettings);
         /// @brief Load from an in-memory encoded image buffer.
@@ -35,7 +46,8 @@ namespace SandCastle
         /// @brief Reload the texture from disk (used by Assets::HotReload).
         void Reload(std::string path, TextureImportSettings importSettings = TextureImportSettings::defaultSettings);
 
-        /// @brief Free the underlying GL handle and CPU pixels.
+        /// @brief Free the underlying GL handle, PBOs and CPU pixels. The GL id is
+        /// shared with every copy of this texture: their id is dead after this too.
         void Destroy();
 
         /// @brief Bind to a sampler slot for the next draw call.
@@ -62,6 +74,8 @@ namespace SandCastle
     private:
         friend Assets;
         void Copy(const Texture& texture);
+        void Move(Texture& texture);
+        void FreePixels();
         inline void LoadFromMemory(unsigned char* buffer, int size);
         inline void LoadFromFile(std::string paths);
         inline void Generate(TextureImportSettings importSettings);
@@ -76,9 +90,9 @@ namespace SandCastle
         TextureImportSettings m_importSettings;
         float m_ppu = 1.f;
         Vec2i m_size;
-        int m_nbChannels;
-        unsigned char* m_pixels;
-        GLuint m_id;
+        int m_nbChannels = 0;
+        unsigned char* m_pixels = nullptr;
+        GLuint m_id = 0;
 
         // ---- PBO state ----
         GLuint m_pbos[2] = { 0, 0 };

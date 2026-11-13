@@ -39,7 +39,7 @@ namespace SandCastle
 		Asset()
 		{
 		}
-		Asset(T&& ptr) : m_data(ptr)
+		Asset(T&& ptr) : m_data(std::move(ptr))
 		{
 
 		}
