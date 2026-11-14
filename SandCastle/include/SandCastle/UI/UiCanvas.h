@@ -46,6 +46,9 @@ namespace SandCastle
 		/// @brief Tint the canvas frame (rgb, multiplied into its art). Kept across resizes
 		/// and Ui::ChangeFrame. No-op on a canvas built without a frame.
 		void SetFrameColor(Color color);
+		/// @brief Set the canvas frame's alpha (0-255), on top of its art's own. Kept across
+		/// resizes and Ui::ChangeFrame. No-op on a canvas built without a frame.
+		void SetFrameAlpha(unsigned int alpha);
 
 	public:
 		Signal<UiCanvas*> mustUpdateSignal;

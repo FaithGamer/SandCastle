@@ -458,6 +458,11 @@ namespace SandCastle
 		if (frame)
 			frame->SetColor(color);
 	}
+	void UiCanvas::SetFrameAlpha(unsigned int alpha)
+	{
+		if (frame)
+			frame->SetAlpha(alpha);
+	}
 	void UiCanvas::SetSize(Vec2f Size)
 	{
 		if (Size.x > 0.f)
