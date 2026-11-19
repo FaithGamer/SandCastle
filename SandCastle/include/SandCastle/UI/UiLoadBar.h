@@ -24,6 +24,8 @@ namespace SandCastle
 		void SetCompact(bool compact);
 		/// @brief Suffix appended to the value label (e.g. " HP").
 		void SetSuffix(String Suffix);
+		/// @brief Nudge the label off the bar's centre, in UI units (y up): {0, -1} sets it 1px lower.
+		void SetLabelOffset(Vec2f offset);
 		/// @brief current / goal in [0, 1].
 		double GetProgress() const;
 		/// @brief Current absolute value.
@@ -41,6 +43,7 @@ namespace SandCastle
 		UiFrame frameFilling;
 		Sentence label;
 		String suffix="";
+		Vec2f labelOffset = Vec2f(0.f, 0.f);
 		double current = 0.0;
 		double goal = 1.0;
 		bool compact = false;

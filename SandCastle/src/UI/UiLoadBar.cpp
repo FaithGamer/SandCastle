@@ -43,6 +43,12 @@ namespace SandCastle
 		UpdateLabel();
 	}
 
+	void UiLoadBar::SetLabelOffset(Vec2f offset)
+	{
+		labelOffset = offset;
+		UpdateLabel();
+	}
+
 	double UiLoadBar::GetProgress() const
 	{
 		if (goal <= 0.0) return 0.0;
@@ -135,7 +141,7 @@ namespace SandCastle
 		// Center label in the bar
 		float labelX = (size.x - label.size.x) * 0.5f;
 		float labelY = -(size.y - label.size.y) * 0.5f;
-		label.root.Get<Transform>()->Move(labelX, labelY, -2.f);
+		label.root.Get<Transform>()->Move(labelX + labelOffset.x, labelY + labelOffset.y, -2.f);
 		root.AddChild(label.root);
 	}
 }
