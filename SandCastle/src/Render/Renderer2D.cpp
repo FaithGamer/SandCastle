@@ -19,6 +19,11 @@
 #include "SandCastle/Core/Math.h"
 #include "SandCastle/Core/Time.h"
 #include "SandCastle/Internal/ImGuiLoader.h"
+#include <stb/stb_image_write.h>
+#include <atomic>
+#include <filesystem>
+#include <mutex>
+#include <thread>
 
 //GPU timestamp at the end of each phase of the frame (see GpuProfiler). Distrib
 //builds don't measure.
@@ -30,6 +35,12 @@
 
 namespace SandCastle
 {
+	//SaveScreenshot's requests and its count of files not written yet. File statics, not
+	//members: a writer thread may still be counting down while the process exits.
+	static std::mutex s_screenshotLock;
+	static std::vector<std::string> s_screenshotPaths;
+	static std::atomic<int> s_screenshotsPending{ 0 };
+
 	//FBO sizes are floored to even so the texture matches the even-floored
 	//viewport (Window::Bind / RenderTexture::Bind). An odd-sized texture
 	//sampled over an even viewport shears every composite by a fraction of
@@ -502,6 +513,8 @@ namespace SandCastle
 		// The letterbox scissor is a game-scene clip; the dev ImGui overlay and
 		// the software cursor overlay must draw to the full window.
 		glDisable(GL_SCISSOR_TEST);
+
+		CaptureScreenshots();
 
 #ifdef SC_IMGUI
 		if (ImGuiLoader::enabled)
@@ -1273,6 +1286,70 @@ namespace SandCastle
 	const GpuProfiler::Profile& Renderer2D::GetGpuProfile()
 	{
 		return Instance()->m_gpuProfiler.GetProfile();
+	}
+
+	void Renderer2D::SaveScreenshot(const std::string& path)
+	{
+		std::lock_guard lock(s_screenshotLock);
+		s_screenshotPaths.push_back(path);
+		s_screenshotsPending++;
+	}
+
+	int Renderer2D::PendingScreenshots()
+	{
+		return s_screenshotsPending.load();
+	}
+
+	void Renderer2D::CaptureScreenshots()
+	{
+		std::vector<std::string> paths;
+		{
+			std::lock_guard lock(s_screenshotLock);
+			if (s_screenshotPaths.empty())
+				return;
+			paths.swap(s_screenshotPaths);
+		}
+		int x = 0, y = 0, w = 0, h = 0;
+		Window::GetSceneRect(x, y, w, h);
+		if (w <= 0 || h <= 0)
+		{
+			LOG_WARN("SaveScreenshot: no frame to read ({0}x{1}), {2} screenshot(s) dropped.", w, h, paths.size());
+			s_screenshotsPending -= (int)paths.size();
+			return;
+		}
+		//The window's back buffer, which the frame just finished drawing into.
+		auto pixels = std::make_shared<std::vector<uint8_t>>((size_t)w * (size_t)h * 4);
+		glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+		glPixelStorei(GL_PACK_ALIGNMENT, 1);
+		glReadPixels(x, y, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels->data());
+
+		//Encoded off the render thread: GL rows run bottom up, and the window's alpha is
+		//whatever the last pass wrote, so the file is opaque RGB, top row first.
+		std::thread([pixels, w, h, paths = std::move(paths)]()
+			{
+				std::vector<uint8_t> rgb((size_t)w * (size_t)h * 3);
+				for (int row = 0; row < h; ++row)
+				{
+					const uint8_t* src = pixels->data() + (size_t)(h - 1 - row) * (size_t)w * 4;
+					uint8_t* dst = rgb.data() + (size_t)row * (size_t)w * 3;
+					for (int col = 0; col < w; ++col)
+					{
+						dst[col * 3 + 0] = src[col * 4 + 0];
+						dst[col * 3 + 1] = src[col * 4 + 1];
+						dst[col * 3 + 2] = src[col * 4 + 2];
+					}
+				}
+				for (const std::string& path : paths)
+				{
+					std::error_code ec;
+					const std::filesystem::path parent = std::filesystem::path(path).parent_path();
+					if (!parent.empty())
+						std::filesystem::create_directories(parent, ec);
+					if (!stbi_write_png(path.c_str(), w, h, 3, rgb.data(), w * 3))
+						LOG_WARN("SaveScreenshot: could not write {0}", path);
+					s_screenshotsPending--;
+				}
+			}).detach();
 	}
 
 	void Renderer2D::StartBatch(QuadBatch& batch)

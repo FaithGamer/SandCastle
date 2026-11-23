@@ -317,6 +317,18 @@ namespace SandCastle
 		/// the last half second (see GpuProfiler). Render thread only, so read it from
 		/// System::OnImGui. Stays empty in distrib builds, which never measure.
 		static const GpuProfiler::Profile& GetGpuProfile();
+		/// @brief Save the next frame the render thread draws as a PNG at `path` (its
+		/// folders made as needed). It is the game's finished frame inside the letterbox
+		/// (Window::GetSceneRect), post passes and UI included, read BEFORE the dev ImGui
+		/// overlay and the software cursor are drawn, so neither is ever in it. Any thread;
+		/// returns at once. The render thread reads the pixels back (one glReadPixels, a few
+		/// ms at 1080p); the PNG is encoded and written on a thread of its own, so the frame
+		/// never waits for the encoding. Several requests before one frame all take it.
+		/// A file still being written when the process exits is lost.
+		static void SaveScreenshot(const std::string& path);
+		/// @brief Screenshots asked for and not written yet (any thread): what a caller
+		/// taking them often reads to avoid piling them up.
+		static int PendingScreenshots();
 
 		/// @brief Internal: forwarded by Window when its pixel size changes.
 		void OnWindowResize(Vec2u size);
@@ -332,6 +344,9 @@ namespace SandCastle
 		friend Singleton<Renderer2D>;
 		friend class LoadingScreen;
 		Renderer2D();
+		//Render thread, after the scene and before the dev overlay: reads the frame back
+		//for every SaveScreenshot asked since the last frame.
+		void CaptureScreenshots();
 
 
 		void InitThread();

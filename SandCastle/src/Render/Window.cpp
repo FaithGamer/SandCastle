@@ -765,6 +765,23 @@ namespace SandCastle
 		Instance()->m_letterboxActive = false;
 	}
 
+	void Window::GetSceneRect(int& x, int& y, int& width, int& height)
+	{
+		auto ins = Instance();
+		if (ins->m_letterboxActive)
+		{
+			x = ins->m_letterboxX;
+			y = ins->m_letterboxY;
+			width = ins->m_letterboxW;
+			height = ins->m_letterboxH;
+			return;
+		}
+		x = 0;
+		y = 0;
+		width = (int)Math::FloorToEven(ins->m_pixelSize.x);
+		height = (int)Math::FloorToEven(ins->m_pixelSize.y);
+	}
+
 	void Window::ApplyScissor()
 	{
 		if (m_letterboxActive)

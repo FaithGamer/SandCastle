@@ -49,6 +49,10 @@ namespace SandCastle
 		static void SetLetterbox(int x, int y, int width, int height);
 		/// @brief Remove the letterbox scissor (full-window drawing).
 		static void ClearLetterbox();
+		/// @brief The rect the game scene is drawn into, in window pixels (GL
+		/// bottom-left origin): the letterbox when one is set, else the whole
+		/// window as the render thread binds it (sizes floored to even).
+		static void GetSceneRect(int& x, int& y, int& width, int& height);
 		static void ShowCursor(bool showCursor);
 		/// @brief Set a custom cursor from a BMP file. The OS cursor is hidden
 		/// over the window and the engine draws the cursor texture itself as a
