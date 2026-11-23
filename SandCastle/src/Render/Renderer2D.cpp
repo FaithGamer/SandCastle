@@ -1317,9 +1317,10 @@ namespace SandCastle
 			s_screenshotsPending -= (int)paths.size();
 			return;
 		}
-		//The window's back buffer, which the frame just finished drawing into.
+		//The window's back buffer, which the frame just finished drawing into (its
+		//stand-in while minimized: Window::Bind binds whichever the frame drew to).
 		auto pixels = std::make_shared<std::vector<uint8_t>>((size_t)w * (size_t)h * 4);
-		glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+		Window::Instance()->Bind();
 		glPixelStorei(GL_PACK_ALIGNMENT, 1);
 		glReadPixels(x, y, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels->data());
 

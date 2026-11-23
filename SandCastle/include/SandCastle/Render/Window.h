@@ -14,6 +14,8 @@
 
 namespace SandCastle
 {
+	class RenderTexture;
+
 	/// @brief The SDL window and OpenGL context
 	class Window : public Singleton<Window>, public RenderTarget
 	{
@@ -161,6 +163,14 @@ namespace SandCastle
 		void DestroyCursorTexture();
 		bool m_initialized = false;
 		bool m_renderWhenMiminized = false;
+		// RENDER THREAD. While the window is minimized and still asked to render
+		// (SetRenderWhenMinimized), Bind() draws into this stand-in instead of the
+		// window: a minimized window's back buffer is a placeholder (160x28 on
+		// Windows), and m_pixelSize keeps the real size (OnSDLPixelSizeChanged
+		// ignores a minimized window's), so the frame stays whole and readable
+		// (Renderer2D::SaveScreenshot). Made on the first minimized frame, kept.
+		std::shared_ptr<RenderTexture> m_standIn;
+		Vec2u m_standInSize;
 		bool m_fullscreen = false;
 		bool m_compositedFullscreen = false;
 		int m_fullscreenRepairs = 0;

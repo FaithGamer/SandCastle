@@ -5,6 +5,7 @@
 #include "SandCastle/Core/Log.h"
 #include "SandCastle/Render/Window.h"
 #include "SandCastle/Core/Math.h"
+#include "SandCastle/Render/RenderTexture.h"
 
 namespace SandCastle
 {
@@ -695,6 +696,10 @@ namespace SandCastle
 	void Window::OnSDLPixelSizeChanged(SDL_Event& event)
 	{
 		static bool recursive = false;
+		//A minimized window's size is a placeholder (160x28 on Windows): the game keeps
+		//its real one, which comes back with the restore.
+		if (GetMinimized())
+			return;
 		m_pixelSize.x = (unsigned int)event.window.data1;
 		m_pixelSize.y = (unsigned int)event.window.data2;
 		ResizeSignal.Send(m_pixelSize);
@@ -745,6 +750,21 @@ namespace SandCastle
 
 	void Window::Bind()
 	{
+		if (m_renderWhenMiminized && GetMinimized())
+		{
+			const Vec2u size((unsigned int)Math::FloorToEven(m_pixelSize.x), (unsigned int)Math::FloorToEven(m_pixelSize.y));
+			if (size.x > 0 && size.y > 0)
+			{
+				if (!m_standIn)
+					m_standIn = std::make_shared<RenderTexture>(size);
+				else if (size.x != m_standInSize.x || size.y != m_standInSize.y)
+					m_standIn->SetSize(size);
+				m_standInSize = size;
+				m_standIn->Bind();
+				ApplyScissor();
+				return;
+			}
+		}
 		glBindFramebuffer(GL_FRAMEBUFFER, 0);
 		glViewport(0, 0, Math::FloorToEven(m_pixelSize.x), Math::FloorToEven(m_pixelSize.y));
 		ApplyScissor();
