@@ -39,7 +39,9 @@ namespace SandCastle
 	{
 		sptr<Renderer2D> renderer = Renderer2D::Instance();
 		auto group = Entity::registry.group<SpriteRender, Transform>();
-		if (Window::GetMinimized())
+		//A minimized window draws nothing, unless the game asked to keep rendering
+		//(Window::SetRenderWhenMinimized): Renderer2D::Process then still runs frames.
+		if (!Window::GetRenderWhenMinimized() && Window::GetMinimized())
 			return;
 		group.each([&](Entity e, SpriteRender& sprite, Transform& tr)
 			{
