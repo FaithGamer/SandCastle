@@ -84,6 +84,11 @@ namespace SandCastle
 			self->ApplyWindowMode();
 	}
 
+	bool Window::GetCompositedFullscreen()
+	{
+		return Instance()->m_compositedFullscreen;
+	}
+
 	void Window::ApplyWindowMode()
 	{
 		SDL_Window* window = m_window;

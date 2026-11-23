@@ -38,6 +38,8 @@ namespace SandCastle
 		/// the cost of the flip fast-path and a 1px desktop strip at the screen
 		/// edge. Safe to toggle at runtime.
 		static void SetCompositedFullscreen(bool enabled);
+		/// @brief Whether fullscreen takes the capture-friendly composited path (above).
+		static bool GetCompositedFullscreen();
 		static void SetVsync(bool vsync);
 		static void ClearWindow();
 		static void RenderWindow();
