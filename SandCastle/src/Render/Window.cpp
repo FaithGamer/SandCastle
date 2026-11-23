@@ -606,8 +606,13 @@ namespace SandCastle
 
 	Vec2i Window::GetSize()
 	{
+		//A minimized window's size is a placeholder (160x28 on Windows): the last real
+		//one stands, so whatever renders while minimized keeps its resolution.
+		auto ins = Instance();
+		if (ins->m_initialized && GetMinimized() && ins->m_pixelSize.x > 0 && ins->m_pixelSize.y > 0)
+			return Vec2i((int)ins->m_pixelSize.x, (int)ins->m_pixelSize.y);
 		int w = 0, h = 0;
-		SDL_GetWindowSizeInPixels(Instance()->m_window, &w, &h);
+		SDL_GetWindowSizeInPixels(ins->m_window, &w, &h);
 		return Vec2i(w, h);
 	}
 	Vec2i Window::GetPointSize()

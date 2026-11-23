@@ -85,7 +85,8 @@ namespace SandCastle
 		/// @brief Makes no difference between fullscren and desktop fullscreen
 		/// @return True if window is fullscreen
 		static bool GetFullScreen();
-		/// @brief Get pixel size of the render area
+		/// @brief Get pixel size of the render area. While minimized, the last size
+		/// it had before (a minimized window's own is a placeholder).
 		static Vec2i GetSize();
 		/// @brief Get size of the window in point for display with higher dpi density
 		/// (retina screen, or windows using 150% scaling factor)
