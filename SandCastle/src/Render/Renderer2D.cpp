@@ -8,6 +8,7 @@
 #include "SandCastle/Render/Shader.h"
 #include "SandCastle/Render/RenderOptions.h"
 #include "SandCastle/Render/Window.h"
+#include "LoadingLogo.h"
 #include "SandCastle/Render/SpriteRender.h"
 #include "SandCastle/Render/SpriteRenderSystem.h"
 #include "SandCastle/Render/LineRendererSystem.h"
@@ -21,6 +22,7 @@
 #include "SandCastle/Internal/ImGuiLoader.h"
 #include <stb/stb_image_write.h>
 #include <atomic>
+#include <cstring>
 #include <filesystem>
 #include <mutex>
 #include <thread>
@@ -539,12 +541,16 @@ namespace SandCastle
 	}
 	void Renderer2D::LoadingFrameThread(Vec2i windowSize, float progress, Vec4f background, Vec4f bar)
 	{
-		//The bar in art pixels: a 1px outline, a 1px gap, then the fill. An art pixel
-		//is as many whole window pixels as a 360px-tall screen scales into the window,
-		//fewer if the bar and a 4px margin on each side would overflow its width, so the
-		//bar has the crisp, blocky edges of a pixel-art game's own art.
+		//The layout in art pixels: the logo (LoadingLogo.h, baked by
+		//tools/bake_loading_logo.py), a gap, then the bar: a 1px outline, a 1px gap and
+		//the fill; the whole block centred. An art pixel is as many whole window pixels as
+		//a 360px-tall screen scales into the window, fewer if the bar and a 4px margin on
+		//each side would overflow its width, so logo and bar have the crisp, blocky edges
+		//of a pixel-art game's own art.
 		constexpr int barWidth = 128;
 		constexpr int barHeight = 8;
+		constexpr int logoGap = 8;
+		constexpr int blockHeight = LoadingLogo::height + logoGap + barHeight;
 		constexpr int referenceHeight = 360;
 		constexpr int margin = 4;
 		if (windowSize.x <= 0 || windowSize.y <= 0)
@@ -553,7 +559,7 @@ namespace SandCastle
 		const int width = barWidth * px;
 		const int height = barHeight * px;
 		const int x = (windowSize.x - width) / 2;
-		const int y = (windowSize.y - height) / 2;
+		const int y = (windowSize.y - blockHeight * px) / 2;
 		const int fill = (int)((barWidth - 4) * progress) * px;
 
 		//A clear writes its alpha into the window as is, so every colour goes out opaque.
@@ -573,6 +579,36 @@ namespace SandCastle
 		rect(x, y, width, height, bar);
 		rect(x + px, y + px, width - 2 * px, height - 2 * px, background);
 		rect(x + 2 * px, y + 2 * px, fill, height - 4 * px, bar);
+
+		//The logo, one clear per run of same-coloured pixels on a row. Its pixels are
+		//blended over the background here (the window is drawn opaque); a transparent
+		//one is left as the background.
+		const int logoX = (windowSize.x - LoadingLogo::width * px) / 2;
+		const int logoTop = y + (barHeight + logoGap + LoadingLogo::height) * px;
+		auto logoColor = [&background](int i)
+			{
+				const unsigned char* p = &LoadingLogo::pixels[i * 4];
+				const float a = p[3] / 255.f;
+				return Vec4f(background.r + (p[0] / 255.f - background.r) * a,
+					background.g + (p[1] / 255.f - background.g) * a,
+					background.b + (p[2] / 255.f - background.b) * a, 1.f);
+			};
+		for (int row = 0; row < LoadingLogo::height; row++)
+		{
+			const int bottom = logoTop - (row + 1) * px;
+			int col = 0;
+			while (col < LoadingLogo::width)
+			{
+				const int i = row * LoadingLogo::width + col;
+				int run = 1;
+				while (col + run < LoadingLogo::width
+					&& std::memcmp(&LoadingLogo::pixels[i * 4], &LoadingLogo::pixels[(i + run) * 4], 4) == 0)
+					run++;
+				if (LoadingLogo::pixels[i * 4 + 3] != 0)
+					rect(logoX + col * px, bottom, run * px, px, logoColor(i));
+				col += run;
+			}
+		}
 		//Must end off: CreateSubTextureThread's blit (UI frames make it during a game's
 		//init) is clipped by the scissor test and never sets it.
 		glDisable(GL_SCISSOR_TEST);

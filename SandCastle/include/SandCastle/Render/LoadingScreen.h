@@ -34,7 +34,8 @@ namespace SandCastle
 	/// that frame replaces it.
 	/// A report at least 16 ms after the last frame pumps the window's events (which is
 	/// what keeps the OS from flagging the window "Not Responding") and presents a frame:
-	/// the background colour and a centred bar laid out in whole pixel-art pixels (see
+	/// the background colour, the engine's baked logo and a bar under it, centred and laid
+	/// out in whole pixel-art pixels (see
 	/// Renderer2D::LoadingFrameThread). Nothing is pumped or drawn between two reports,
 	/// so a single long file (a big sound, decoded whole) holds the bar still, nor once
 	/// the bar is complete: the rest of the boot, the game's own init and the first

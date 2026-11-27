@@ -308,6 +308,9 @@
     <ClInclude Include="src\pch.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\Render\LoadingLogo.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="include\SandCastle\Audio\Audio.h">
       <Filter>Header Files</Filter>
     </ClInclude>
