@@ -44,6 +44,9 @@ namespace SandCastle
 		void PlayAt(uint64_t engineFrame, bool loop = false);
 		/// @brief Length of the first variant in audio-clock frames (0 if unknown).
 		uint64_t GetLengthInFrames();
+		/// @brief Turn looping on or off for the instances playing now (later plays choose
+		/// their own). Off, a looping instance finishes its current pass and stops there.
+		void SetLooping(bool loop);
 		/// @brief Stop active instances with optional fade-out (-1 = immediate).
 		virtual void Stop(float fadeOut = -1.f);
 		/// @brief Internal per-frame update (fade timers, instance cleanup).

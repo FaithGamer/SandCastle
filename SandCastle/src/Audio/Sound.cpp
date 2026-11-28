@@ -113,6 +113,12 @@ namespace SandCastle
 		return probe.GetLengthInFrames();
 	}
 
+	void Sound::SetLooping(bool loop)
+	{
+		for (auto& ins : m_instances)
+			ins.SetLoop(loop);
+	}
+
 	void Sound::Stop(float fadeOut)
 	{
 		if (m_instances.empty())
