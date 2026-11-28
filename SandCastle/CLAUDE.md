@@ -144,7 +144,7 @@ After client-side `Init()` returns, the engine pushes (in this order): `SpriteRe
 | `.png`/`.jpg`/etc. + `.texture` JSON | `Texture` + auto-`Sprite`s from spritesheet | `Assets::Get<Texture>("name.png")`, `Assets::Get<Sprite>("name.png_<row>_<col>")` (row 0 = top row) |
 | `.anim` (JSON) | `Animation` | `Assets::Get<Animation>("foo.anim")` |
 | `.vert` / `.frag` / `.geom` | `Shader` (compiled at boot) | `Assets::Get<Shader>("name.shader")` |
-| `.wav`/`.mp3`/`.ogg` | Audio file path registered with `Audio` | `Audio::MakeSound("file.wav", "Channel")` |
+| `.wav`/`.mp3`/`.flac` | Audio file path registered with `Audio` | `Audio::MakeSound("file.wav", "Channel")` |
 | `.textual` (JSON, in `localized/<lang>/textual/`) | `Textual` (per-language) | `Assets::Get<Textual>(key)` |
 
 Details in [docs/ASSETS.md](docs/ASSETS.md).

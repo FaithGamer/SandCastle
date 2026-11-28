@@ -18,10 +18,12 @@ namespace SandCastle
 	{
 		//Rough cost of the load, only used to pace the startup loading bar, so only
 		//the proportions matter: a file weighs its size plus a fixed cost (open,
-		//parse, upload), an .mp3 a few times its size since it is decoded whole at
-		//load, and a shader program its compile.
+		//parse, upload), compressed audio a few times its size since it is decoded
+		//whole at load (an .mp3 more than a .flac, which packs less), and a shader
+		//program its compile.
 		constexpr uint64_t fileWeight = 64 * 1024;
 		constexpr uint64_t compressedAudioFactor = 4;
+		constexpr uint64_t losslessAudioFactor = 2;
 		constexpr uint64_t shaderProgramWeight = 512 * 1024;
 	}
 
@@ -347,6 +349,7 @@ namespace SandCastle
 		m_addAssetFunctions.insert(std::make_pair(".geom", Delegate(&Assets::AddGeometryShader, this)));
 		m_addAssetFunctions.insert(std::make_pair(".mp3", Delegate(&Assets::AddAudio, this)));
 		m_addAssetFunctions.insert(std::make_pair(".wav", Delegate(&Assets::AddAudio, this)));
+		m_addAssetFunctions.insert(std::make_pair(".flac", Delegate(&Assets::AddAudio, this)));
 		m_addAssetFunctions.insert(std::make_pair(".textual", Delegate(&Assets::AddTextual, this)));
 
 		//Change loca 
@@ -459,6 +462,8 @@ namespace SandCastle
 			return 0;
 		if (extension == ".mp3")
 			bytes *= compressedAudioFactor;
+		else if (extension == ".flac")
+			bytes *= losslessAudioFactor;
 		return bytes + fileWeight;
 	}
 
