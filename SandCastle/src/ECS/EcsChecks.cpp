@@ -111,6 +111,9 @@ namespace SandCastle
 						"registry: it writes its own output, and the main thread applies it after the wait.", ThreadId());
 				JobInfo reader;
 				const int live = Jobs::LiveEcsReaders();
+				if (offMain && live == 0)
+					message += "\n  No EcsReader job is live: is this System::OnImGui (or other render-thread code)? "
+						"OnImGui runs on the render thread, not the main one. Queue the request and apply it in Update.";
 				if (live > 0 && Jobs::FirstLiveEcsReader(reader))
 				{
 					message += std::format("\n  EcsReader job \"{}\" is live (run at {}:{} ({}); {} live in all). "
