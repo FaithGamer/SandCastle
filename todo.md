@@ -10,18 +10,13 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
+- #6 S6. `sync_rules.py` and the Claude Code settings, `tools/` → session 6-sync-rules (autonomous)
+- #8 S8. Threading A: automatic pool warming (engine source) → session 8-pool-warming (autonomous)
 
 ## Next up
-- #6 S6. `sync_rules.py` and the Claude Code settings, `tools/` (repo root)
-  After: #2, #3, #4. From #2: the "this is a copy" line goes after the `paths:` frontmatter, not on line 1
-  (only `sandcastle.md`, which has none, takes it on line 1). From #3: archlint accepts a copy with exactly one
-  extra line anywhere; the hook commands are in `tools/archlint/README.md`. Effort: medium
 - #7 S7. The one-click new-project app
   After: #5, #6. From #5: fill `{{GUID}}` inside `{{{GUID}}}` in the .vcxproj with a plain string replace (a regex
   can trip on the triple brace); the copy is made from disk. Effort: medium
-- #8 S8. Threading A: automatic pool warming (engine source)
-  After: #1. One engine-source worker at a time. Also update `rules/threading.md` rule 7 and `sandcastle.md`
-  hard rule 7 (from #2). Effort: high
 - #9 S9. Brainstorm: the job pool and the dev-build ECS checks (B' and C)
   After: #8. A brainstorm with the user, not a worker.
 - #10 S10. Threading B' and C (engine source)
