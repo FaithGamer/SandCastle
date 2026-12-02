@@ -1,6 +1,6 @@
 # SandCastle: planner notes
 
-- (2 Dec 2026) Grind on: at most 2 workers, each at its item's Effort (user OK'd above mine). #1 was started
+- (2 Dec 2026) Grind on: at most 4 workers (the user, 2 Dec; was 2), each at its item's Effort (user OK'd above mine). #1 was started
   attended before the grind. Until the user stops the grind.
 - (2 Dec 2026) Leftover folder from #2: `.claude/worktrees/eager-driscoll-d4e215` (empty); delete once
   2-master-rules is archived.
