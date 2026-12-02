@@ -47,7 +47,10 @@ then logs (console and logfile.txt) one result block:
 	  box2d step (ms/step):      avg  p50  p95  peak   <- b2World_Step alone (b2World_GetProfile)
 	  physics system (ms/frame): avg  p95  peak         <- PhysicsSystem::Update: all steps of a frame + snapshot + sync
 	  around box2d (ms/frame):   avg  p95  peak         <- the same minus b2World_Step: snapshot and Transform sync
-	  per sim-second: box2d X ms, engine Y ms           <- cost of one simulated second (compares step rates)
+	  per sim-second: box2d X ms, engine path Y ms (raw) <- cost of one simulated second (compares step rates);
+	                                                       the raw engine path moves with fps (every frame interpolates)
+	    = step frames + interpolation-only frames        <- the raw number, split
+	  per sim-second at 60 fps: engine path Z ms        <- step frames + interpolation ms/frame x 60: fps-independent
 	  end: contacts, awake bodies, real time, steps/s
 
 The engine rows come from the Systems profiler (Systems::SetProfilingEnabled),
@@ -708,6 +711,11 @@ namespace PhysicsBenchImpl
 				{
 					m_systemMs.push_back(profile.updateMs);
 					m_aroundMs.push_back(std::max(0.f, profile.updateMs - m_frameB2Ms));
+					//Split by whether the frame stepped: a frame with no step only interpolates
+					if (m_frameSteps > 0)
+						m_stepFrameMs += profile.updateMs;
+					else
+						m_interpMs.push_back(profile.updateMs);
 				}
 				break;
 			}
@@ -756,9 +764,21 @@ namespace PhysicsBenchImpl
 					around.avg, around.p95, around.peak);
 				//Engine cost of one simulated second: every frame's steps, snapshots and sync
 				//(the last frame, with extra steps past the target, is left out)
+				//That sum moves with the frame rate (every frame interpolates), so it is split:
+				//frames that stepped (steps, snapshot, sync, one interpolation) and frames that
+				//only interpolated, whose per-frame cost is then scaled to 60 fps
 				float engineMs = system.sum / simSeconds;
-				LOG_INFO("  per sim-second: box2d {:.1f} ms, engine path {:.1f} ms",
-					step.sum / simSeconds, engineMs);
+				float realFps = m_frames / std::max(0.001f, (float)m_clock.GetElapsed());
+				RunStats interp = RunStats::Of(m_interpMs);
+				float stepFramesMs = m_stepFrameMs / simSeconds;
+				float interpRawMs = interp.sum / simSeconds;
+				float interp60Ms = interp.count > 0 ? interp.avg * 60.f : 0.f;
+				LOG_INFO("  per sim-second: box2d {:.1f} ms, engine path {:.1f} ms (raw, at {:.0f} fps: depends on fps)",
+					step.sum / simSeconds, engineMs, realFps);
+				LOG_INFO("    = step frames {:.1f} ms + interpolation-only frames {:.1f} ms ({} frames, {:.4f} ms/frame)",
+					stepFramesMs, interpRawMs, interp.count, interp.avg);
+				LOG_INFO("  per sim-second at 60 fps: engine path {:.1f} ms (step frames {:.1f} + interpolation {:.1f}: compare this one)",
+					stepFramesMs + interp60Ms, stepFramesMs, interp60Ms);
 			}
 			else
 			{
@@ -785,6 +805,8 @@ namespace PhysicsBenchImpl
 		std::vector<float> m_stepMs;		//b2World_Step, per step
 		std::vector<float> m_systemMs;		//PhysicsSystem::Update, per frame (its steps, snapshots, sync)
 		std::vector<float> m_aroundMs;		//the same minus b2World_Step: snapshots and sync
+		std::vector<float> m_interpMs;		//PhysicsSystem::Update in frames with no step (interpolation only)
+		float m_stepFrameMs = 0.f;			//PhysicsSystem::Update summed over frames with a step
 	};
 }
 
