@@ -1,6 +1,6 @@
 # 25 — Physics: small API and correctness items (entity id by hand, live materials, units, dead debug draw...)
 
-**Status:** fixed by #29 except 25G (not in its brief); 25D documented. Details under each item.
+**Status:** fixed by #29, 25G by #34; 25D documented. Details under each item.
 
 **Severity:** Physics tier 3 (none is urgent; each is a footgun or dead code). Audit #21, 2026-12-02.
 **Engine:** `C:/dev/SandCastle/SandCastle/`
@@ -82,7 +82,7 @@ and say so. **Size:** small-medium. Useful while tuning the pile.
 
 ## 25G — The Box2D world is never destroyed
 
-**Not done (#29):** not in #29's brief. Still harmless at exit; left as a follow-up.
+**Fixed (#34):** `Engine::Launch`'s shutdown calls `Physics::Kill()` right after `Jobs::Stop()` (no step, no Box2D task left), and `~Physics` destroys the world once (none when physics is off). The registry isn't cleared by the engine: it goes at static exit, after; Box2D wipes a destroyed world's bodies, so `b2Body_IsValid` is false and Body destructors skip `b2DestroyBody`.
 
 `Engine::Launch`'s shutdown (`src/Engine.cpp:141-149`) kills Inputs, Systems, Ui, Renderer2D, Window, but not
 Physics: `b2DestroyWorld` (`Physics.cpp:33-36`) never runs. Harmless at exit today. If it is added, it must come after

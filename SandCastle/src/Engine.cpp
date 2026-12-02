@@ -167,6 +167,10 @@ namespace SandCastle
 		Systems::Kill();
 		// After the systems are gone (their destructors may still wait on jobs), before the registry is cleared.
 		Jobs::Stop();
+		// The systems and the pool are gone, so no step runs and no Box2D task is queued: destroy the world once.
+		// Bodies still on entities are freed when the registry goes, later: their ids are stale by then
+		// (b2Body_IsValid is false), so their destructors skip Box2D. Physics off: there is no world.
+		Physics::Kill();
 		Ui::Kill();
 		Renderer2D::Kill();
 		Window::Kill();

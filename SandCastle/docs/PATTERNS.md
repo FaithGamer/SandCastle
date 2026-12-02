@@ -71,6 +71,7 @@ Inputs::Kill
 Jobs::WaitEcsReaders    ← no reader left live while the systems tear down
 Systems::Kill
 Jobs::Stop              ← runs what is still queued, joins the pool (systems may wait jobs in their destructors)
+Physics::Kill           ← destroys the Box2D world (none when physics is off); Bodies left on entities go with the registry, later, and skip Box2D (their ids are stale)
 Ui::Kill
 Renderer2D::Kill
 Window::Kill
