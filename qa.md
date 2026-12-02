@@ -2,6 +2,19 @@
 
 Newest first. Only the planner writes this file.
 
+## #23 PhysicsBench scripted run
+- #23: in `Tests/src/main.cpp`, in place of the active test, write `PhysicsBenchRun(1000, PhysicsBenchShape::Hulls);`,
+  build Tests in Release|x64 and run. After 10 s simulated, console and logfile.txt show a "PhysicsBench run:" block
+  (box2d step, engine fixed, snapshot, transform sync, per sim-second, end counts); box2d avg near 1.43 ms at dt 0.01.
+  Also try `PhysicsBenchShape::Polygon2D` and `Boxes`: much slower, more contacts. Keep the numbers: they're the
+  "before" for #24-#29.
+- #23: `PhysicsBench();` (interactive): new "hulls", "6 boxes", "polygon2D" emitter buttons; the window shows shapes
+  and contacts.
+
+## #22 ECS check hint
+- #22: in a game's Debug build, call `Entity::Create()` from a system's OnImGui: the ECS check error names OnImGui
+  and says to queue the change and apply it in Update.
+
 ## #18 Open in Visual Studio button
 - #18: make a project with `New SandCastle Project.pyw`, click "Open in Visual Studio": it opens in VS 18.
 

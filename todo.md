@@ -10,8 +10,6 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #22 ECS check message: hint at OnImGui → session 22-ecs-hint (autonomous)
-- #23 PhysicsBench: compound-body mode and scripted run → session 23-physics-bench (autonomous)
 
 ## Next up
 Physics fixes from #21's audit (`SandCastle/sandcastle_audit/18`-`25`; girlfriend's request). One at a time: the

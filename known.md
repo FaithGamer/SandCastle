@@ -2,6 +2,8 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (2 Dec 2026) PhysicsBench draws compound bodies as one square sized to their bounds, and the scripted run's camera
+  framing was set without running it (may need a tweak; numbers unaffected) (#23's note)
 - (2 Dec 2026) The physics audit's numbers are Box2D-only; the engine path (PhysicsSystem, Transforms) is unmeasured
   until #23's bench exists and the user runs it (#21's note)
 - (2 Dec 2026) ECS checks: `Add`/`AddGet` with 5+ constructor arguments give the call site only through the stack;

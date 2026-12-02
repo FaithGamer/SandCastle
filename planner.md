@@ -42,3 +42,5 @@
 - (2 Dec 2026) Reply to girlfriend when #27 (Hull2D) lands: its `BurnCollider` can go. Until sent.
 - (2 Dec 2026) When #24 lands: request to madman (`...-request-SandCastle-physics-off.md`): set
   `settings.physics = false` in its main.cpp. Until sent.
+- (2 Dec 2026) Leftover folders: #22 `.claude/worktrees/brave-wu-6fe179`, #23 `.claude/worktrees/keen-chandrasekhar-25c722`;
+  delete once their sessions are archived.

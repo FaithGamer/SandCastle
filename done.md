@@ -3,6 +3,16 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #23 PhysicsBench: compound-body mode and scripted run
+`Tests/src/PhysicsBench.h`: emit shapes hulls / 6 boxes / polygon2D (girlfriend's 7 burn objects), and
+`PhysicsBenchRun(count, shape, seconds, fixedStep, subSteps)`: a seeded burn pile in the engine path, logging Box2D
+step, PhysicsSystem fixed + snapshot, transform sync (avg/p95/peak), per-sim-second cost, contacts, awake bodies.
+The yardstick for #24-#30. Note: `2026-12-02-2044-worker-23.md`.
+
+## 2 Dec 2026 · #22 ECS check message: hint at OnImGui
+`EcsChecks.cpp`: an off-main-thread structural change with no EcsReader job pending adds a hint that OnImGui (and
+other render-thread code) runs off the main thread: queue it and apply it in Update. Note: `2026-12-02-2038-worker-22.md`.
+
 ## 2 Dec 2026 · #21 follow-up: the user's physics answers
 Audit note 18 gets the user's decision (each game sets its own physics rate) and 30 Hz numbers: over 20 s, 30 Hz
 costs the same as 60 Hz (51 vs 52 ms of physics per second, 1000 objects) since the pile never sleeps at 30 Hz.
