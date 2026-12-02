@@ -50,7 +50,7 @@ A few `#ifdef DEMO` are fine for demo-only features (a wishlist button). No spec
 
 ## Style
 
-- Indent as the game's `.editorconfig` says. Allman braces for functions and types; one-liners fine for short
+- Indent with tabs (the game's `.editorconfig` sets it). Allman braces for functions and types; one-liners fine for short
   lambdas and single-statement `if`.
 - `npch.h` brings in `<SandCastle/SandCastle.h>` and `using namespace SandCastle;`: don't re-include or
   forward-declare engine types.
