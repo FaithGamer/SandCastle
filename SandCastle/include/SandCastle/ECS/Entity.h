@@ -115,7 +115,7 @@ namespace SandCastle
 				LOG_WARN("Trying to add a component to an invalid entity!");
 				return;
 			}
-			registry.get_or_emplace<Component>(m_id, std::forward<Args>(args)...);
+			(void)registry.get_or_emplace<Component>(m_id, std::forward<Args>(args)...);
 		}
 		/// @brief Remove a component
 		/// @tparam Component 
