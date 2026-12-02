@@ -3,22 +3,25 @@
 Only the planner writes this file. Only what's to do, about 80 lines at most: finished items move to done.md, "to try"
 steps into qa.md, flaws left as they are into known.md, the planner's notes into planner.md.
 
+rules/, scaffold/, tools/ live at the repo root, not in `SandCastle/` (user's choice in #1); the brainstorm's
+S-texts still say `SandCastle/...`.
+
 Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` (full text of each task there). A
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #1 S1. SandCastle as a CodeSpeak project → session 1-codespeak-setup (attended)
 
 ## Next up
-- #2 S2. The master rules, `SandCastle/rules/`
+- #2 S2. The master rules, `rules/` (repo root)
   After: #1. Effort: high
-- #3 S3. `archlint`, `SandCastle/tools/archlint/`
+- #3 S3. `archlint`, `tools/archlint/` (repo root)
   After: #1 (may run beside #2). Effort: high
-- #4 S4. `compile_check.py` and `worktree_setup.py`, `SandCastle/tools/`
-  After: #1 (may run beside #2, #3). Effort: medium
-- #5 S5. The scaffold moves into SandCastle, `SandCastle/scaffold/`
+- #4 S4. `compile_check.py` and `worktree_setup.py`, `tools/` (repo root)
+  After: #1 (may run beside #2, #3). Also: engine CLAUDE.md "Build rules" still says never compile; update it
+  to allow compile-only of changed .cpp files (Decision 21), from #1's note. Effort: medium
+- #5 S5. The scaffold moves into SandCastle, `scaffold/` (repo root)
   After: #2. Effort: high
-- #6 S6. `sync_rules.py` and the Claude Code settings, `SandCastle/tools/`
+- #6 S6. `sync_rules.py` and the Claude Code settings, `tools/` (repo root)
   After: #2, #3, #4. Effort: medium
 - #7 S7. The one-click new-project app
   After: #5, #6. Effort: medium

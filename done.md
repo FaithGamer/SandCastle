@@ -2,3 +2,10 @@
 
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
+
+## 2 Dec 2026 · #1 S1. SandCastle as a CodeSpeak project; engine CLAUDE.md up to date
+Root CLAUDE.md says what the repo is (engine + shared rules/scaffold/tools), names madman and girlfriend, states the
+two-games rule and imports `@SandCastle/CLAUDE.md`; Worktrees: nothing to link, engine-source tasks one at a time.
+project.md filled from the setup decisions. Engine CLAUDE.md: madman replaces meat, add-to-API rule replaces "no
+shims", worktrees allowed, release tags, where rules/scaffold/tools live. User's choice: `rules/`, `scaffold/`,
+`tools/` at the repo root, not in `SandCastle/`. Note: `2026-12-02-1149-worker-1.md`.
