@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #27 Colliders: convex Polygon2D, Hull2D, offset shapes (note 20)
+Polygon2D made one Box2D shape per earcut triangle (12x step cost); now a convex outline is one shape, a concave one
+convex pieces (Hertel-Mehlhorn), same area and mass. New `Hull2D` (convex hulls, compound, corner radius),
+`Box2D(size, offset, angle)`, `Circle2D(radius, offset)`, `Collider::GetShapeCount()`; one mass update per collider.
+Existing API unchanged. Note: `2026-12-02-2158-worker-27.md`.
+
 ## 2 Dec 2026 · #26 Physics teleports (notes 21, 22)
 Before each physics step, PhysicsSystem gives every KinematicBody the velocity toward its Transform (new
 `KinematicBody::FollowTransform`, `b2Body_SetTargetTransform`), so platforms carry, push and wake what they touch;

@@ -2,6 +2,8 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (2 Dec 2026) Hull2D's debug wireframe joins its pieces into one line strip (collider wireframes are dormant anyway);
+  Box2D welds points closer than 5 mm, so tiny Polygon2D slivers are dropped, as before (#27's note)
 - (2 Dec 2026) A kinematic body slower than Box2D's sleep threshold (0.05 units/s) is placed by teleport each step,
   so it carries nothing at that speed (#26's note)
 - (2 Dec 2026) Box2D's solver workers spin for the whole solve, holding up to `physicsWorkers` pool threads during
