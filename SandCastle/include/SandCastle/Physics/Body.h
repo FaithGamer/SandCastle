@@ -68,9 +68,13 @@ namespace SandCastle
 		/// @brief Add a collider.
 		/// Warning: collider geometry cannot be changed after being added. Make sure it's properly initialized
 		/// (i.e : Polygon2D SetPoints before adding )
+		/// A collider goes on one body only: one already on a body (this one or another) is refused
+		/// with an error. Make one collider per body.
 		/// @param collider
 		void AddCollider(sptr<Collider> collider);
 		/// @brief Remove all the colliders from the body.
+		/// A DynamicBody left without colliders has mass 0, and Box2D doesn't move a body of mass 0
+		/// (no gravity, no forces): it hangs where it is. Add a collider again, or destroy the entity.
 		void ClearCollider();
 
 		/// @brief Get the list of overlapping bodies within the appropriate collision layer
@@ -100,7 +104,10 @@ namespace SandCastle
 		b2AABB GetAABB();
 
 	public:
-		/// @brief Used internally to identify the entity owning this body within Box2D queries.
+		/// @brief The entity owning this body, reported by Box2D queries. Set automatically when the
+		/// body is added to an entity (Entity::Add / AddGet of StaticBody, KinematicBody or DynamicBody);
+		/// writing it by hand still works. A body outside the ECS reports EntityId(0).
+		/// Move assignment keeps this body's entity.
 		Collider::UserData userData;
 
 		/// @brief For internal use: the Body whose `userData` this is (the Box2D body's user data), or nullptr.
@@ -211,6 +218,13 @@ namespace SandCastle
 		void SetAngularDamping(float damping);
 		/// @brief Mass computed from the colliders.
 		float GetMass() const;
+		/// @brief Sleep threshold in units per second (b2Body_SetSleepThreshold): slower than this for
+		/// half a second, the body may sleep, with the rest of its island (a pile of touching bodies
+		/// sleeps whole or not at all). Default Physics::GetDefaultSleepThreshold(): Box2D's
+		/// 0.05 m/s in the world's units (1.6 at 32 units a meter). A higher one lets deep piles
+		/// settle; 0 keeps the body from sleeping only while it moves at all.
+		void SetSleepThreshold(float unitsPerSecond);
+		float GetSleepThreshold() const;
 
 	protected:
 		friend PhysicsSystem;

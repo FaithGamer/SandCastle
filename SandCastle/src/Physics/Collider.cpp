@@ -132,14 +132,28 @@ namespace SandCastle
 
 	void Collider::SetMaterial(float density, float friction, float restitution)
 	{
-		if (!m_shapes.empty())
-		{
-			LOG_WARN("Collider::SetMaterial called after the collider was added to a Body: ignored.");
-			return;
-		}
+		const bool densityChanged = density != m_density;
 		m_density = density;
 		m_friction = friction;
 		m_restitution = restitution;
+		//Attached: change the live shapes too, then the mass once
+		bool massChanged = false;
+		for (auto& shape : m_shapes)
+		{
+			if (!b2Shape_IsValid(shape))
+				continue;
+			if (densityChanged)
+			{
+				b2Shape_SetDensity(shape, density, false);
+				massChanged = true;
+			}
+			b2Shape_SetFriction(shape, friction);
+			b2Shape_SetRestitution(shape, restitution);
+		}
+		if (massChanged && m_body != nullptr && B2_IS_NON_NULL(m_body->GetB2Body()) && b2Body_IsValid(m_body->GetB2Body()))
+		{
+			b2Body_ApplyMassFromShapes(m_body->GetB2Body());
+		}
 	}
 
 	namespace

@@ -58,7 +58,7 @@ Ranked, most important first:
 | 22 | Teleporting a sleeping DynamicBody leaves it asleep mid-air | correctness | probe: awake after = 0, still at y = 8 |
 | 23 | PhysicsBench emits one-shape bodies only, no scripted run | measurement | contacts 3,070 (hulls) vs 27,700 (boxes) for the same 1000 objects |
 | 24 | PhysicsSystem touches every DynamicBody each step and frame | speed (small) | 0.018 vs 0.008 ms a step with move events: ~1% of the step |
-| 25 | Small items: entity id by hand, materials not live, units, dead DrawColliders, queries... | API / correctness | - |
+| 25 | Small items: entity id by hand, materials not live, units, dead DrawColliders, queries... (fixed #29, but 25G) | API / correctness | queries with a mask: 14.7 -> 8.4 ms per 1000 |
 
 18 and 19 together: 1000 objects from 143 to 46 ms of physics per second (3.1x). girlfriend #4's table was measured at
 dt 0.1, a step the game never uses (the pile jitters there: 3x the contacts); measure at the real step.

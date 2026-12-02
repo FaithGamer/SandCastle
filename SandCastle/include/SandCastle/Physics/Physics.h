@@ -27,6 +27,10 @@ namespace SandCastle
 		Physics();
 		~Physics();
 
+		/// Queries (raycasts, overlaps) report the shapes whose every layer bit is in `mask`
+		/// (Bitmask16::Contains). Box2D's broad phase skips the shapes that share no bit with it
+		/// before the engine's exact test. Each result's entityId is the body's entity, set when
+		/// the body is added to an entity (see Collider::UserData).
 		static void RaycastClosest(RaycastResult& result, Vec2f start, Vec2f end, Bitmask16 mask = 65535);
 		static void RaycastAll(std::vector<RaycastResult>& results, Vec2f start, Vec2f end, Bitmask16 mask = 65535);
 		static void CircleOverlap(std::vector<OverlapResult>& results, Vec2f pos, float radius, Bitmask16 mask = 65535);
@@ -59,6 +63,8 @@ namespace SandCastle
 		/// @brief False when the game turned physics off (EngineSettings::physics = false).
 		static bool IsEnabled();
 		/// @brief World gravity in units per second squared, applied to DynamicBody instances. Default {0, -9.81}.
+		/// In the world's units: at 32 units a meter, Earth's gravity is {0, -9.81 * 32}.
+		/// EngineSettings::physicsGravity (JSON "physics_gravity") sets it at Engine::Init.
 		static void SetGravity(Vec2f gravity);
 		static Vec2f GetGravity();
 		/// @brief Solver sub-steps per Step call (default 4). More = more accurate stacks/contacts, more CPU.
@@ -74,6 +80,28 @@ namespace SandCastle
 		static void SetWorkerCount(int workers);
 		/// @brief The world's Box2D workers (1 = main thread only). 0 while physics is off.
 		static int GetWorkerCount();
+		/// @brief World length units per meter (Box2D's b2SetLengthUnitsPerMeter): 32 for a game in
+		/// pixels at 32 px a meter. Box2D's tolerances (linear slop), its default sleep threshold and
+		/// speed cap follow it. Default 1. Like SetWorkerCount it remakes the world, so it only
+		/// applies while the world has no bodies (else a warning, and the units stay).
+		/// EngineSettings::physicsUnitsPerMeter (JSON "physics_units_per_meter") sets it at Engine::Init.
+		/// It is Box2D's global: b2SetLengthUnitsPerMeter before Engine::Init does the same.
+		static void SetLengthUnitsPerMeter(float unitsPerMeter);
+		static float GetLengthUnitsPerMeter();
+		/// @brief Fastest a body may move, in units per second (b2World_SetMaximumLinearSpeed).
+		/// 0 = Box2D's default, 400 meters a second (400 * GetLengthUnitsPerMeter()).
+		/// EngineSettings::physicsMaxSpeed (JSON "physics_max_speed") sets it at Engine::Init.
+		static void SetMaximumSpeed(float unitsPerSecond);
+		static float GetMaximumSpeed();
+		/// @brief Sleep threshold given to bodies made from now on, in units per second: a body
+		/// slower than this for half a second may sleep, and Box2D sleeps a whole island (a pile of
+		/// touching bodies) or none of it. 0 = Box2D's default, 0.05 meters a second
+		/// (0.05 * GetLengthUnitsPerMeter(): 1.6 at 32). Raise it when deep piles never settle;
+		/// DynamicBody::SetSleepThreshold changes one body. Bodies already made keep theirs.
+		/// EngineSettings::physicsSleepThreshold (JSON "physics_sleep_threshold") sets it at Engine::Init.
+		static void SetDefaultSleepThreshold(float unitsPerSecond);
+		/// @brief The threshold new bodies get (Box2D's default when none was set).
+		static float GetDefaultSleepThreshold();
 
 		/// @brief Add a collision layer with a custom name
 		/// Generally call this method a bunch of time before launching the engine and creating Bodies
@@ -91,7 +119,11 @@ namespace SandCastle
 			return Instance()->m_layers.GetMask(layers...);
 		}
 
-		/// @brief Enable/Disable drawing the colliders wireframe
+		/// @brief Show or hide every collider's outline (ColliderRenderDebugSystem): Box2D's own debug
+		/// draw of the world, as thin colored quads on the "DebugLayer", each frame. Colors are
+		/// Box2D's (static, kinematic, awake and sleeping bodies differ). It shows where the last
+		/// physics step left the bodies (a DynamicBody's sprite is interpolated, so it may trail by
+		/// up to one step). For bounds, contacts, and line width: Systems::Get<ColliderRenderDebugSystem>().
 		/// @param draw
 		static void DrawColliders(bool draw);
 		/// @brief Underlying Box2D world id (advanced usage: joints, stepping, etc.).
@@ -110,6 +142,9 @@ namespace SandCastle
 		static void ReportOff(const char* call);
 		/// Make the world with the asked worker count (m_workersAsked), wired to Jobs.
 		void CreateWorld(b2Vec2 gravity);
+		/// Destroy and remake the world (no bodies in it), keeping gravity; false (and a warning
+		/// naming `call`) when it has bodies.
+		bool RemakeWorld(const char* call);
 
 		inline static bool s_enabled = true;
 		inline static bool s_reportedOff = false;
@@ -119,6 +154,9 @@ namespace SandCastle
 		int m_workersAsked = 0; // SetWorkerCount's value, 0 = automatic
 		int m_workers = 0;      // the world's worker count (Box2D's userTaskContext points here)
 		float m_stepRate = 60.f;
+		float m_maxSpeed = 0.f;       // SetMaximumSpeed's value, 0 = Box2D's
+		float m_sleepThreshold = 0.f; // SetDefaultSleepThreshold's value, 0 = Box2D's
+		float m_worldUnits = 1.f;     // length units the world was made with
 		Signal<float> m_stepSignal;
 		Filter16 m_layers;
 	};

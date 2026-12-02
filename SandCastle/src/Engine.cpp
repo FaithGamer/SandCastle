@@ -74,11 +74,21 @@ namespace SandCastle
 		if (settings.physics)
 		{
 			LOG_INFO("Initializing Physics ({0} Hz)...", settings.physicsStepRate);
+			// Before the world is made: Box2D reads the units then (0 = leave them)
+			if (settings.physicsUnitsPerMeter > 0.f)
+				Physics::SetLengthUnitsPerMeter(settings.physicsUnitsPerMeter);
 			Physics::SetEnabled(true);
 			Physics::SetStepRate(settings.physicsStepRate);
 			// After Jobs::Start: the automatic count reads the pool size
 			Physics::SetWorkerCount(settings.physicsWorkers);
-			LOG_INFO("Physics workers: {0}.", Physics::GetWorkerCount());
+			// Unset ones leave what Box2D or the game already set
+			if (settings.physicsGravity)
+				Physics::SetGravity(*settings.physicsGravity);
+			if (settings.physicsMaxSpeed > 0.f)
+				Physics::SetMaximumSpeed(settings.physicsMaxSpeed);
+			if (settings.physicsSleepThreshold > 0.f)
+				Physics::SetDefaultSleepThreshold(settings.physicsSleepThreshold);
+			LOG_INFO("Physics workers: {0}, {1} units a meter.", Physics::GetWorkerCount(), Physics::GetLengthUnitsPerMeter());
 		}
 		else
 		{

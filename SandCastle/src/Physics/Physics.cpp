@@ -3,20 +3,42 @@
 #include "SandCastle/ECS/Systems.h"
 #include "SandCastle/Physics/ColliderRenderDebugSystem.h"
 #include "SandCastle/Core/Jobs.h"
+#include "SandCastle/ECS/Entity.h"
 
 #include <algorithm>
 #include <atomic>
 #include <bit>
+#include <cmath>
 #include <thread>
+#include <unordered_set>
 
 namespace SandCastle
 {
-	//The engine does its own layer filtering in the callbacks (Bitmask16::Contains
-	//semantics: every layer bit of the shape must be in the query mask), so the
-	//Box2D-side query filter is wide open.
-	static b2QueryFilter QueryAll()
+	//Box2D's query filter keeps a shape when its category shares a bit with the
+	//query's mask (and its own mask shares one with the query's category: all
+	//bits, so only shapes that collide with nothing are skipped, as before). Its
+	//tree skips whole branches with no shared bit. The callbacks then apply the
+	//engine's stricter test (Bitmask16::Contains: every layer bit of the shape in
+	//the mask).
+	static b2QueryFilter QueryFor(Bitmask16 mask)
 	{
-		return b2QueryFilter{ UINT64_MAX, UINT64_MAX };
+		return b2QueryFilter{ UINT64_MAX, (uint64_t)mask.flags };
+	}
+
+	//The Body's entity, set when a Body is added to an entity: queries report it
+	template <typename BodyType>
+	static void SetBodyEntity(entt::registry& registry, EntityId entity)
+	{
+		registry.get<BodyType>(entity).userData.entityId = entity;
+	}
+
+	template <typename BodyType>
+	static void HookBodyEntity()
+	{
+		//Once, even if the singleton is ever made again
+		auto sink = Entity::registry.on_construct<BodyType>();
+		sink.template disconnect<&SetBodyEntity<BodyType>>();
+		sink.template connect<&SetBodyEntity<BodyType>>();
 	}
 
 	//Shapes created through Body/Collider carry the Body's UserData on their Box2D body.
@@ -132,6 +154,9 @@ namespace SandCastle
 		m_workers = std::clamp(m_workers, 1, 64);
 		b2WorldDef def = b2DefaultWorldDef();
 		def.gravity = gravity;
+		if (m_maxSpeed > 0.f)
+			def.maximumLinearSpeed = m_maxSpeed;
+		m_worldUnits = b2GetLengthUnitsPerMeter();
 		//One worker: Box2D's own serial path, no pool
 		if (m_workers > 1)
 		{
@@ -145,6 +170,10 @@ namespace SandCastle
 
 	Physics::Physics()
 	{
+		//Every Body added to an entity knows it (queries report it), on or off
+		HookBodyEntity<StaticBody>();
+		HookBodyEntity<KinematicBody>();
+		HookBodyEntity<DynamicBody>();
 		//Physics off: no world at all (no Box2D memory, nothing to step)
 		if (!s_enabled)
 			return;
@@ -197,10 +226,87 @@ namespace SandCastle
 				workers, physics->m_workers);
 			return;
 		}
+		physics->RemakeWorld("Physics::SetWorkerCount");
+	}
+
+	bool Physics::RemakeWorld(const char* call)
+	{
+		if (b2World_GetCounters(m_world).bodyCount > 0)
+		{
+			LOG_WARN("{0}: the world already has bodies, so it can't be remade: ignored. Set it before making bodies (EngineSettings).", call);
+			return false;
+		}
 		//No bodies, so nothing holds the old world's ids: remake it, keeping gravity
-		const b2Vec2 gravity = b2World_GetGravity(physics->m_world);
-		b2DestroyWorld(physics->m_world);
-		physics->CreateWorld(gravity);
+		const b2Vec2 gravity = b2World_GetGravity(m_world);
+		b2DestroyWorld(m_world);
+		CreateWorld(gravity);
+		return true;
+	}
+
+	void Physics::SetLengthUnitsPerMeter(float unitsPerMeter)
+	{
+		if (!(unitsPerMeter > 0.f) || !std::isfinite(unitsPerMeter))
+		{
+			LOG_WARN("Physics::SetLengthUnitsPerMeter({0}): must be above 0, keeping {1}.", unitsPerMeter, b2GetLengthUnitsPerMeter());
+			return;
+		}
+		auto physics = Instance();
+		const float before = b2GetLengthUnitsPerMeter();
+		if (B2_IS_NULL(physics->m_world))
+		{
+			//Off: nothing to remake, Box2D's global is all there is
+			b2SetLengthUnitsPerMeter(unitsPerMeter);
+			return;
+		}
+		if (unitsPerMeter == physics->m_worldUnits)
+		{
+			b2SetLengthUnitsPerMeter(unitsPerMeter);
+			return;
+		}
+		if (b2World_GetCounters(physics->m_world).bodyCount > 0)
+		{
+			LOG_WARN("Physics::SetLengthUnitsPerMeter({0}): the world already has bodies, keeping {1} units a meter. Set it before making bodies (EngineSettings::physicsUnitsPerMeter).",
+				unitsPerMeter, physics->m_worldUnits);
+			return;
+		}
+		//The world reads the units when it's made (speed cap, contact settings)
+		b2SetLengthUnitsPerMeter(unitsPerMeter);
+		if (!physics->RemakeWorld("Physics::SetLengthUnitsPerMeter"))
+			b2SetLengthUnitsPerMeter(before);
+	}
+
+	float Physics::GetLengthUnitsPerMeter()
+	{
+		return b2GetLengthUnitsPerMeter();
+	}
+
+	void Physics::SetMaximumSpeed(float unitsPerSecond)
+	{
+		auto physics = Instance();
+		physics->m_maxSpeed = unitsPerSecond > 0.f && std::isfinite(unitsPerSecond) ? unitsPerSecond : 0.f;
+		if (B2_IS_NULL(physics->m_world))
+			return; //Off, or not made yet: applies when the world is made
+		b2World_SetMaximumLinearSpeed(physics->m_world,
+			physics->m_maxSpeed > 0.f ? physics->m_maxSpeed : 400.f * physics->m_worldUnits);
+	}
+
+	float Physics::GetMaximumSpeed()
+	{
+		auto physics = Instance();
+		if (B2_IS_NON_NULL(physics->m_world))
+			return b2World_GetMaximumLinearSpeed(physics->m_world);
+		return physics->m_maxSpeed > 0.f ? physics->m_maxSpeed : 400.f * b2GetLengthUnitsPerMeter();
+	}
+
+	void Physics::SetDefaultSleepThreshold(float unitsPerSecond)
+	{
+		Instance()->m_sleepThreshold = unitsPerSecond > 0.f && std::isfinite(unitsPerSecond) ? unitsPerSecond : 0.f;
+	}
+
+	float Physics::GetDefaultSleepThreshold()
+	{
+		const float threshold = Instance()->m_sleepThreshold;
+		return threshold > 0.f ? threshold : b2DefaultBodyDef().sleepThreshold;
 	}
 
 	int Physics::GetWorkerCount()
@@ -294,7 +400,7 @@ namespace SandCastle
 			return;
 		RaycastContext ctx{ &result, nullptr, start, mask };
 		b2Vec2 translation{ end.x - start.x, end.y - start.y };
-		b2World_CastRay(world, start, translation, QueryAll(), RaycastClosestCallback, &ctx);
+		b2World_CastRay(world, start, translation, QueryFor(mask), RaycastClosestCallback, &ctx);
 	}
 
 	void Physics::RaycastAll(std::vector<RaycastResult>& results, Vec2f start, Vec2f end, Bitmask16 mask)
@@ -304,21 +410,19 @@ namespace SandCastle
 			return;
 		RaycastContext ctx{ nullptr, &results, start, mask };
 		b2Vec2 translation{ end.x - start.x, end.y - start.y };
-		b2World_CastRay(world, start, translation, QueryAll(), RaycastAllCallback, &ctx);
+		b2World_CastRay(world, start, translation, QueryFor(mask), RaycastAllCallback, &ctx);
 	}
 
 	//Overlap queries report bodies, but Box2D reports shapes: a multi-shape
-	//body (Polygon2D triangles, multiple colliders) would show up once per
-	//overlapping shape. Record each body the first time it is reported.
-	static bool AlreadyReported(std::vector<b2BodyId>& seen, b2BodyId body)
+	//body (hulls, offset colliders, Polygon2D pieces) would show up once per
+	//overlapping shape. A one-shape body can't repeat; the others are recorded
+	//the first time they are reported.
+	using SeenBodies = std::unordered_set<uint64_t>;
+	static bool AlreadyReported(SeenBodies& seen, b2BodyId body)
 	{
-		for (auto& id : seen)
-		{
-			if (B2_ID_EQUALS(id, body))
-				return true;
-		}
-		seen.emplace_back(body);
-		return false;
+		if (b2Body_GetShapeCount(body) <= 1)
+			return false;
+		return !seen.insert(b2StoreBodyId(body)).second;
 	}
 
 	//
@@ -330,7 +434,7 @@ namespace SandCastle
 	struct CircleOverlapContext
 	{
 		std::vector<OverlapResult>* results;
-		std::vector<b2BodyId> seen;
+		SeenBodies seen;
 		Vec2f pos;
 		Bitmask16 mask;
 	};
@@ -368,7 +472,7 @@ namespace SandCastle
 		CircleOverlapContext ctx{ &results, {}, pos, mask };
 		b2Vec2 center = pos;
 		b2ShapeProxy proxy = b2MakeProxy(&center, 1, radius);
-		b2World_OverlapShape(world, &proxy, QueryAll(), CircleOverlapCallback, &ctx);
+		b2World_OverlapShape(world, &proxy, QueryFor(mask), CircleOverlapCallback, &ctx);
 	}
 
 	//
@@ -380,7 +484,7 @@ namespace SandCastle
 	struct PointInsideContext
 	{
 		std::vector<OverlapResult>* results;
-		std::vector<b2BodyId> seen;
+		SeenBodies seen;
 		Vec2f point;
 		Bitmask16 mask;
 	};
@@ -419,7 +523,7 @@ namespace SandCastle
 		b2AABB aabb;
 		aabb.lowerBound = pos - 0.01f;
 		aabb.upperBound = pos + 0.01f;
-		b2World_OverlapAABB(world, aabb, QueryAll(), PointInsideCallback, &ctx);
+		b2World_OverlapAABB(world, aabb, QueryFor(mask), PointInsideCallback, &ctx);
 	}
 
 	//
@@ -431,7 +535,7 @@ namespace SandCastle
 	struct BodyOverlapContext
 	{
 		std::vector<OverlapResult>* results;
-		std::vector<b2BodyId> seen;
+		SeenBodies seen;
 		Body* body;
 		Bitmask16 mask;
 	};
@@ -488,7 +592,7 @@ namespace SandCastle
 		if (B2_IS_NULL(body->GetB2Body()))
 			return;
 		BodyOverlapContext ctx{ &results, {}, body, mask };
-		b2World_OverlapAABB(world, body->GetAABB(), QueryAll(), BodyOverlapCallback, &ctx);
+		b2World_OverlapAABB(world, body->GetAABB(), QueryFor(mask), BodyOverlapCallback, &ctx);
 	}
 
 	//

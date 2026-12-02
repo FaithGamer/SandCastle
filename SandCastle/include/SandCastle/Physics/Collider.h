@@ -60,15 +60,18 @@ namespace SandCastle
 	class Collider
 	{
 	public:
+		/// @brief What a Box2D body points back to: its owning entity (Body::userData), set
+		/// automatically when the Body is added to an entity.
 		struct UserData
 		{
 			EntityId entityId = EntityId(0);
 		};
 		virtual ~Collider() {}
 
-		/// @brief Set the physics material baked into the shapes when the collider
-		/// is added to a Body. Must be called before AddCollider (not retroactive).
+		/// @brief Set the physics material: before AddCollider it goes into the shapes made then;
+		/// after, it changes the live shapes (and a DynamicBody's mass, when the density changes).
 		/// Density drives DynamicBody mass. Defaults: density 1, friction 0.6, restitution 0.
+		/// Friction and restitution apply to contacts made from then on.
 		void SetMaterial(float density, float friction, float restitution);
 
 		/// @brief For internal use: true if any of this collider's shapes overlaps the given proxy (world space).

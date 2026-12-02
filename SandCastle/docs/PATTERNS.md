@@ -22,6 +22,8 @@ Log
             ├─ Renderer2D::AddLayer("DebugLayer")
             ├─ Physics        ← Box2D world + step rate (EngineSettings physics_step_hz)
             │                   + Box2D workers on the job pool (physics_workers);
+            │                   units (physics_units_per_meter, before the world is made),
+            │                   gravity, speed cap, sleep threshold when set;
             │                   skipped when EngineSettings physics is false (no world)
             ├─ Inputs
             ├─ Ui

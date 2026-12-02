@@ -715,6 +715,174 @@ inline void PhysicsTest()
 		Check(Physics::GetBodyCount() == 1, "only the ground is left");
 	}
 
+	//Small items (audit note 25, #29)
+	{
+		//Bodies know their entity without the game writing it
+		{
+			Entity a = Entity::Create();
+			Entity b = Entity::Create();
+			Entity c = Entity::Create();
+			StaticBody* staticBody = a.AddGet<StaticBody>(Vec2f(300.f, 0.f));
+			KinematicBody* kinematicBody = b.AddGet<KinematicBody>();
+			DynamicBody* dynamicBody = c.AddGet<DynamicBody>(Vec2f(300.f, 50.f));
+			Check(staticBody->userData.entityId == a.GetId(), "a StaticBody added to an entity knows it");
+			Check(kinematicBody->userData.entityId == b.GetId(), "a KinematicBody added to an entity knows it");
+			Check(dynamicBody->userData.entityId == c.GetId(), "a DynamicBody added to an entity knows it");
+
+			staticBody->AddCollider(makesptr<Box2D>(2.f, 2.f));
+			std::vector<OverlapResult> results;
+			Physics::PointInside(results, Vec2f(300.f, 0.f));
+			Check(results.size() == 1 && results[0].entityId == a.GetId(), "queries report the entity with no manual write");
+
+			//Move assignment: the body stays on its entity
+			{
+				DynamicBody other(Vec2f(300.f, 80.f));
+				*c.Get<DynamicBody>() = std::move(other);
+			}
+			Check(c.Get<DynamicBody>()->userData.entityId == c.GetId(), "move assignment keeps the body's entity");
+			a.Destroy();
+			b.Destroy();
+			c.Destroy();
+		}
+
+		//Live materials: density changes the mass, friction and restitution the shapes
+		{
+			DynamicBody body(Vec2f(320.f, 0.f));
+			body.SetGravityScale(0.f);
+			auto box = makesptr<Box2D>(1.f, 1.f);
+			body.AddCollider(box);
+			Check(Approx(body.GetMass(), 1.f), "mass 1 at density 1");
+			box->SetMaterial(3.f, 0.2f, 0.5f);
+			b2ShapeId shape;
+			b2Body_GetShapes(body.GetB2Body(), &shape, 1);
+			Check(Approx(body.GetMass(), 3.f), "SetMaterial after AddCollider changes the mass");
+			Check(Approx(b2Shape_GetFriction(shape), 0.2f, 0.001f) && Approx(b2Shape_GetRestitution(shape), 0.5f, 0.001f),
+				"SetMaterial after AddCollider changes friction and restitution");
+		}
+
+		//A collider goes on one body only
+		{
+			StaticBody first(Vec2f(340.f, 0.f));
+			StaticBody second(Vec2f(360.f, 0.f));
+			auto box = makesptr<Box2D>(2.f, 2.f);
+			first.AddCollider(box);
+			second.AddCollider(box); //refused, logs an error
+			first.AddCollider(box);  //refused too: already there
+			Check(box->GetBody() == &first && b2Body_GetShapeCount(first.GetB2Body()) == 1, "the collider stays on its first body, once");
+			Check(b2Body_GetShapeCount(second.GetB2Body()) == 0 && second.GetColliders()->empty(), "a second body doesn't get it");
+			second.ClearCollider();
+			Check(b2Body_GetShapeCount(first.GetB2Body()) == 1, "clearing the other body leaves the first one's shapes");
+		}
+
+		//Queries: the mask goes to Box2D; a multi-shape body is reported once
+		{
+			StaticBody onOne(Vec2f(400.f, 0.f), Bitmask16(1));
+			onOne.AddCollider(makesptr<Box2D>(2.f, 2.f));
+			StaticBody onTwo(Vec2f(403.f, 0.f), Bitmask16(2));
+			onTwo.AddCollider(makesptr<Box2D>(2.f, 2.f));
+			StaticBody onBoth(Vec2f(406.f, 0.f), Bitmask16(3));
+			onBoth.AddCollider(makesptr<Box2D>(2.f, 2.f));
+			StaticBody compound(Vec2f(409.f, 0.f), Bitmask16(4));
+			compound.AddCollider(makesptr<Box2D>(Vec2f(1.f, 1.f), Vec2f(-0.6f, 0.f)));
+			compound.AddCollider(makesptr<Box2D>(Vec2f(1.f, 1.f), Vec2f(0.6f, 0.f)));
+
+			std::vector<OverlapResult> results;
+			Physics::CircleOverlap(results, Vec2f(404.f, 0.f), 10.f, Bitmask16(2));
+			Check(results.size() == 1 && results[0].layer.flags == 2, "a mask of 2 finds only the body on layer 2");
+			results.clear();
+			Physics::CircleOverlap(results, Vec2f(404.f, 0.f), 10.f, Bitmask16(3));
+			Check(results.size() == 3, "a mask of 3 finds layers 1, 2 and 1|2");
+			results.clear();
+			Physics::CircleOverlap(results, Vec2f(409.f, 0.f), 3.f, Bitmask16(4));
+			Check(results.size() == 1, "a two-shape body is reported once");
+			std::vector<RaycastResult> hits;
+			Physics::RaycastAll(hits, Vec2f(395.f, 0.f), Vec2f(415.f, 0.f), Bitmask16(1));
+			Check(hits.size() == 1, "a raycast with mask 1 hits only the body on layer 1");
+		}
+
+		//Speed cap
+		{
+			const float defaultCap = Physics::GetMaximumSpeed();
+			Check(Approx(defaultCap, 400.f * Physics::GetLengthUnitsPerMeter(), 0.5f), "default speed cap is Box2D's 400 m/s");
+			Physics::SetMaximumSpeed(5.f);
+			Check(Approx(Physics::GetMaximumSpeed(), 5.f), "speed cap set/get");
+			DynamicBody fast(Vec2f(500.f, 500.f));
+			fast.AddCollider(makesptr<Box2D>(1.f, 1.f));
+			fast.SetGravityScale(0.f);
+			fast.SetVelocity(Vec2f(100.f, 0.f));
+			Vec2f before = fast.GetPosition();
+			Physics::Step(1.f / 60.f);
+			Check(fast.GetPosition().x - before.x < 5.f / 60.f + 0.01f, "a body moves no faster than the cap");
+			Physics::SetMaximumSpeed(0.f);
+			Check(Approx(Physics::GetMaximumSpeed(), defaultCap, 0.5f), "speed cap 0 goes back to Box2D's");
+		}
+
+		//Sleep threshold: the default for new bodies, and per body
+		{
+			const float boxDefault = 0.05f * Physics::GetLengthUnitsPerMeter();
+			Check(Approx(Physics::GetDefaultSleepThreshold(), boxDefault, 0.0001f), "default sleep threshold is Box2D's");
+			Physics::SetDefaultSleepThreshold(7.f);
+			DynamicBody sleeper(Vec2f(600.f, 0.f));
+			Check(Approx(sleeper.GetSleepThreshold(), 7.f), "new bodies get the default sleep threshold");
+			sleeper.SetSleepThreshold(2.f);
+			Check(Approx(sleeper.GetSleepThreshold(), 2.f), "per-body sleep threshold set/get");
+			sleeper.SetSleepThreshold(-1.f); //refused
+			Check(Approx(sleeper.GetSleepThreshold(), 2.f), "a negative sleep threshold is refused");
+			Physics::SetDefaultSleepThreshold(0.f);
+			DynamicBody normal(Vec2f(610.f, 0.f));
+			Check(Approx(normal.GetSleepThreshold(), boxDefault, 0.0001f), "threshold 0 goes back to Box2D's");
+		}
+
+		//Length units: remake the empty world, refuse once it has bodies
+		{
+			Check(Physics::GetBodyCount() == 0, "no bodies left before the units test");
+			const Vec2f gravity = Physics::GetGravity();
+			const float units = Physics::GetLengthUnitsPerMeter();
+			Physics::SetLengthUnitsPerMeter(32.f);
+			Check(Approx(Physics::GetLengthUnitsPerMeter(), 32.f), "units set on an empty world");
+			Check(b2World_IsValid(Physics::GetB2World()) && Approx(Physics::GetGravity(), gravity), "the remade world keeps its gravity");
+			Check(Approx(Physics::GetMaximumSpeed(), 400.f * 32.f, 1.f), "the speed cap follows the units");
+			Check(Approx(Physics::GetDefaultSleepThreshold(), 1.6f, 0.0001f), "the sleep threshold follows the units");
+			{
+				StaticBody body(Vec2f(0.f, 0.f));
+				Physics::SetLengthUnitsPerMeter(10.f); //refused, logs a warning
+				Check(Approx(Physics::GetLengthUnitsPerMeter(), 32.f), "units can't change while the world has bodies");
+			}
+			Physics::SetLengthUnitsPerMeter(units);
+			Check(Approx(Physics::GetLengthUnitsPerMeter(), units), "units set back");
+		}
+
+		//EngineSettings: the new keys round-trip; unset ones stay unset
+		{
+			EngineSettings set;
+			set.physicsUnitsPerMeter = 32.f;
+			set.physicsGravity = Vec2f(0.f, -300.f);
+			set.physicsMaxSpeed = 3000.f;
+			set.physicsSleepThreshold = 10.f;
+			EngineSettings read(set.Serialize());
+			Check(Approx(read.physicsUnitsPerMeter, 32.f) && read.physicsGravity.has_value() && Approx(*read.physicsGravity, Vec2f(0.f, -300.f))
+				&& Approx(read.physicsMaxSpeed, 3000.f) && Approx(read.physicsSleepThreshold, 10.f), "physics settings round-trip through JSON");
+			EngineSettings defaults(EngineSettings().Serialize());
+			Check(defaults.physicsUnitsPerMeter == 0.f && !defaults.physicsGravity.has_value() && defaults.physicsMaxSpeed == 0.f
+				&& defaults.physicsSleepThreshold == 0.f, "unset physics settings stay unset");
+		}
+
+		//Collider debug draw: Box2D's draw becomes lines
+		{
+			StaticBody box(Vec2f(700.f, 0.f));
+			box.AddCollider(makesptr<Box2D>(2.f, 2.f));
+			ColliderRenderDebugSystem draw;
+			Check(draw.BuildLines() == 4, "a box is drawn as 4 lines");
+			StaticBody ball(Vec2f(710.f, 0.f));
+			ball.AddCollider(makesptr<Circle2D>(1.f));
+			Check(draw.BuildLines() == 4 + 17, "a circle is drawn as 16 lines and a radius");
+			draw.GetOptions().drawBounds = true;
+			Check(draw.BuildLines() == 4 + 17 + 2 * 4, "bounds add 4 lines a shape");
+			const auto& lines = draw.GetLines();
+			Check(!lines.empty() && Approx(lines[0].from.x, 699.f, 1.1f), "lines are in world units");
+		}
+	}
+
 	if (failed == 0)
 	{
 		LOG_INFO("--Physics tests: {0} passed, 0 failed--", passed);

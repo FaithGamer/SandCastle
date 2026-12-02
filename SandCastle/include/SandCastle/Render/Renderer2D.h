@@ -313,6 +313,9 @@ namespace SandCastle
 		static Material* GetDefaultLayerMaterial();
 		/// @brief Give you some stats about the current rendering batch.
 		static Statistics GetStats();
+		/// @brief GL id of the renderer's 1x1 white texture (valid after Init): a quad pushed with it
+		/// (type 1, uvs {0, 0, 1, 1}) is a plain rectangle of its color.
+		static GLuint GetWhiteTextureId();
 		/// @brief Where the GPU spends a frame: GPU time per render phase, averaged over
 		/// the last half second (see GpuProfiler). Render thread only, so read it from
 		/// System::OnImGui. Stays empty in distrib builds, which never measure.

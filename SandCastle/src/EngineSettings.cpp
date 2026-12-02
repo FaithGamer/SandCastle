@@ -45,6 +45,18 @@ namespace SandCastle
 		int64_t workers = 0;
 		if (settings.TryGet<int64_t>("physics_workers", workers))
 			physicsWorkers = workers > 0 ? (int)workers : 0;
+		double units = 0.0;
+		if (settings.TryGet<double>("physics_units_per_meter", units))
+			physicsUnitsPerMeter = units > 0.0 ? (float)units : 0.f;
+		std::vector<float> gravity;
+		if (settings.TryGet<std::vector<float>>("physics_gravity", gravity) && gravity.size() >= 2)
+			physicsGravity = Vec2f(gravity[0], gravity[1]);
+		double maxSpeed = 0.0;
+		if (settings.TryGet<double>("physics_max_speed", maxSpeed))
+			physicsMaxSpeed = maxSpeed > 0.0 ? (float)maxSpeed : 0.f;
+		double sleep = 0.0;
+		if (settings.TryGet<double>("physics_sleep_threshold", sleep))
+			physicsSleepThreshold = sleep > 0.0 ? (float)sleep : 0.f;
 	}
 
 	Serialized EngineSettings::Serialize()
@@ -62,6 +74,14 @@ namespace SandCastle
 		s["physics"] = physics;
 		s["physics_step_hz"] = physicsStepRate;
 		s["physics_workers"] = physicsWorkers;
+		s["physics_units_per_meter"] = physicsUnitsPerMeter;
+		if (physicsGravity)
+		{
+			s["physics_gravity"].push_back(physicsGravity->x);
+			s["physics_gravity"].push_back(physicsGravity->y);
+		}
+		s["physics_max_speed"] = physicsMaxSpeed;
+		s["physics_sleep_threshold"] = physicsSleepThreshold;
 
 		return s;
 	}

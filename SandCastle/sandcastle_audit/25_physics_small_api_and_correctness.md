@@ -1,5 +1,7 @@
 # 25 — Physics: small API and correctness items (entity id by hand, live materials, units, dead debug draw...)
 
+**Status:** fixed by #29 except 25G (not in its brief); 25D documented. Details under each item.
+
 **Severity:** Physics tier 3 (none is urgent; each is a footgun or dead code). Audit #21, 2026-12-02.
 **Engine:** `C:/dev/SandCastle/SandCastle/`
 
@@ -8,6 +10,8 @@ Independent small items. Do them together, or pick.
 ---
 
 ## 25A — Every game must set `body->userData.entityId` by hand, and the default is a real entity
+
+**Fixed (#29):** `on_construct` hooks for the three body types, connected in `Physics`'s constructor (`src/Physics/Physics.cpp`, `HookBodyEntity`); move assignment keeps the body's entity. Manual writes still work. The default stays `EntityId(0)` for bodies outside the ECS (changing it could change what a game compares against).
 
 Queries report `Collider::UserData::entityId` (`src/Physics/Physics.cpp:52-66`, `MakeRaycastResult`, and the overlap
 callbacks). Nothing in the engine sets it: `Body::CreateB2Body` only points Box2D at `&userData`
@@ -21,6 +25,8 @@ public so existing manual writes stay harmless. **Size:** small.
 
 ## 25B — `Collider::SetMaterial` is ignored once the collider is attached
 
+**Fixed (#29):** `SetMaterial` after `AddCollider` sets density (one `b2Body_ApplyMassFromShapes`), friction and restitution on the live shapes.
+
 `src/Physics/Collider.cpp:130-140` logs a warning and returns when shapes exist (documented in `Collider.h:65-68`).
 Box2D 3.1 can change these live: `b2Shape_SetDensity(id, d, false)` + one `b2Body_ApplyMassFromShapes`,
 `b2Shape_SetFriction`, `b2Shape_SetRestitution` (`include/box2d/box2d.h:530-545`).
@@ -29,6 +35,8 @@ Box2D 3.1 can change these live: `b2Shape_SetDensity(id, d, false)` + one `b2Bod
 
 ## 25C — `AddCollider` accepts a collider already attached to another body
 
+**Fixed (#29):** `AddCollider` refuses (`LOG_ERROR`) a collider already on a body, this one or another, and a null one.
+
 `Body::AddCollider` (`Body.cpp:107-117`) -> `Collider::SetBody` (`Collider.cpp:142-151`) overwrites `m_body` and
 appends the new body's shapes to `m_shapes`, which still hold the first body's shapes. `ClearCollider` on either body
 then destroys both bodies' shapes.
@@ -36,6 +44,8 @@ then destroys both bodies' shapes.
 **Fix:** `LOG_ERROR` and return when `collider->GetBody()` is set (or build a copy). **Size:** tiny.
 
 ## 25D — A DynamicBody left without shapes has mass 0
+
+**Documented (#29):** Box2D 3.1 gives a dynamic body of mass 0 no gravity (`solver.c:99`, gravity scale 0 when `invMass` is 0): it hangs. Said in `Body::ClearCollider`'s brief; no minimum mass (girlfriend can destroy the entity).
 
 `ClearCollider` (`Body.cpp:119-131`) ends with `b2Body_ApplyMassFromShapes`; with no shapes left the mass is 0
 (probe.exe: `mass of shapeless body after ApplyMassFromShapes = 0.000`). girlfriend can hit this when an object burns
@@ -46,6 +56,8 @@ give it a minimum mass.
 **Size:** tiny (doc) to small.
 
 ## 25E — World units: hard-coded gravity, length units only through a raw Box2D call
+
+**Fixed (#29):** `EngineSettings::physicsUnitsPerMeter` / `physicsGravity` / `physicsMaxSpeed` / `physicsSleepThreshold` (JSON `physics_units_per_meter`, `physics_gravity`, `physics_max_speed`, `physics_sleep_threshold`), applied in `Engine::Init` (units before the world is made). Unset = unchanged (Box2D's 1 unit a meter or the game's own `b2SetLengthUnitsPerMeter`, gravity {0, -9.81}). `Physics::SetLengthUnitsPerMeter` (remakes the empty world), `SetMaximumSpeed`, `SetDefaultSleepThreshold`; `DynamicBody::SetSleepThreshold` (from #33).
 
 `Physics::Physics` sets gravity `{0, -9.81}` (`src/Physics/Physics.cpp:30`) whatever the game's units are. A
 pixel-unit game must call `b2SetLengthUnitsPerMeter` itself before `Engine::Init` (girlfriend `src/main.cpp:21`,
@@ -58,6 +70,8 @@ and 19), applied in `Engine::Init` before `Physics::Instance()`; `Physics::SetMa
 
 ## 25F — `Physics::DrawColliders(true)` does nothing
 
+**Fixed (#29):** `ColliderRenderDebugSystem` runs `b2World_Draw` each frame and pushes each line as a thin quad (Renderer2D's white texture) on the DebugLayer: WireRender/LineRenderer are dormant, quads are the draw path that works. Box2D's options (bounds, contacts...) through `GetOptions()`.
+
 It pushes `ColliderRenderDebugSystem` (`Physics.cpp:317-327`), whose `UpdateQueue` body is a comment: "Collider
 render entity creation is currently disabled" (`src/Physics/ColliderRenderDebugSystem.cpp:41-45`). The colliders'
 `SetupRender` wireframes are never shown.
@@ -68,11 +82,15 @@ and say so. **Size:** small-medium. Useful while tuning the pile.
 
 ## 25G — The Box2D world is never destroyed
 
+**Not done (#29):** not in #29's brief. Still harmless at exit; left as a follow-up.
+
 `Engine::Launch`'s shutdown (`src/Engine.cpp:141-149`) kills Inputs, Systems, Ui, Renderer2D, Window, but not
 Physics: `b2DestroyWorld` (`Physics.cpp:33-36`) never runs. Harmless at exit today. If it is added, it must come after
 the registry is cleared (Body destructors call `b2DestroyBody`, guarded by `b2Body_IsValid`). **Size:** tiny.
 
 ## 25H — Queries hand every shape to the callback, and de-duplicate in O(hits^2)
+
+**Fixed (#29):** the mask goes to Box2D's query filter; one-shape bodies skip de-duplication, the others use a hash set. Measured (Box2D-only `qbench.exe`, side-session notes `29-query-filter/`): 1000 CircleOverlap of 100 px over the settled pile (515 bodies), all layers 16.4 -> 15.6 ms, a mask matching half the bodies 14.7 -> 8.4 ms, same results. Box2D 3.1 already skipped shapes whose own mask is 0 with the old filter, so nothing reported before is lost.
 
 `QueryAll()` (`Physics.cpp:11-14`) opens Box2D's query filter wide; the layer test runs in each callback.
 `AlreadyReported` (`Physics.cpp:111-120`) scans a vector for every hit. A big `CircleOverlap` over a pile of 1000

@@ -1340,6 +1340,11 @@ namespace SandCastle
 		Instance()->m_defaultBatchMaterial = material;
 	}
 
+	GLuint Renderer2D::GetWhiteTextureId()
+	{
+		return Instance()->m_whiteTextureID;
+	}
+
 	Renderer2D::Statistics Renderer2D::GetStats()
 	{
 		return Instance()->m_stats;

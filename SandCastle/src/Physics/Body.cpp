@@ -32,7 +32,10 @@ namespace SandCastle
 			{
 				b2DestroyBody(m_bodyId);
 			}
+			//This instance stays where it is (on its entity, if any): keep its entity
+			const EntityId entity = userData.entityId;
 			MoveFrom(std::move(body));
+			userData.entityId = entity;
 		}
 		return *this;
 	}
@@ -68,6 +71,9 @@ namespace SandCastle
 		def.type = type;
 		def.position = position;
 		def.userData = &userData;
+		//Physics::SetDefaultSleepThreshold (0: Box2D's, which follows the length units)
+		if (Physics::Instance()->m_sleepThreshold > 0.f)
+			def.sleepThreshold = Physics::Instance()->m_sleepThreshold;
 		//Physics off: the body stays empty (null id), like a moved-from one
 		b2WorldId world;
 		if (!Physics::World(world, "creating a Body"))
@@ -136,6 +142,20 @@ namespace SandCastle
 		if (B2_IS_NULL(m_bodyId))
 		{
 			LOG_ERROR("Cannot add a collider to a Body with no underlying Box2D body. Use StaticBody or KinematicBody.");
+			return;
+		}
+		if (collider == nullptr)
+		{
+			LOG_ERROR("Body::AddCollider: null collider.");
+			return;
+		}
+		//A collider makes its shapes on one body: a second body would mix both
+		//bodies' shapes in it (ClearCollider on either would destroy them all)
+		if (collider->GetBody() != nullptr)
+		{
+			LOG_ERROR(collider->GetBody() == this
+				? "Body::AddCollider: this collider is already on this body: ignored."
+				: "Body::AddCollider: this collider is already on another body: ignored. Make one collider per body.");
 			return;
 		}
 		//Attach collider and body
@@ -448,5 +468,24 @@ namespace SandCastle
 	float DynamicBody::GetMass() const
 	{
 		return b2Body_GetMass(m_bodyId);
+	}
+
+	void DynamicBody::SetSleepThreshold(float unitsPerSecond)
+	{
+		if (B2_IS_NULL(m_bodyId))
+			return;
+		if (!(unitsPerSecond >= 0.f) || !std::isfinite(unitsPerSecond))
+		{
+			LOG_WARN("DynamicBody::SetSleepThreshold({0}): must be 0 or more, ignored.", unitsPerSecond);
+			return;
+		}
+		b2Body_SetSleepThreshold(m_bodyId, unitsPerSecond);
+	}
+
+	float DynamicBody::GetSleepThreshold() const
+	{
+		if (B2_IS_NULL(m_bodyId))
+			return 0.f;
+		return b2Body_GetSleepThreshold(m_bodyId);
 	}
 }
