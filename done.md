@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #11 S11. Errors you can't miss in dev builds
+Debug and Release count every logged error (engine and game, through a counting spdlog sink) and draw the count in
+red in the top-right corner, even with the F10 ImGui overlay hidden; `Log::ErrorCount()` reads it. Compiled out of
+Distrib (so Demo). Replaces a data lint (Decision 22). Docs: PATTERNS.md#logging, MODULES.md, CLAUDE.md. Note:
+`2026-12-02-1221-worker-11.md`.
+
 ## 2 Dec 2026 · #14 Silence warning C4834 in `Entity::Add`
 `Entity::Add` casts `get_or_emplace`'s `[[nodiscard]]` result to `(void)`, silencing C4834 in every file that
 includes `Entity.h`. Note: `2026-12-02-1218-worker-14.md`.

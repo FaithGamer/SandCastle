@@ -24,3 +24,5 @@
   is archived.
 - (2 Dec 2026) Leftover folder from #14: `.claude/worktrees/hungry-swirles-5d1fc8`; delete once 14-c4834
   is archived (if still there).
+- (2 Dec 2026) Leftover folder from #11: `.claude/worktrees/sweet-raman-23eb6e`; delete once 11-error-count
+  is archived.

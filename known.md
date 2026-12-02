@@ -2,6 +2,8 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (2 Dec 2026) The dev-build error count doesn't show before ImGui's first frame (not on the loading bar); boot
+  errors are counted and show on the first frame (#11's note)
 - (2 Dec 2026) Vendored `float16_t.hpp` warns C5285 (std trait specializations) on the latest MSVC; left as is
   (#14's note)
 - (2 Dec 2026) A component type reached only through the raw `Entity::registry` (not an `Entity` template) isn't

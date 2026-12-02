@@ -2,6 +2,11 @@
 
 Newest first. Only the planner writes this file.
 
+## #11 Error count in dev builds
+- #11: build madman in Debug, rename one asset reference to a name that doesn't exist (a sprite name in code or a
+  .anim), run it: a red "1 error, see logfile.txt" (or more) shows in the top-right corner, also after F10 hides
+  ImGui. Undo the rename: no count. A Distrib build shows nothing.
+
 ## #8 Automatic pool warming
 - #8: build the Tests project (Debug|x64), uncomment `PoolWarmTest();` in `Tests/src/main.cpp` (comment out
   `Benchmark2();`), run it: the log ends with "Pool warming: N passed, 0 failed", and shows exactly one expected
