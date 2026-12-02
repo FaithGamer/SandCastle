@@ -22,3 +22,5 @@
   is archived.
 - (2 Dec 2026) Leftover folder from #8: `.claude/worktrees/charming-roentgen-7792ff`; delete once 8-pool-warming
   is archived.
+- (2 Dec 2026) Leftover folder from #14: `.claude/worktrees/hungry-swirles-5d1fc8`; delete once 14-c4834
+  is archived (if still there).

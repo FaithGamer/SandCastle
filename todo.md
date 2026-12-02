@@ -10,7 +10,6 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #14 Silence warning C4834 in `Entity::Add` → session 14-c4834 (autonomous)
 
 ## Next up
 - #9 S9. Brainstorm: the job pool and the dev-build ECS checks (B' and C)

@@ -3,6 +3,10 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #14 Silence warning C4834 in `Entity::Add`
+`Entity::Add` casts `get_or_emplace`'s `[[nodiscard]]` result to `(void)`, silencing C4834 in every file that
+includes `Entity.h`. Note: `2026-12-02-1218-worker-14.md`.
+
 ## 2 Dec 2026 · #8 S8. Threading A: automatic pool warming
 Every `Entity` template that reaches a storage lists its type at start (`StorageWarmer<T>`); `Engine::Launch()`
 calls `Entity::WarmAll()` on the main thread before the first frame; Debug logs an error when a task reads a
