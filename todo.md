@@ -10,8 +10,7 @@ worker's brief is its task's full text plus that file's Decisions section. Engin
 
 ## Next up
 - #1 S1. SandCastle as a CodeSpeak project; engine CLAUDE.md up to date
-  After: the user adopted the workflow at the root (no root CLAUDE.md yet, 2 Dec). A first start was stopped with
-  no changes; restart fresh. Effort: medium
+  Workflow adopted at the root (2 Dec). A first start was stopped with no changes; restart fresh. Effort: medium
 - #2 S2. The master rules, `SandCastle/rules/`
   After: #1. Effort: high
 - #3 S3. `archlint`, `SandCastle/tools/archlint/`
