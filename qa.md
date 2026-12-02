@@ -2,6 +2,9 @@
 
 Newest first. Only the planner writes this file.
 
+## #34 Box2D world destroyed at shutdown
+- #34: run madman and girlfriend (Debug) and quit normally: no crash or assert on exit.
+
 ## #29 Physics small items
 - #29: run PhysicsTest (uncomment it in Tests/src/main.cpp): 160 passed, 0 failed (after the 67b153b fix).
 - #29: in PhysicsPlayground or girlfriend, call `Physics::DrawColliders(true)`: every collider shows as colored

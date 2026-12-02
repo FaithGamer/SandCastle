@@ -10,9 +10,6 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #34 Destroy the Box2D world at shutdown (audit 25G): Physics::Kill after the registry is cleared. Harmless today.
-  From #29's note. Effort: low · started: [#34 Destroy the Box2D world at shutdown](#local_01a2f784-1e87-4db1-b877-64e620f35f5b)
-- #30 Mark audit notes 12 and 17A as fixed in `sandcastle_audit/00_README.md` (or delete them). Effort: low · started: [#30 Mark audit notes 12 and 17A fixed](#local_2939077e-8a03-4e7f-85ac-d2dc72e8e70d)
 
 ## Next up
 Physics fixes from #21's audit (`SandCastle/sandcastle_audit/18`-`25`; girlfriend's request). One at a time: the

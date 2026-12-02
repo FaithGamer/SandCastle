@@ -3,6 +3,16 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #34 The Box2D world is destroyed at shutdown (audit 25G)
+Engine::Launch's shutdown calls Physics::Kill() right after Jobs::Stop(), so ~Physics runs b2DestroyWorld once (no
+world when physics is off). Bodies left on entities are freed later with the registry and skip Box2D (stale ids).
+25G marked fixed in note 25; PATTERNS.md shutdown order updated. Note: `2026-12-02-2304-worker-34.md`.
+
+## 2 Dec 2026 · #30 Audit README up to date
+`SandCastle/sandcastle_audit/00_README.md`: 12 and 17A marked fixed by the Box2D v3 port (merge 880e0f1); the
+physics table has a Status column (18 #24, 19 #25, 20 #27, 21-22 #26, 23 #23, 24 #28, 25 #29 and #34). Note:
+`2026-12-02-2303-worker-30.md`.
+
 ## 2 Dec 2026 · #29 follow-up: move assignment keeps the right entity
 67b153b. PhysicsTest's "move-assigned body still queryable" failed (159/160): move assignment kept the target's
 entity even for a body outside the ECS. Now only a body on an entity keeps its own; others take the source's. Sent
