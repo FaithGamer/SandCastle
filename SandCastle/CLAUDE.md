@@ -52,7 +52,13 @@ Shared by every game, at the repo root (`C:/dev/SandCastle`, one level up from t
 
 ## Build rules
 
-- Never try to build the project (no MSBuild, no compile invocations). The user builds in the IDE.
+- Never a full build or a link: the user builds in the IDE, to test several workers' work at once.
+- Before it reports, a worker compiles only the files it changed (compile only, no link, Debug|x64):
+  `python C:/dev/SandCastle/tools/compile_check.py <changed .cpp/.h files>` (a game or the engine; a `.h` also
+  compiles up to 5 `.cpp` that include it; the first run in a worktree builds the precompiled header). It prints
+  errors and warnings as file:line; exit code 1 on an error. Fix them before reporting.
+- A worktree's folders that aren't in git (listed in the project's `worktree.json`) are linked with
+  `python C:/dev/SandCastle/tools/worktree_setup.py`, and unlinked with `--remove` before the worktree goes.
 
 ---
 
