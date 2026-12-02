@@ -10,6 +10,7 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
+- #11 S11. Errors you can't miss in dev builds → session 11-error-count (autonomous)
 
 ## Next up
 - #9 S9. Brainstorm: the job pool and the dev-build ECS checks (B' and C)
@@ -17,7 +18,5 @@ worker's brief is its task's full text plus that file's Decisions section. Engin
 - #10 S10. Threading B' and C (engine source)
   After: #9. Tasks from the brainstorm. Also update `rules/threading.md` rule 6 and `sandcastle.md` hard
   rule 6 (from #2). Effort: high
-- #11 S11. (Optional, small) Errors you can't miss in dev builds
-  After: #1. Effort: medium
 - #12 S12. Retire `C:\dev\template`
   After: #7 done and checked with the user: waiting for the user to try #7 (qa.md). Effort: low
