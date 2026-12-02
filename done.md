@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #7 S7. The one-click new-project app
+`New SandCastle Project.pyw` at the repo root (tkinter, no console), steps in `tools/new_project.py` (also a CLI):
+copy and fill the scaffold, sync_rules, optional CodeSpeak `workflow.adopt` plus the Worktrees lines, git init and a
+first commit. Refuses bad names and non-empty folders; a failure names the step and leaves what was made. Tests:
+`tools/tests/test_new_project.py`. Note: `2026-12-02-1217-worker-7.md`.
+
 ## 2 Dec 2026 · #6 S6. `sync_rules.py` and the Claude Code settings, `tools/`
 `tools/sync_rules.py <project>` copies `rules/*.md` into `<project>/.claude/rules/sandcastle/` with a copy line
 after the `paths:` frontmatter, removes orphans, never touches `features/`; merges `.claude/settings.json` (archlint

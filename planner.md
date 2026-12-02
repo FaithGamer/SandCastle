@@ -18,3 +18,5 @@
   is archived.
 - (2 Dec 2026) Leftover folder from #6: `.claude/worktrees/nifty-goldberg-9fbb7d`; delete once 6-sync-rules
   is archived.
+- (2 Dec 2026) Leftover folder from #7: `.claude/worktrees/sweet-cori-de2c75`; delete once 7-new-project-app
+  is archived.

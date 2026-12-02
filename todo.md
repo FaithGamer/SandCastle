@@ -11,7 +11,6 @@ worker's brief is its task's full text plus that file's Decisions section. Engin
 
 ## In progress
 - #8 S8. Threading A: automatic pool warming (engine source) → session 8-pool-warming (autonomous)
-- #7 S7. The one-click new-project app → session 7-new-project-app (autonomous)
 
 ## Next up
 - #9 S9. Brainstorm: the job pool and the dev-build ECS checks (B' and C)
