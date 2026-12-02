@@ -7,10 +7,9 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
+- #1 S1. SandCastle as a CodeSpeak project → session 1-codespeak-setup (attended)
 
 ## Next up
-- #1 S1. SandCastle as a CodeSpeak project; engine CLAUDE.md up to date
-  Workflow adopted at the root (2 Dec). A first start was stopped with no changes; restart fresh. Effort: medium
 - #2 S2. The master rules, `SandCastle/rules/`
   After: #1. Effort: high
 - #3 S3. `archlint`, `SandCastle/tools/archlint/`
