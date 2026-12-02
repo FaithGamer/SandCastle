@@ -3,6 +3,16 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #25 Box2D world on the Jobs pool
+Box2D's tasks run on `Jobs` (`src/Physics/Physics.cpp`): each task a ParallelFor in at most workerCount chunks, a
+worker index per chunk, finish = `JobHandle::Wait`; plain jobs, no deadlock with any pool size. Per project:
+`Physics::SetWorkerCount` / EngineSettings `physicsWorkers` / JSON `physics_workers`, 0 = min(4, pool threads + 1).
+No `Jobs::WorkerIndex()` needed. Note: `2026-12-02-2119-worker-25.md`.
+
+## 2 Dec 2026 · #31 PhysicsBench: engine path independent of fps
+"Engine path" split into step frames + interpolation-only frames, plus a "per sim-second at 60 fps" row; the box2d
+row is unchanged. Note: `2026-12-02-2112-worker-31.md`.
+
 ## 2 Dec 2026 · #24 measured, 60 Hz default confirmed
 The user's bench (1000 hulls, Release): box2d per sim-second 203.5 ms (100 Hz, main) -> 109.0 ms (60 Hz), -46%;
 100 Hz after #24: 189.9 ms, same 3,026 contacts (the moved step costs nothing). Decision (user): the engine's default

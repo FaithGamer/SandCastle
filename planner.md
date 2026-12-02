@@ -43,3 +43,5 @@
 - (2 Dec 2026) Leftover folders: #22 `.claude/worktrees/brave-wu-6fe179`, #23 `.claude/worktrees/keen-chandrasekhar-25c722`;
   delete once their sessions are archived.
 - (2 Dec 2026) Leftover folder: #24 `.claude/worktrees/vigorous-einstein-e7367f`; delete once 24-physics-rate is archived.
+- (2 Dec 2026) Leftover folders: #25 `.claude/worktrees/bold-swartz-fc6d60`, #31 `.claude/worktrees/zen-lamport-8177d7`;
+  delete once their sessions are archived.

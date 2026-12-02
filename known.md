@@ -2,6 +2,10 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (2 Dec 2026) Box2D's solver workers spin for the whole solve, holding up to `physicsWorkers` pool threads during
+  the step; other jobs queued then wait. Fine at 4, worth knowing at 8+ (#25's note)
+- (2 Dec 2026) `Physics::SetWorkerCount` only applies while the world has no bodies; otherwise it warns and keeps the
+  count (#25's note)
 - (2 Dec 2026) With physics off, a Body is created empty (one error); calls on it that reach Box2D (GetPosition,
   SetVelocity...) aren't guarded and would crash. No game creates bodies with physics off (#24's note)
 - (2 Dec 2026) Game FixedUpdate code applying forces runs at Systems' rate, physics at its own: forces add up between
