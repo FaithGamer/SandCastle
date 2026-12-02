@@ -83,7 +83,7 @@
     <None Include="assets\shaders\wire.vert" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
-    <VCProjectVersion>17.0</VCProjectVersion>
+    <VCProjectVersion>18.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>
     <ProjectGuid>{66251d44-4d3d-47b2-869e-376136255c82}</ProjectGuid>
     <RootNamespace>Tests</RootNamespace>

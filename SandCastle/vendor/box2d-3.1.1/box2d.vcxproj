@@ -90,7 +90,7 @@
     <Natvis Include="src\box2d.natvis" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
-    <VCProjectVersion>16.0</VCProjectVersion>
+    <VCProjectVersion>18.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>
     <ProjectGuid>{d806b2b9-8bef-3370-8310-a4acd0895af9}</ProjectGuid>
     <RootNamespace>box2d</RootNamespace>

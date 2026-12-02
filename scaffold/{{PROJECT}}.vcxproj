@@ -67,7 +67,7 @@
     <ClInclude Include="src\system\SettingSysShared.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
-    <VCProjectVersion>17.0</VCProjectVersion>
+    <VCProjectVersion>18.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>
     <ProjectGuid>{{{GUID}}}</ProjectGuid>
     <RootNamespace>{{PROJECT}}</RootNamespace>

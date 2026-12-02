@@ -12,4 +12,7 @@
   <Project Path="{{SANDCASTLE}}\SandCastle\SandCastle.vcxproj" Id="dfe64d30-3b0f-4900-ab9d-5dc225fb97d6">
     <Build Solution="*|x64" Project="false" />
   </Project>
+  <Properties Name="Visual Studio">
+    <Property Name="OpenWith" Value="Visual Studio Version 18" />
+  </Properties>
 </Solution>

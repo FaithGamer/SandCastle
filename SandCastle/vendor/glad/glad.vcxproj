@@ -50,7 +50,7 @@
     <ClInclude Include="include\KHR\khrplatform.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
-    <VCProjectVersion>16.0</VCProjectVersion>
+    <VCProjectVersion>18.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>
     <ProjectGuid>{3a4323e7-9de1-4f77-a00a-826acb74f7c6}</ProjectGuid>
     <RootNamespace>glad</RootNamespace>
