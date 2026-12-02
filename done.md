@@ -3,6 +3,17 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #21 Physics module audit (girlfriend's request)
+Findings only: `SandCastle/sandcastle_audit/18`-`25` plus a ranked table in its 00_README. Physics steps at 100 Hz,
+not 10 Hz (60 Hz: -45%); Box2D single-threaded (4 workers: 1.7x; with 60 Hz, 1000 objects 143 -> 46 ms of physics
+per second); Polygon2D's triangles cost 12x; kinematic and sleeping-body teleports wrong. Notes 12 and 17A stale.
+Box2D-only bench of girlfriend's pile kept in the side-session notes folder `21-physics-audit/`. Became #23-#30.
+Note: `2026-12-02-2023-worker-21.md`.
+
+## 2 Dec 2026 · #20 Rules: OnImGui runs on the render thread (girlfriend's request)
+`rules/threading.md` rule 6 says OnImGui runs on the render thread (no create/destroy/add/remove; queue for Update),
+with pointers in `sandcastle.md` (rule 6), `ui.md`, `systems.md`. Note: `2026-12-02-2008-worker-20.md`.
+
 ## 2 Dec 2026 · #19 The Tests project won't build: C1128, needs /bigobj
 `Tests.vcxproj` and `scaffold/{{PROJECT}}.vcxproj` get /bigobj in every configuration (`Tests/src/main.cpp` hit
 C1128 in Debug|x64, reproduced then fixed). The engine's biggest files don't need it. Note: `2026-12-02-1458-worker-19.md`.

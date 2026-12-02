@@ -37,5 +37,6 @@
   (`2026-12-02-1353-brainstorm-sandcastle-handoff.md`). Until madman's planner has filed it.
 - (2 Dec 2026) Leftover folder from #19: `.claude/worktrees/xenodochial-gagarin-168947` (if left); delete once
   19-tests-bigobj is archived.
-- (2 Dec 2026) Reply to girlfriend (`~/.codespeak/projects/girlfriend/inbox/`, `...-reply-SandCastle-<topic>.md`) when #20 is
-  merged (topic onimgui-thread-rule) and when #21's fix tasks are queued (topic physics-audit). Until both are sent.
+- (2 Dec 2026) Leftover folders: #20 `.claude/worktrees/wonderful-colden-9dc86e`, #21 `.claude/worktrees/dreamy-williams-f06c9e`;
+  delete once their sessions are archived.
+- (2 Dec 2026) Reply to girlfriend when #27 (Hull2D) lands: its `BurnCollider` can go. Until sent.

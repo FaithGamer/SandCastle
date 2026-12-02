@@ -2,6 +2,8 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (2 Dec 2026) The physics audit's numbers are Box2D-only; the engine path (PhysicsSystem, Transforms) is unmeasured
+  until #23's bench exists and the user runs it (#21's note)
 - (2 Dec 2026) ECS checks: `Add`/`AddGet` with 5+ constructor arguments give the call site only through the stack;
   `Create`/`Destroy` find theirs via the .pdb, and under Release's whole-program optimization a call in a lambda can
   show the lambda's caller line (#16's note)

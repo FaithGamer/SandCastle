@@ -10,10 +10,27 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #20 Rules: OnImGui runs on the render thread (girlfriend's request) → session 20-onimgui-rule (autonomous)
-- #21 Physics module audit (girlfriend's request; leads: `inbox/processed/2026-12-02-2012-request-girlfriend-physics-audit.md`) → session 21-physics-audit (autonomous)
 
 ## Next up
+- #22 ECS check message: hint at OnImGui when no reader is live (from #20)
+  `SandCastle/src/ECS/EcsChecks.cpp`'s off-main-thread message (~line 110) only talks about ECS jobs; when no reader is
+  live, add that OnImGui runs on the render thread (queue the change for Update). Engine source. Effort: low
+Physics fixes from #21's audit (`SandCastle/sandcastle_audit/18`-`25`; girlfriend's request). One at a time: the
+physics files overlap. Each measured before/after on the same benchmark.
+- #23 PhysicsBench: compound-body emit mode and a scripted, logged run (note 23; Tests only, the user builds and
+  runs it). Effort: medium
+- #24 Physics gets its own step rate, default 60 Hz, decoupled from Systems' fixed step so madman is untouched
+  (note 18). Waiting for the user's pick in session 21-physics-audit (how physics moves to 60 Hz). Effort: medium
+- #25 Box2D world on the Jobs pool: workerCount / enqueueTask / finishTask, a `Jobs::WorkerIndex()`, default 4
+  workers (note 19). Effort: high
+- #26 Teleports: kinematic bodies follow with `b2Body_SetTargetTransform` once per physics step; DynamicBody teleport
+  wakes the body (notes 21, 22; PhysicsSystem.cpp, Body.cpp). Effort: medium
+- #27 Colliders: Polygon2D one shape when convex, convex-merged pieces otherwise; one mass update per collider; new
+  `Hull2D` and offset `Box2D` / `Circle2D` (note 20). Effort: high
+- #28 PhysicsSystem syncs only moved bodies via `b2World_GetBodyEvents` (note 24, small gain). Effort: medium
+- #29 Physics small items: auto entity id, live SetMaterial, AddCollider guard, units/gravity in EngineSettings,
+  working DrawColliders, query filter (note 25). Effort: medium
+- #30 Mark audit notes 12 and 17A as fixed in `sandcastle_audit/00_README.md` (or delete them). Effort: low
 - #12 S12. Retire `C:\dev\template`
   After: #7 checked with the user: #17 fixed the one problem; waiting for the user to retry #7/#17 (qa.md).
   Effort: low
