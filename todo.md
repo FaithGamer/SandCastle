@@ -10,13 +10,9 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
+- #15 Fix the stray `stb` gitlink → session 15-stb-gitlink (autonomous)
 
 ## Next up
-- #15 Fix the stray `stb` gitlink (from #11)
-  `SandCastle/include/stb` is a gitlink (a submodule with no `.gitmodules`), so every worktree gets it empty and
-  `Renderer2D.cpp` won't compile there (`stb/stb_image_write.h` not found). Vendor stb's files into git like the
-  other deps (preferred), or else list the folder in `worktree.json`; then make the root CLAUDE.md's "Nothing to
-  link" line true. Effort: low
 - #9 S9. Brainstorm: the job pool and the dev-build ECS checks (B' and C)
   After: #8 (done). A brainstorm with the user, not a worker: waiting for the user to open it.
 - #10 S10. Threading B' and C (engine source)
