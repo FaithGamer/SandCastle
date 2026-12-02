@@ -1,12 +1,7 @@
 # SandCastle: planner notes
 
-- (2 Dec 2026) Leftover folders git no longer tracks but Windows wouldn't delete (permission denied):
-  `SandCastle/.claude/worktrees/elegant-wilbur-611bb9` and `.git/worktrees/{box2d-v3,elegant-wilbur-611bb9,gamesys-scope,pixel-perfect-fix}`.
-  Branch deleted. Retry deleting once nothing holds them (after a restart). Until deleted.
 - (2 Dec 2026) Grind on: at most 2 workers, each at its item's Effort (user OK'd above mine). #1 was started
   attended before the grind. Until the user stops the grind.
-- (2 Dec 2026) Leftover folder from #1: `.claude/worktrees/compassionate-snyder-632b06` and
-  `.git/worktrees/compassionate-snyder-632b06`; delete, then `git worktree prune`, once 1-codespeak-setup is archived.
 - (2 Dec 2026) Leftover folder from #2: `.claude/worktrees/eager-driscoll-d4e215` (empty); delete once
   2-master-rules is archived.
 - (2 Dec 2026) Leftover folder from #4: `.claude/worktrees/eager-chaplygin-ce27fb`; delete once 4-compile-check
