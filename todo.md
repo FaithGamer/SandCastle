@@ -10,9 +10,10 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #15 Fix the stray `stb` gitlink → session 15-stb-gitlink (autonomous)
 
 ## Next up
+- #15 Fix the stray `stb` gitlink: built on branch `claude/trusting-shirley-10206f`, not merged. Waiting for the
+  user's OK (in session 15-stb-gitlink) to move the main checkout's nested stb clone aside so the merge can go in.
 - #9 S9. Brainstorm: the job pool and the dev-build ECS checks (B' and C)
   After: #8 (done). A brainstorm with the user, not a worker: waiting for the user to open it.
 - #10 S10. Threading B' and C (engine source)
