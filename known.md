@@ -2,6 +2,10 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (2 Dec 2026) The scaffold's `.gitignore` ignores `art/`, so a worktree has no `art/icon.ico`: a full build there
+  fails on `app.rc` unless `worktree.json` links `art` (compile_check is fine) (#5's note)
+- (2 Dec 2026) The scaffold's `.slnx` points at the engine by absolute path (`{{SANDCASTLE}}/SandCastle/SandCastle.vcxproj`),
+  not tested in Visual Studio yet (#5's note)
 - (2 Dec 2026) archlint's tests: one run in about 40 ended with an error that never came back (probably Windows
   locking a temp file in the git tests) (#3's note)
 - (2 Dec 2026) archlint reads C++ with a brace scanner, not a parser: rare shapes (a constructor's brace initializer

@@ -3,6 +3,13 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #5 S5. The scaffold moves into SandCastle, `scaffold/`
+`scaffold/` is `C:/dev/template`'s working copy minus the docs the rules replace and build output, with
+`{{PROJECT}}`, `{{GUID}}`, `{{SANDCASTLE}}` placeholders. Follows the rules: SettingSys split (logic, UI, shared
+header), DevSys per tab, tag structs as components, translation keys. Starter CLAUDE.md (56 lines), archlint.json,
+empty baseline, worktree.json, tabs .editorconfig, docs/. A filled copy compiles all 11 .cpp clean; archlint finds
+nothing. Note: `2026-12-02-1208-worker-5.md`.
+
 ## 2 Dec 2026 · #13 Rules: say what archlint allows
 `rules/systems.md` hard rules 1 and 2 name archlint's default allowances: `Signal<...>` members on a GameSys,
 `Assets::Get<Textual>` anywhere, asset fetches in `Init*.cpp`; `sandcastle.md` one-liners 1 and 2 match (36 lines).

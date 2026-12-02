@@ -14,3 +14,5 @@
 - (2 Dec 2026) Leftover folder from #3: `.claude/worktrees/musing-satoshi-f39fa9`; delete once 3-archlint is archived.
 - (2 Dec 2026) Leftover folder from #13: `.claude/worktrees/sad-feynman-971af4` (if left); delete once
   13-rules-archlint is archived.
+- (2 Dec 2026) Leftover folder from #5: `.claude/worktrees/magical-ishizaka-0d6bf4`; delete once 5-scaffold
+  is archived.

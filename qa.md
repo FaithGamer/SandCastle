@@ -2,6 +2,14 @@
 
 Newest first. Only the planner writes this file.
 
+## #5 The scaffold
+- #5: make a test copy of `C:/dev/SandCastle/scaffold`. Replace `{{PROJECT}}` in file names and contents with a name,
+  `{{GUID}}` with a new GUID and `{{SANDCASTLE}}` with `C:/dev/SandCastle`. Open the .slnx in Visual Studio and build
+  Debug|x64: it should build and open the empty scene. Hover the top-right icon: the settings panel should read
+  "Fullscreen", "FPS Max." and "Quit", and the volume, mute, fullscreen and FPS buttons should work.
+- #5: in that copy, open the dev window and use the export tab with a Distrib build: `build/<name>/` should get the
+  exe, credits.txt and assets.
+
 ## #3 archlint
 - #3: run `python tools/archlint/tests/test_archlint.py` in `C:\dev\SandCastle`: it should end with "OK" (23 tests).
 - #3: in a copy of madman (not the real folder), put `{}` in an `archlint.json` at its root, run
