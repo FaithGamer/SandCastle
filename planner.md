@@ -30,3 +30,5 @@
   is archived.
 - (2 Dec 2026) Leftover folder from #10: `.claude/worktrees/quirky-chatterjee-d68018`; delete once 10-job-pool
   is archived.
+- (2 Dec 2026) Leftover folder from #16: `.claude/worktrees/trusting-mcnulty-5fbe93`; delete once 16-ecs-checks
+  is archived.

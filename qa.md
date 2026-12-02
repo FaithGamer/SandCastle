@@ -2,6 +2,12 @@
 
 Newest first. Only the planner writes this file.
 
+## #16 The dev-build ECS checks
+- #16: build Tests in Debug|x64, uncomment `EcsChecksTest();` in `Tests/src/main.cpp` (comment out `Benchmark2();`),
+  run it: the log ends with "--ECS checks: 20 passed, 0 failed--". The red "ECS check failed: ..." lines before it are
+  expected (failures tested on purpose). Do the same in Release|x64.
+- #16: build madman in Debug and Release: it builds and runs as before.
+
 ## #10 The job pool
 - #10: build the engine (x64-Debug) and Tests; in `Tests/src/main.cpp` comment out `Benchmark2();`, uncomment
   `JobsTest();`, run Tests. The log should end with "--Job pool: 42 passed, 0 failed--" (37 in a Distrib build).

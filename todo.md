@@ -10,7 +10,6 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #16 S10b. The dev-build ECS checks, `SC_ECS_CHECKS` (engine source) → session 16-ecs-checks (autonomous)
 
 ## Next up
 - #17 New projects open in Visual Studio 2022, not the latest (from the user's try of #7)
@@ -20,6 +19,6 @@ worker's brief is its task's full text plus that file's Decisions section. Engin
   says VisualStudioVersion 17. Check why the new .slnx opens in VS 2022 (the .slnx, the engine project it includes,
   the file association), move the engine, Tests, root solution and scaffold to the latest toolset, and have the
   new-project app produce a solution that opens in the latest VS. madman must keep building (tell the user if
-  madman needs its own change: madman's planner). After: #16 (it edits the engine .vcxproj too). Effort: medium
+  madman needs its own change: madman's planner). After: #16 (done). Effort: medium
 - #12 S12. Retire `C:\dev\template`
   After: #7 checked with the user (tried: one problem, #17) and #17. Effort: low

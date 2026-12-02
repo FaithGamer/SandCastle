@@ -3,6 +3,11 @@
 Tasks for the user that aren't trying something (that's qa.md) and that Claude can't do: make an asset, get a key,
 OK a cleanup. Newest first, one "- " bullet each, from workers' notes. Only the planner writes this file.
 
+- #16: run `python C:/dev/SandCastle/tools/sync_rules.py` on madman and on girlfriend (or ask their planners), so
+  they get the new `threading.md` rule 6 and `sandcastle.md` rule 6.
+- #16: tell madman's planner: set `SC_ECS_CHECKS` in madman's Debug and Release when it moves its readers to the
+  job pool (move notes in `C:/dev/SandCastle/brainstorms/jobs-and-ecs-checks.md`); until then its WorkerThread
+  readers aren't checked.
 - #9: hand to girlfriend's planner: set `SC_ECS_CHECKS` in girlfriend's Debug and Release (after #16 lands).
 - #15: delete `C:/dev/stb-old-sandcastle` (the old 12 MB stb clone) once your next IDE build works.
 - #8: tell madman's planner (for M7): the engine now warms every component storage itself, so madman can drop

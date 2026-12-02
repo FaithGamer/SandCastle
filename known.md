@@ -2,6 +2,9 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (2 Dec 2026) ECS checks: `Add`/`AddGet` with 5+ constructor arguments give the call site only through the stack;
+  `Create`/`Destroy` find theirs via the .pdb, and under Release's whole-program optimization a call in a lambda can
+  show the lambda's caller line (#16's note)
 - (2 Dec 2026) The Jobs ImGui panel isn't drawn automatically: a game calls `Jobs::ShowImGui()` from its OnImGui
   (#10's note)
 - (2 Dec 2026) madman's Distrib defines DISTRIB, not SANDCASTLE_DISTRIB, so the Jobs ledger functions are declared
