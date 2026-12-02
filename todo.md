@@ -10,12 +10,10 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
+- #2 S2. The master rules, `rules/` (repo root) → session 2-master-rules (autonomous)
+- #3 S3. `archlint`, `tools/archlint/` (repo root) → session 3-archlint (autonomous)
 
 ## Next up
-- #2 S2. The master rules, `rules/` (repo root)
-  After: #1. Effort: high
-- #3 S3. `archlint`, `tools/archlint/` (repo root)
-  After: #1 (may run beside #2). Effort: high
 - #4 S4. `compile_check.py` and `worktree_setup.py`, `tools/` (repo root)
   After: #1 (may run beside #2, #3). Also: engine CLAUDE.md "Build rules" still says never compile; update it
   to allow compile-only of changed .cpp files (Decision 21), from #1's note. Effort: medium
