@@ -7,3 +7,5 @@
   attended before the grind. Until the user stops the grind.
 - (2 Dec 2026) Leftover folder from #1: `.claude/worktrees/compassionate-snyder-632b06` and
   `.git/worktrees/compassionate-snyder-632b06`; delete, then `git worktree prune`, once 1-codespeak-setup is archived.
+- (2 Dec 2026) Leftover folder from #2: `.claude/worktrees/eager-driscoll-d4e215` (empty); delete once
+  2-master-rules is archived.
