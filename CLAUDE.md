@@ -50,5 +50,5 @@ This project uses the CodeSpeak workflow. Each session has one role, with its ru
 Bash, `MSYS_NO_PATHCONV=1` and the quotes are needed (otherwise bash turns `/c` and `/J` into paths and eats the
 backslashes): `MSYS_NO_PATHCONV=1 cmd /c 'mklink /J <link> <target>'`, and to remove only the link,
 `MSYS_NO_PATHCONV=1 cmd /c 'rmdir <link>'`. From PowerShell or cmd, the plain `cmd /c mklink /J <link> <target>`.
-- Nothing to link: every folder a worker needs is in git.
+- Nothing to link: every folder a worker needs is in git (stb is vendored: only `stb_image.h`, `stb_image_write.h` and its LICENSE).
 - Engine-source tasks (anything under `SandCastle/`): one worker at a time.
