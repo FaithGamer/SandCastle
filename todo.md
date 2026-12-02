@@ -10,13 +10,17 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #3 S3. `archlint`, `tools/archlint/` (repo root) → session 3-archlint (autonomous)
 - #5 S5. The scaffold moves into SandCastle, `scaffold/` (repo root) → session 5-scaffold (autonomous)
 
 ## Next up
+- #13 Rules: say what archlint allows (from #3)
+  `rules/systems.md` should say `Signal<...>` members on a GameSys are allowed (lifetime events, as the template's
+  ARCHITECTURE.md says), `Assets::Get<Textual>` may be called anywhere, and `Init*.cpp` may fetch assets: archlint
+  allows all three by default (`member_types_allowed`, `assets_get_types_allowed`, `exempt`). Effort: low
 - #6 S6. `sync_rules.py` and the Claude Code settings, `tools/` (repo root)
   After: #2, #3, #4. From #2: the "this is a copy" line goes after the `paths:` frontmatter, not on line 1
-  (only `sandcastle.md`, which has none, takes it on line 1). Effort: medium
+  (only `sandcastle.md`, which has none, takes it on line 1). From #3: archlint accepts a copy with exactly one
+  extra line anywhere; the hook commands are in `tools/archlint/README.md`. Effort: medium
 - #7 S7. The one-click new-project app
   After: #5, #6. Effort: medium
 - #8 S8. Threading A: automatic pool warming (engine source)

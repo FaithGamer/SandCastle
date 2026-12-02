@@ -2,6 +2,10 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (2 Dec 2026) archlint's tests: one run in about 40 ended with an error that never came back (probably Windows
+  locking a temp file in the git tests) (#3's note)
+- (2 Dec 2026) archlint reads C++ with a brace scanner, not a parser: rare shapes (a constructor's brace initializer
+  list in a header, a member right after a nested struct's closing brace) can be misread; none in madman (#3's note)
 - (2 Dec 2026) compile_check always adds `/bigobj` (via the CL env var), since madman's DevSys.cpp needs it in
   Debug|x64; only the .obj format changes (#4's note)
 - (2 Dec 2026) compile_check hides warnings from outside the project's repo (engine headers when checking a game,

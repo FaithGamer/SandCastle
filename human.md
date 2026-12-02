@@ -3,6 +3,8 @@
 Tasks for the user that aren't trying something (that's qa.md) and that Claude can't do: make an asset, get a key,
 OK a cleanup. Newest first, one "- " bullet each, from workers' notes. Only the planner writes this file.
 
+- #3: hand to madman's planner (for M4): add `archlint.json` and run `archlint.py --init-baseline`. With the defaults
+  it baselines 76 files (44 over the size limit, 3,018 `Ui::` calls outside UI files, 16 `Assets::Get` outside Load*).
 - #4: hand to madman's planner: commit a `worktree.json` with `{"links": ["art", "assets/audio"]}` at madman's root,
   so `tools/worktree_setup.py` works there.
 - #4: hand to madman's planner (you chose to fix it): madman's Debug|x64 can't compile `src/system/DevSys.cpp`

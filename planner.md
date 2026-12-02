@@ -11,3 +11,4 @@
   2-master-rules is archived.
 - (2 Dec 2026) Leftover folder from #4: `.claude/worktrees/eager-chaplygin-ce27fb`; delete once 4-compile-check
   is archived.
+- (2 Dec 2026) Leftover folder from #3: `.claude/worktrees/musing-satoshi-f39fa9`; delete once 3-archlint is archived.
