@@ -16,7 +16,7 @@ and an emitter at the cursor rains dynamic shapes into it. Everything is
 tuned live from an ImGui window to find where the simulation breaks down:
 body count, solver sub-steps, sleeping, continuous collision, restitution...
 
-- A/D: rotate the bucket (kinematic teleport, spills the shapes around).
+- A/D: rotate the bucket (kinematic: the walls turn with a real velocity and carry the pile).
 - ImGui "Physics bench" window:
 	* emit rate (bodies per second, spawned at the cursor)
 	* emitted shape (not retroactive):
@@ -460,7 +460,7 @@ namespace PhysicsBenchImpl
 				entity.Get<SpriteRender>()->color = Color(120, 120, 135, 255);
 
 				//Kinematic: rotating the bucket goes through the Transform,
-				//the PhysicsSystem teleports the body to match
+				//the PhysicsSystem gives the body the velocity to match each step
 				auto* body = entity.AddGet<KinematicBody>();
 				body->userData.entityId = entity.GetId();
 				body->AddCollider(makesptr<Box2D>(sizes[i].x, sizes[i].y));

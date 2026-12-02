@@ -38,6 +38,13 @@ between the last two steps. `Systems`' fixed step (`fixed_time_step`, default 10
 `FixedUpdate` systems: changing one doesn't change the other. Per-step code (forces, contact events) listens to
 `Physics::GetStepSignal()`.
 
+Bodies and teleports: before each step, every `KinematicBody` follows its Transform with a real velocity
+(`b2Body_SetTargetTransform`, the frame's motion spread over the frame's steps), so platforms carry what rests on
+them, push what they hit and wake what they leave; its first sync, a sync at time scale 0 and
+`KinematicBody::UpdateTransform` are teleports. `DynamicBody::UpdateTransform` is a teleport that wakes the body
+(Box2D's own teleport doesn't: a sleeping body would hang at its new place); don't call `b2Body_SetTransform` on
+`GetB2Body()`, it skips the wake and the interpolation reset.
+
 Then `Engine::Launch()` calls `Entity::WarmAll()` (every component storage, see [Threading](#threading)) and runs `Systems::Update()` until `Engine::Stop()`. The first `Update` closes the loading bar right after `IntegratePending` has started the systems pushed during init, before it polls any event (`LoadingScreen::End`, which drops the input given while loading and holds back the keys still held). Shutdown order:
 
 ```

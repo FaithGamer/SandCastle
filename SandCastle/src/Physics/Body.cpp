@@ -2,6 +2,8 @@
 #include "SandCastle/Physics/Body.h"
 #include "SandCastle/Physics/Physics.h"
 #include "SandCastle/Core/Math.h"
+#include <algorithm>
+#include <cmath>
 
 namespace SandCastle
 {
@@ -146,20 +148,27 @@ namespace SandCastle
 
 	void Body::UpdateTransform(Vec3f position, float rotation)
 	{
-		b2Vec2 pos{ position.x, position.y };
-		if (m_YisZ)
-		{
-			pos.y = position.z;
-		}
+		Teleport(position, rotation);
+	}
+
+	b2Vec2 Body::ToB2Position(Vec3f position) const
+	{
+		return b2Vec2{ position.x, m_YisZ ? position.z : position.y };
+	}
+
+	bool Body::Teleport(Vec3f position, float rotation)
+	{
+		b2Vec2 pos = ToB2Position(position);
 		//Teleporting is expensive, skip when the body didn't move
 		b2Vec2 current = b2Body_GetPosition(m_bodyId);
 		if (current.x == pos.x && current.y == pos.y && m_rotation == rotation)
-			return;
+			return false;
 
 		m_rotation = rotation;
 		//Engine rotations are counter-clockwise positive (renderer and
 		//Math::AngleToVec agree on this), exactly like Box2D
 		b2Body_SetTransform(m_bodyId, pos, b2MakeRot(Math::Radians(rotation)));
+		return true;
 	}
 
 	void Body::SetYisZ(bool yIsZ)
@@ -223,9 +232,77 @@ namespace SandCastle
 	{
 		CreateB2Body(b2_kinematicBody, Vec2f(0, 0), layer);
 	}
-	KinematicBody::KinematicBody(KinematicBody&& body) noexcept
+	KinematicBody::KinematicBody(KinematicBody&& body) noexcept :
+		m_placed(body.m_placed)
 	{
 		MoveFrom(std::move(body));
+	}
+
+	void KinematicBody::StopMoving()
+	{
+		b2Vec2 velocity = b2Body_GetLinearVelocity(m_bodyId);
+		if (velocity.x != 0.f || velocity.y != 0.f)
+		{
+			b2Body_SetLinearVelocity(m_bodyId, b2Vec2_zero);
+		}
+		if (b2Body_GetAngularVelocity(m_bodyId) != 0.f)
+		{
+			b2Body_SetAngularVelocity(m_bodyId, 0.f);
+		}
+	}
+
+	void KinematicBody::UpdateTransform(Vec3f position, float rotation)
+	{
+		if (B2_IS_NULL(m_bodyId))
+			return;
+		Teleport(position, rotation);
+		//A jump, not a motion: nothing keeps moving afterwards
+		StopMoving();
+		m_placed = true;
+	}
+
+	void KinematicBody::FollowTransform(Vec3f position, float rotation, float timeStep)
+	{
+		if (B2_IS_NULL(m_bodyId))
+			return;
+		//First placement (the body is created at the origin), or a paused
+		//world (time scale 0): jump there instead of sweeping across
+		if (!m_placed || !(timeStep > 0.f))
+		{
+			UpdateTransform(position, rotation);
+			return;
+		}
+
+		//The last step's velocity would carry on: b2Body_SetTargetTransform
+		//leaves it as it is when the new one is below the sleep threshold
+		StopMoving();
+
+		b2Vec2 target = ToB2Position(position);
+		b2Rot targetRot = b2MakeRot(Math::Radians(rotation));
+		b2Transform current = b2Body_GetTransform(m_bodyId);
+
+		//Already there (up to float noise from integrating the velocity):
+		//stay still, the body can sleep
+		float dx = target.x - current.p.x;
+		float dy = target.y - current.p.y;
+		float scale = std::max(1.f, std::max(std::abs(target.x), std::abs(target.y)));
+		float linearSlop = 1e-5f * scale;
+		if (dx * dx + dy * dy <= linearSlop * linearSlop
+			&& std::abs(b2RelativeAngle(targetRot, current.q)) <= 1e-5f)
+			return;
+
+		m_rotation = rotation;
+		//Sets the velocity that reaches the target in timeStep and wakes the
+		//body: what rests on it is carried (friction) and pushed (contacts)
+		b2Body_SetTargetTransform(m_bodyId, b2Transform{ target, targetRot }, timeStep);
+
+		//Too slow to count as motion for Box2D (below the sleep threshold):
+		//it stayed still, so place it exactly
+		b2Vec2 velocity = b2Body_GetLinearVelocity(m_bodyId);
+		if (velocity.x == 0.f && velocity.y == 0.f && b2Body_GetAngularVelocity(m_bodyId) == 0.f)
+		{
+			b2Body_SetTransform(m_bodyId, target, targetRot);
+		}
 	}
 
 	DynamicBody::DynamicBody(Vec2f position, Bitmask16 layer) : Body(layer),
@@ -245,7 +322,12 @@ namespace SandCastle
 
 	void DynamicBody::UpdateTransform(Vec3f position, float rotation)
 	{
-		Body::UpdateTransform(position, rotation);
+		//Box2D's teleport doesn't wake a sleeping body: it would hang at its
+		//new place until something touches it
+		if (Teleport(position, rotation))
+		{
+			b2Body_SetAwake(m_bodyId, true);
+		}
 		//Teleport: snap the interpolation to the new state instead of gliding there
 		m_currPosition = GetPosition();
 		m_currRotation = GetRotation();

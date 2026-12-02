@@ -32,11 +32,12 @@ namespace SandCastle
 		float stepTime = Physics::GetStepTime();
 		float frameTime = (float)Time::UnscaledDelta();
 		m_accumulator += frameTime;
+		//Count the frame's steps first: kinematic bodies spread their motion
+		//over all of them
 		int steps = 0;
 		while (m_accumulator >= stepTime)
 		{
 			m_accumulator -= stepTime;
-			Step(stepTime * Time::GetTimeScale());
 			if (++steps >= m_maxStepsPerFrame)
 			{
 				//Steps cost more than the frame can hold: drop the rest of the
@@ -56,15 +57,10 @@ namespace SandCastle
 				break;
 			}
 		}
-
-		//Kinematic bodies follow their entity's transform.
-		//UpdateTransform skips bodies that didn't move.
-		Entity::View<KinematicBody, Transform>().each([](KinematicBody& body, Transform& transform)
-			{
-				//One walk up the parent chain instead of one per value
-				auto world = transform.GetWorld();
-				body.UpdateTransform(world.position, world.rotation);
-			});
+		for (int i = 0; i < steps; i++)
+		{
+			Step(stepTime * Time::GetTimeScale(), steps - i);
+		}
 
 		//Dynamic bodies drive their entity's transform. The simulation moves
 		//one physics step at a time; render frames in between interpolate
@@ -96,8 +92,20 @@ namespace SandCastle
 				transform.SetWorldRotation(rotation);
 			});
 	}
-	void PhysicsSystem::Step(float deltaTime)
+	void PhysicsSystem::Step(float deltaTime, int remainingSteps)
 	{
+		//Kinematic bodies follow their entity's transform with a velocity (not
+		//a teleport), so they carry and push what they touch. The Transform
+		//only changes between frames: each step covers an equal share of what
+		//is left of the way, and the last step of the frame reaches it.
+		float followTime = deltaTime * remainingSteps;
+		Entity::View<KinematicBody, Transform>().each([followTime](KinematicBody& body, Transform& transform)
+			{
+				//One walk up the parent chain instead of one per value
+				auto world = transform.GetWorld();
+				body.FollowTransform(world.position, world.rotation, followTime);
+			});
+
 		Physics::Step(deltaTime);
 
 		//Snapshot the simulated state; Update() interpolates between the last two snapshots

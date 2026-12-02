@@ -39,7 +39,7 @@ namespace SandCastle
 	/// @brief Wrapper around a Box2D body. Add colliders (Box2D, Circle2D, Polygon2D) to it.
 	/// Use the StaticBody / KinematicBody / DynamicBody subclasses to actually create one:
 	/// - StaticBody sits at a fixed position.
-	/// - KinematicBody follows the entity's Transform (synced by PhysicsSystem).
+	/// - KinematicBody follows the entity's Transform with a real velocity (synced by PhysicsSystem each physics step).
 	/// - DynamicBody is simulated by Box2D and drives the entity's Transform.
 	/// Set the collision layer/mask any time; live shapes are updated.
 	struct Body
@@ -76,6 +76,8 @@ namespace SandCastle
 		/// @param results
 		void OverlappingBodies(std::vector<OverlapResult>& results);
 		/// @brief Teleport the body. Rotation in degrees, counter-clockwise positive (matches the renderer).
+		/// Calling b2Body_SetTransform on GetB2Body() instead bypasses what the subclasses do here
+		/// (waking a DynamicBody, resetting its interpolation): use this.
 		virtual void UpdateTransform(Vec3f position, float rotation);
 		/// @brief Set true for collision to happen in the X/Z plane
 		/// @param yIsZ
@@ -110,6 +112,10 @@ namespace SandCastle
 		void MoveFrom(Body&& body) noexcept;
 		/// @brief Unbind every collider (their shapes die with the Box2D body).
 		void DetachColliders();
+		/// @brief Box2D position of an engine position (z is the vertical axis when YisZ).
+		b2Vec2 ToB2Position(Vec3f position) const;
+		/// @brief b2Body_SetTransform, skipped when nothing changed. Returns true when the body moved.
+		bool Teleport(Vec3f position, float rotation);
 
 		std::vector<sptr<Collider>> m_colliders;
 		Bitmask16 m_layer;
@@ -129,20 +135,40 @@ namespace SandCastle
 		StaticBody(StaticBody&& body) noexcept;
 		StaticBody& operator=(StaticBody&& body) noexcept = default;
 	};
-	/// @brief Automatically update position with transform component thanks to PhysicsSystem
+	/// @brief Follows the Transform on the same entity: before each physics step, PhysicsSystem gives it
+	/// the velocity that reaches the Transform by the end of the frame's steps (b2Body_SetTargetTransform),
+	/// so what rests on it is carried by friction, what it hits is pushed, and sleeping bodies it leaves
+	/// wake. Moving it is moving its Transform. Queries between steps see it where the last step left it.
+	/// The first sync, and syncs while the time scale is 0, place it without motion (a teleport).
 	class KinematicBody : public Body
 	{
 	public:
 		KinematicBody(Bitmask16 layer = 1);
 		KinematicBody(KinematicBody&& body) noexcept;
 		KinematicBody& operator=(KinematicBody&& body) noexcept = default;
+
+		/// @brief Teleport the body and stop it: a jump, carrying nothing. Set the Transform to the same
+		/// place too, or the next physics step sweeps it back to the Transform.
+		void UpdateTransform(Vec3f position, float rotation) override;
+		/// @brief Set the velocity that brings the body to this position and rotation (degrees, CCW) in
+		/// timeStep seconds, and wake it. Teleports instead on the first call and when timeStep <= 0.
+		/// Called by PhysicsSystem before each physics step; headless code that steps Physics itself
+		/// calls it before Physics::Step.
+		/// @param timeStep Seconds to reach the target: the step's time for one step.
+		void FollowTransform(Vec3f position, float rotation, float timeStep);
+
+	private:
+		void StopMoving();
+		/// False until placed once: the first sync teleports from the origin
+		bool m_placed = false;
 	};
 	/// @brief Fully simulated by Box2D: gravity, forces, impulses, collision response.
 	/// The PhysicsSystem steps the world on the fixed timestep and writes the simulated
 	/// state back to the entity's Transform, interpolated between the last two fixed
 	/// steps so visuals stay smooth at any framerate (at the cost of up to one fixed
 	/// step of latency). Don't parent the transform and don't move it manually: the
-	/// simulation owns it.
+	/// simulation owns it. Teleport it with UpdateTransform: that wakes it, so a sleeping body moved by code
+	/// falls from its new place.
 	/// Mass comes from the colliders (density 1). Colliders default friction: 0.6, restitution: 0.
 	class DynamicBody : public Body
 	{
@@ -151,8 +177,8 @@ namespace SandCastle
 		DynamicBody(DynamicBody&& body) noexcept;
 		DynamicBody& operator=(DynamicBody&& body) noexcept = default;
 
-		/// @brief Teleport the body and reset the visual interpolation to the new state
-		/// (no glide from the old position).
+		/// @brief Teleport the body, wake it (if it moved) and reset the visual interpolation to the new
+		/// state (no glide from the old position). Velocity is kept.
 		void UpdateTransform(Vec3f position, float rotation) override;
 		/// @brief Set the linear velocity, in world units per second. Wakes the body.
 		void SetVelocity(Vec2f velocity);

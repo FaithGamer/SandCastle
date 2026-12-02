@@ -428,6 +428,82 @@ inline void PhysicsTest()
 		locked.SetAngularVelocity(90.f);
 		for (int i = 0; i < 30; i++) Physics::Step(1.f / 60.f);
 		Check(Approx(locked.GetRotation(), 0.f), "fixed rotation never rotates");
+
+		//Teleporting a sleeping dynamic body wakes it (audit note 22)
+		Check(!b2Body_IsAwake(faller.GetB2Body()), "resting body falls asleep");
+		faller.UpdateTransform(Vec3f(0, 8, 0), 0.f);
+		Check(b2Body_IsAwake(faller.GetB2Body()), "teleport wakes a sleeping dynamic body");
+		for (int i = 0; i < 30; i++) Physics::Step(1.f / 60.f);
+		Check(faller.GetPosition().y < 7.f, "teleported body falls from its new place");
+	}
+
+	//Kinematic bodies follow a target with a velocity, not by teleport (audit note 21).
+	//Headless: FollowTransform is what PhysicsSystem calls before each step.
+	{
+		const float dt = 1.f / 60.f;
+		Physics::SetGravity(Vec2f(0, -10));
+
+		KinematicBody fresh;
+		fresh.FollowTransform(Vec3f(200, 3, 0), 0.f, dt);
+		Check(Approx(fresh.GetPosition(), Vec2f(200, 3), 0.001f), "first follow places the body at once");
+
+		KinematicBody platform;
+		platform.AddCollider(makesptr<Box2D>(6.f, 1.f)); //top at y = 0.5
+		platform.FollowTransform(Vec3f(100, 0, 0), 0.f, dt);
+
+		DynamicBody rider(Vec2f(100, 1.5f));
+		rider.AddCollider(makesptr<Box2D>(1.f, 1.f));
+		for (int i = 0; i < 120; i++)
+		{
+			platform.FollowTransform(Vec3f(100, 0, 0), 0.f, dt);
+			Physics::Step(dt);
+		}
+		Check(Approx(rider.GetPosition().y, 1.f, 0.1f), "box rests on the kinematic platform");
+		Check(!b2Body_IsAwake(rider.GetB2Body()), "box on a still platform falls asleep");
+		Check(Approx(b2Body_GetLinearVelocity(platform.GetB2Body()).x, 0.f, 0.0001f), "still platform has no velocity");
+
+		//Two steps to the target: the first covers half the way
+		platform.FollowTransform(Vec3f(100.1f, 0, 0), 0.f, dt * 2.f);
+		Physics::Step(dt);
+		Check(Approx(platform.GetPosition().x, 100.05f, 0.001f), "follow spreads the way over the remaining steps");
+		platform.FollowTransform(Vec3f(100.1f, 0, 0), 0.f, dt);
+		Physics::Step(dt);
+		Check(Approx(platform.GetPosition().x, 100.1f, 0.001f), "follow reaches the target on the last step");
+
+		//Move the platform 2 units right over 1 s through its target
+		float riderStart = rider.GetPosition().x;
+		float platformVelocity = 0.f;
+		for (int i = 0; i < 60; i++)
+		{
+			platform.FollowTransform(Vec3f(100.1f + 2.f * (i + 1) / 60.f, 0, 0), 0.f, dt);
+			Physics::Step(dt);
+			if (i == 30) platformVelocity = b2Body_GetLinearVelocity(platform.GetB2Body()).x;
+		}
+		Check(Approx(platformVelocity, 2.f, 0.01f), "moving platform has a real velocity");
+		Check(Approx(platform.GetPosition().x, 102.1f, 0.001f), "platform reaches its target");
+		Check(rider.GetPosition().x - riderStart > 1.f, "platform wakes and carries the box resting on it");
+
+		//Target reached: the platform stops instead of drifting on
+		for (int i = 0; i < 30; i++)
+		{
+			platform.FollowTransform(Vec3f(102.1f, 0, 0), 0.f, dt);
+			Physics::Step(dt);
+		}
+		Check(Approx(platform.GetPosition().x, 102.1f, 0.001f), "platform stops at its target");
+
+		//Rotation follows too (degrees, CCW)
+		for (int i = 0; i < 30; i++)
+		{
+			platform.FollowTransform(Vec3f(102.1f, 0, 0), 30.f * (i + 1) / 30.f, dt);
+			Physics::Step(dt);
+		}
+		Check(Approx(platform.GetRotation(), 30.f, 0.1f), "platform rotation follows its target");
+
+		//UpdateTransform stays a teleport, and stops the body
+		platform.UpdateTransform(Vec3f(300, 0, 0), 0.f);
+		Check(Approx(platform.GetPosition(), Vec2f(300, 0), 0.001f), "kinematic UpdateTransform teleports");
+		Physics::Step(dt);
+		Check(Approx(platform.GetPosition(), Vec2f(300, 0), 0.001f), "teleported kinematic body doesn't move on");
 	}
 
 	if (failed == 0)
