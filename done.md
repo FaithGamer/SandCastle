@@ -3,6 +3,11 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #25 measured
+The user's bench (1000 hulls, Release, 60 Hz, 4 workers, pool 16): box2d 109.0 -> 83.2 ms per sim-second (1.82 ->
+1.39 ms/step avg), engine path at 60 fps 91.7 ms, no freeze. 1.31x, less than note 19's ~1.7x (#32). Note:
+`2026-12-02-2122-worker-25-bench.md`.
+
 ## 2 Dec 2026 · #25 Box2D world on the Jobs pool
 Box2D's tasks run on `Jobs` (`src/Physics/Physics.cpp`): each task a ParallelFor in at most workerCount chunks, a
 worker index per chunk, finish = `JobHandle::Wait`; plain jobs, no deadlock with any pool size. Per project:

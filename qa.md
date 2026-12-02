@@ -5,7 +5,7 @@ Newest first. Only the planner writes this file.
 ## #25 Box2D on the Jobs pool (and #31's bench rows)
 - #25: Tests, Release|x64, `PhysicsBenchRun(1000, PhysicsBenchShape::Hulls);`: compare "per sim-second: box2d X ms"
   with 109.0 ms (60 Hz, before #25); note 19 predicts about 45-65 ms with 4 workers. Then `settings.physicsWorkers`
-  = 1 (about 109 ms again), 2, 4, 8 in the Tests' EngineSettings (or JSON "physics_workers"); the log line "Physics
+  = 1 (about 109 ms again), 2, 8 (4 done: 83.2 ms) in the Tests' EngineSettings (or JSON "physics_workers"); the log line "Physics
   workers: N." shows the count. #31: the log also shows "per sim-second at 60 fps: engine path Z ms", which should
   stay about the same between runs.
 - #25: deadlock check: the same run with `settings.jobThreads = 1` (physics workers default to 2), and with
