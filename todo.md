@@ -10,10 +10,9 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
+- #9 S9. Brainstorm: the job pool and the dev-build ECS checks → session 9-jobs-brainstorm (with the user)
 
 ## Next up
-- #9 S9. Brainstorm: the job pool and the dev-build ECS checks (B' and C)
-  After: #8 (done). A brainstorm with the user, not a worker: waiting for the user to open it.
 - #10 S10. Threading B' and C (engine source)
   After: #9. Tasks from the brainstorm. Also update `rules/threading.md` rule 6 and `sandcastle.md` hard
   rule 6 (from #2). Effort: high
