@@ -18,6 +18,11 @@ Baseline (the user, 2 Dec, main before #24, Release|x64, `PhysicsBenchRun(1000, 
 sub 4): box2d step avg 2.035 / p95 3.792 / peak 17.077 ms; engine fixed avg 2.093 ms/frame; snapshot 0.056 ms;
 transform sync 0.046 ms; per sim-second box2d 203.5 ms, engine path 328.4 ms; 3026 contacts, 1000 awake.
 After #24 (60 Hz default): box2d 109.0 ms per sim-second. After #25 (4 workers): 83.2 ms. After #27: Hulls 71 ms; Polygon2D 534 -> 73 ms.
+- #33 Why girlfriend's 1000-hull pile never sleeps (from #28)
+  In `PhysicsBenchRun(1000, Hulls)` all 1000 bodies are awake after 10 s, so #28's saving never shows. Suspects:
+  still settling, jitter from spawning overlapping bodies at once in a dense pile (the user saw jitter at the end),
+  or sleep thresholds wrong at 32 units per meter (Box2D default 0.05 m/s; `b2BodyDef::sleepThreshold`,
+  `lengthUnitsPerMeter`). Done when the pile falls asleep in a 30 s run, or the reason is known. Effort: medium
 - #29 Physics small items: auto entity id, live SetMaterial, AddCollider guard, units/gravity in EngineSettings,
   working DrawColliders, query filter (note 25). Effort: medium
 - #30 Mark audit notes 12 and 17A as fixed in `sandcastle_audit/00_README.md` (or delete them). Effort: low

@@ -3,6 +3,11 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #28 measured
+The user's run: PhysicsTest 123 passed. Bench (1000 hulls, 10 s): engine path at 60 fps 91.7 -> 91.3 ms, box2d 83.2 ->
+84.3 ms: same within noise, because "end: awake=1000": no body sleeps, so every body moves every step (#33). Note:
+`2026-12-02-2226-worker-28-measured.md`.
+
 ## 2 Dec 2026 · #28 PhysicsSystem syncs only moved bodies (note 24)
 After each step it reads `b2World_GetBodyEvents` and snapshots/lists only DynamicBodies that moved; each frame it
 writes only those Transforms; a body that stops gets one last write. Added bodies and `UpdateTransform` teleports get
