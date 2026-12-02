@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #29 follow-up: move assignment keeps the right entity
+67b153b. PhysicsTest's "move-assigned body still queryable" failed (159/160): move assignment kept the target's
+entity even for a body outside the ECS. Now only a body on an entity keeps its own; others take the source's. Sent
+girlfriend a request to use #29's API instead of raw Box2D calls (the user said yes). Notes:
+`2026-12-02-2256-worker-29.md`, `2026-12-02-2301-worker-29.md`.
+
 ## 2 Dec 2026 · #29 Physics small items (note 25)
 Merged e30ce19. Bodies get their entity automatically; Collider::SetMaterial works on attached colliders; AddCollider
 refuses a collider already on a body; Physics::DrawColliders draws Box2D's debug view (quads on the DebugLayer);

@@ -3,7 +3,7 @@
 Newest first. Only the planner writes this file.
 
 ## #29 Physics small items
-- #29: run PhysicsTest (uncomment it in Tests/src/main.cpp): 160 passed, 0 failed.
+- #29: run PhysicsTest (uncomment it in Tests/src/main.cpp): 160 passed, 0 failed (after the 67b153b fix).
 - #29: in PhysicsPlayground or girlfriend, call `Physics::DrawColliders(true)`: every collider shows as colored
   outlines.
 
