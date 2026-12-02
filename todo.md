@@ -17,6 +17,7 @@ physics files overlap. Each measured before/after on the same benchmark.
 Baseline (the user, 2 Dec, main before #24, Release|x64, `PhysicsBenchRun(1000, PhysicsBenchShape::Hulls)`, dt 0.01,
 sub 4): box2d step avg 2.035 / p95 3.792 / peak 17.077 ms; engine fixed avg 2.093 ms/frame; snapshot 0.056 ms;
 transform sync 0.046 ms; per sim-second box2d 203.5 ms, engine path 328.4 ms; 3026 contacts, 1000 awake.
+After #24 (60 Hz default): box2d 109.0 ms per sim-second.
 - #31 PhysicsBench: make "engine path" independent of the frame rate (from #24)
   Run with a frame cap (e.g. 60) or log the interpolation cost per real second at 60 fps, so the row compares across
   runs. Small, `Tests/` only (may run beside an engine physics task). Effort: low

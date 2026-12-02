@@ -3,6 +3,11 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #24 measured, 60 Hz default confirmed
+The user's bench (1000 hulls, Release): box2d per sim-second 203.5 ms (100 Hz, main) -> 109.0 ms (60 Hz), -46%;
+100 Hz after #24: 189.9 ms, same 3,026 contacts (the moved step costs nothing). Decision (user): the engine's default
+physics rate is 60 Hz; games set their own. Notes: `2026-12-02-2120-worker-24.md`, `2026-12-02-2125-worker-24.md`.
+
 ## 2 Dec 2026 · #24 Physics step rate per game, physics off
 Physics steps in PhysicsSystem::Update on its own accumulator at `Physics::SetStepRate` (EngineSettings
 `physicsStepRate` / JSON `physics_step_hz`, default 60 Hz), apart from Systems' fixed step (madman untouched).
