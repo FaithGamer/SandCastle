@@ -11,7 +11,6 @@ worker's brief is its task's full text plus that file's Decisions section. Engin
 
 ## In progress
 - #5 S5. The scaffold moves into SandCastle, `scaffold/` (repo root) → session 5-scaffold (autonomous)
-- #13 Rules: say what archlint allows → session 13-rules-archlint (autonomous)
 
 ## Next up
 - #6 S6. `sync_rules.py` and the Claude Code settings, `tools/` (repo root)

@@ -3,6 +3,11 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #13 Rules: say what archlint allows
+`rules/systems.md` hard rules 1 and 2 name archlint's default allowances: `Signal<...>` members on a GameSys,
+`Assets::Get<Textual>` anywhere, asset fetches in `Init*.cpp`; `sandcastle.md` one-liners 1 and 2 match (36 lines).
+Note: `2026-12-02-1205-worker-13.md`.
+
 ## 2 Dec 2026 · #3 S3. `archlint`, `tools/archlint/`
 `tools/archlint/archlint.py` (stdlib only): `--hook` checks one edited file, `--changed` checks git's changed files,
 the `.vcxproj` listing and the rule copies (warning only). Seven file checks, `archlint.json`, baseline with

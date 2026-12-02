@@ -12,3 +12,5 @@
 - (2 Dec 2026) Leftover folder from #4: `.claude/worktrees/eager-chaplygin-ce27fb`; delete once 4-compile-check
   is archived.
 - (2 Dec 2026) Leftover folder from #3: `.claude/worktrees/musing-satoshi-f39fa9`; delete once 3-archlint is archived.
+- (2 Dec 2026) Leftover folder from #13: `.claude/worktrees/sad-feynman-971af4` (if left); delete once
+  13-rules-archlint is archived.
