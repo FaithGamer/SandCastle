@@ -10,6 +10,7 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
+- #19 The Tests project won't build: C1128, needs /bigobj (the user's try) → session 19-tests-bigobj (autonomous)
 
 ## Next up
 - #12 S12. Retire `C:\dev\template`
