@@ -34,6 +34,7 @@ Contacts grow with shapes x shapes per touching pair: compare "hulls",
 "6 boxes" and "polygon2D" at the same body count.
 
 2) PhysicsBenchRun(count, shape, seconds, fixedStep, subSteps): scripted, logged.
+In main.cpp, in place of the other tests: PhysicsBenchRun(1000, PhysicsBenchShape::Hulls);
 No input. girlfriend's burn pile, the same scene as the #21 audit's bench2
 (side-session notes, 21-physics-audit/bench2.cpp): 32 length units per meter,
 gravity -420, max speed 3000, a static floor, two walls and a shelf, `count`

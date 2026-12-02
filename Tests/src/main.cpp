@@ -58,7 +58,6 @@ int main()
 	//PhysicsTest(); //headless assertions
 	//PhysicsPlayground(); //interactive visual test
 	//PhysicsBench(); //performance / limitations stress test
-	//PhysicsBenchRun(1000, PhysicsBenchShape::Hulls); //scripted, logged physics timing (Release; see PhysicsBench.h)
 	//PoolWarmTest(); //headless assertions
 	//JobsTest(); //headless assertions
 	//EcsChecksTest(); //headless assertions (Debug or Release: SC_ECS_CHECKS)
