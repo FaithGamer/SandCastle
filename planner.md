@@ -32,3 +32,5 @@
   is archived.
 - (2 Dec 2026) Leftover folder from #16: `.claude/worktrees/trusting-mcnulty-5fbe93`; delete once 16-ecs-checks
   is archived.
+- (2 Dec 2026) Leftover folder from #17: `.claude/worktrees/objective-proskuriakova-f72081`; delete once
+  17-latest-vs is archived.

@@ -2,6 +2,10 @@
 
 Newest first. Only the planner writes this file.
 
+## #17 Latest Visual Studio
+- #17: double-click `New SandCastle Project.pyw`, make a project, open its .slnx: it opens in the latest Visual
+  Studio (after the association change in human.md) and builds Debug|x64.
+
 ## #16 The dev-build ECS checks
 - #16: build Tests in Debug|x64, uncomment `EcsChecksTest();` in `Tests/src/main.cpp` (comment out `Benchmark2();`),
   run it: the log ends with "--ECS checks: 20 passed, 0 failed--". The red "ECS check failed: ..." lines before it are

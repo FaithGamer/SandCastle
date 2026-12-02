@@ -3,6 +3,10 @@
 Tasks for the user that aren't trying something (that's qa.md) and that Claude can't do: make an asset, get a key,
 OK a cleanup. Newest first, one "- " bullet each, from workers' notes. Only the planner writes this file.
 
+- #17: make .slnx and .sln files open in Visual Studio 18: in File Explorer, right-click any .slnx, "Open with" >
+  "Choose another app", pick Visual Studio 2026 (or "Choose an app on your PC" >
+  `C:/Program Files/Microsoft Visual Studio/18/Community/Common7/IDE/devenv.exe`), tick "Always". Same for a .sln.
+  Or uninstall VS 2022 if you no longer need it.
 - #16: run `python C:/dev/SandCastle/tools/sync_rules.py` on madman and on girlfriend (or ask their planners), so
   they get the new `threading.md` rule 6 and `sandcastle.md` rule 6.
 - #16: tell madman's planner: set `SC_ECS_CHECKS` in madman's Debug and Release when it moves its readers to the

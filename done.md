@@ -3,6 +3,11 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #17 Toolchain on the latest Visual Studio
+Engine's last v143 configs (Win32) moved to v145; VCProjectVersion 18.0 in the engine, Tests, scaffold, imgui,
+box2d, glad; root SandCastle.sln says Version 18; scaffold .slnx names VS 18 (OpenWith). New projects opened in VS
+2022 because of Windows' file association (VSLauncher), not the files. Note: `2026-12-02-1336-worker-17.md`.
+
 ## 2 Dec 2026 · #16 S10b. The dev-build ECS checks, `SC_ECS_CHECKS`
 New define `SC_ECS_CHECKS` (engine, Tests, scaffold Debug/Release). `Entity::Create/Destroy` (lib) and
 `Add/AddGet/Remove/DestroyAll` (header) stop off the main thread or while an EcsReader job is live: LOG_ERROR with
