@@ -112,7 +112,7 @@ namespace SandCastle
 				JobInfo reader;
 				const int live = Jobs::LiveEcsReaders();
 				if (offMain && live == 0)
-					message += "\n  No EcsReader job is live: is this System::OnImGui (or other render-thread code)? "
+					message += "\n  No EcsReader job is waiting to be waited: is this System::OnImGui (or other render-thread code)? "
 						"OnImGui runs on the render thread, not the main one. Queue the request and apply it in Update.";
 				if (live > 0 && Jobs::FirstLiveEcsReader(reader))
 				{
