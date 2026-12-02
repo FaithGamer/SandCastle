@@ -10,6 +10,7 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
+- #27 Colliders: convex Polygon2D, Hull2D, offset shapes (note 20) → session 27-colliders (autonomous)
 
 ## Next up
 Physics fixes from #21's audit (`SandCastle/sandcastle_audit/18`-`25`; girlfriend's request). One at a time: the
@@ -23,8 +24,6 @@ After #24 (60 Hz default): box2d 109.0 ms per sim-second. After #25 (4 workers):
   task (~10-20 a step), one allocation per task. Waiting for the user's runs at physicsWorkers 1, 2, 8 (qa.md),
   which show the curve. Done when box2d per sim-second at 4 workers is near 60 ms, or the reason is known. Engine (Jobs.cpp,
   Physics.cpp). Effort: high
-- #27 Colliders: Polygon2D one shape when convex, convex-merged pieces otherwise; one mass update per collider; new
-  `Hull2D` and offset `Box2D` / `Circle2D` (note 20). Effort: high
 - #28 PhysicsSystem syncs only moved bodies via `b2World_GetBodyEvents` (note 24, small gain). Effort: medium
 - #29 Physics small items: auto entity id, live SetMaterial, AddCollider guard, units/gravity in EngineSettings,
   working DrawColliders, query filter (note 25). Effort: medium
