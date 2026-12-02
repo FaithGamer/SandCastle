@@ -11,11 +11,9 @@ worker's brief is its task's full text plus that file's Decisions section. Engin
 
 ## In progress
 - #3 S3. `archlint`, `tools/archlint/` (repo root) → session 3-archlint (autonomous)
+- #4 S4. `compile_check.py` and `worktree_setup.py`, `tools/` (repo root) → session 4-compile-check (autonomous)
 
 ## Next up
-- #4 S4. `compile_check.py` and `worktree_setup.py`, `tools/` (repo root)
-  After: #1 (may run beside #2, #3). Also: engine CLAUDE.md "Build rules" still says never compile; update it
-  to allow compile-only of changed .cpp files (Decision 21), from #1's note. Effort: medium
 - #5 S5. The scaffold moves into SandCastle, `scaffold/` (repo root)
   After: #2. Effort: high
 - #6 S6. `sync_rules.py` and the Claude Code settings, `tools/` (repo root)
