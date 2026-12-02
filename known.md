@@ -2,6 +2,8 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (2 Dec 2026) #6's live Claude session check wasn't run (headless `claude -p` said "OAuth session expired"); the
+  hook commands were run by hand and gave archlint's message (#6's note)
 - (2 Dec 2026) The scaffold's `.gitignore` ignores `art/`, so a worktree has no `art/icon.ico`: a full build there
   fails on `app.rc` unless `worktree.json` links `art` (compile_check is fine) (#5's note)
 - (2 Dec 2026) The scaffold's `.slnx` points at the engine by absolute path (`{{SANDCASTLE}}/SandCastle/SandCastle.vcxproj`),

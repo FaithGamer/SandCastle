@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #6 S6. `sync_rules.py` and the Claude Code settings, `tools/`
+`tools/sync_rules.py <project>` copies `rules/*.md` into `<project>/.claude/rules/sandcastle/` with a copy line
+after the `paths:` frontmatter, removes orphans, never touches `features/`; merges `.claude/settings.json` (archlint
+PostToolUse `--hook` on Edit|Write, Stop `--changed`, allowlist for the four tools), keeping other settings.
+Tests: `tools/tests/test_sync_rules.py`. Note: `2026-12-02-1212-worker-6.md`.
+
 ## 2 Dec 2026 · #5 S5. The scaffold moves into SandCastle, `scaffold/`
 `scaffold/` is `C:/dev/template`'s working copy minus the docs the rules replace and build output, with
 `{{PROJECT}}`, `{{GUID}}`, `{{SANDCASTLE}}` placeholders. Follows the rules: SettingSys split (logic, UI, shared

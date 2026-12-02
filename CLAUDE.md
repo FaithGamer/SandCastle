@@ -6,6 +6,7 @@ the master rules (`rules/`), the new-project scaffold (`scaffold/`) and the tool
 The scaffold is a game with placeholders, filled when a project is made from it (in file names and contents):
 `{{PROJECT}}` (the name), `{{GUID}}` (a new GUID, no braces), `{{SANDCASTLE}}` (this repo's root, a Windows path).
 Its `art/icon.ico` is force-added: the scaffold's own `.gitignore` ignores `art/`.
+A new game is made from it by `New SandCastle Project.pyw` (double-click; the steps are in `tools/new_project.py`).
 
 Games that use it (each in its own repo):
 - **madman**, `C:/dev/madman`: public.
