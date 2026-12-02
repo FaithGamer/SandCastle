@@ -45,3 +45,4 @@
 - (2 Dec 2026) Leftover folder: #24 `.claude/worktrees/vigorous-einstein-e7367f`; delete once 24-physics-rate is archived.
 - (2 Dec 2026) Leftover folders: #25 `.claude/worktrees/bold-swartz-fc6d60`, #31 `.claude/worktrees/zen-lamport-8177d7`;
   delete once their sessions are archived.
+- (2 Dec 2026) Leftover folder: #26 `.claude/worktrees/recursing-jackson-d8e5b2`; delete once 26-teleports is archived.

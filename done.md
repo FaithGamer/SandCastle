@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #26 Physics teleports (notes 21, 22)
+Before each physics step, PhysicsSystem gives every KinematicBody the velocity toward its Transform (new
+`KinematicBody::FollowTransform`, `b2Body_SetTargetTransform`), so platforms carry, push and wake what they touch;
+first sync, time scale 0 and `KinematicBody::UpdateTransform` stay teleports. `DynamicBody::UpdateTransform` wakes the
+body. Headless tests in `Tests/src/PhysicsTest.h`; docs updated. Note: `2026-12-02-2129-worker-26.md`.
+
 ## 2 Dec 2026 · #25 measured
 The user's bench (1000 hulls, Release, 60 Hz, 4 workers, pool 16): box2d 109.0 -> 83.2 ms per sim-second (1.82 ->
 1.39 ms/step avg), engine path at 60 fps 91.7 ms, no freeze. 1.31x, less than note 19's ~1.7x (#32). Note:

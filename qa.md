@@ -2,6 +2,13 @@
 
 Newest first. Only the planner writes this file.
 
+## #26 Physics teleports
+- #26: uncomment `PhysicsTest();` in `Tests/src/main.cpp`, build Tests (Debug x64), run: the log ends "--Physics
+  tests: N passed, 0 failed--" (new cases: teleport wakes a sleeping body, platform carries the box, ...).
+- #26: `PhysicsBench();` fill the bucket, rotate it with A/D: the pile turns with the bucket, and small shapes no
+  longer pass through the walls.
+- #26: `PhysicsPlayground`: the mouse-driven kinematic player shoves dynamic shapes with real speed.
+
 ## #25 Box2D on the Jobs pool (and #31's bench rows)
 - #25: Tests, Release|x64, `PhysicsBenchRun(1000, PhysicsBenchShape::Hulls);`: compare "per sim-second: box2d X ms"
   with 109.0 ms (60 Hz, before #25); note 19 predicts about 45-65 ms with 4 workers. Then `settings.physicsWorkers`

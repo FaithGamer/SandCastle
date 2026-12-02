@@ -2,6 +2,8 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (2 Dec 2026) A kinematic body slower than Box2D's sleep threshold (0.05 units/s) is placed by teleport each step,
+  so it carries nothing at that speed (#26's note)
 - (2 Dec 2026) Box2D's solver workers spin for the whole solve, holding up to `physicsWorkers` pool threads during
   the step; other jobs queued then wait. Fine at 4, worth knowing at 8+ (#25's note)
 - (2 Dec 2026) `Physics::SetWorkerCount` only applies while the world has no bodies; otherwise it warns and keeps the
