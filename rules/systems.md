@@ -115,7 +115,7 @@ The threading rules are in `threading.md`, file rules in `files.md`.
 
 Single-threaded code may create and destroy entities and add or remove components while iterating a
 `Entity::View<>`, including destroying the current entity. Do it inline; don't collect entities to process after the
-loop. Only worker threads change this (see `threading.md`).
+loop. Only worker threads and `OnImGui` (render thread) change this (see `threading.md`).
 
 ## Asset templates from JSON
 
