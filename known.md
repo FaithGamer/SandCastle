@@ -2,6 +2,9 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (2 Dec 2026) Box2D on the Jobs pool gains 1.31x at 4 workers (109.0 -> 83.2 ms per sim-second), less than note 19's
+  ~1.7x; suspects: notify_all wakes all pool threads, a wake per task, one allocation per task. Not pursued (the
+  user dropped #32)
 - (2 Dec 2026) Hull2D's debug wireframe joins its pieces into one line strip (collider wireframes are dormant anyway);
   Box2D welds points closer than 5 mm, so tiny Polygon2D slivers are dropped, as before (#27's note)
 - (2 Dec 2026) A kinematic body slower than Box2D's sleep threshold (0.05 units/s) is placed by teleport each step,
