@@ -3,11 +3,6 @@
 Newest first. Only the planner writes this file.
 
 ## #23 PhysicsBench scripted run
-- #23: in `Tests/src/main.cpp`, in place of the active test, write `PhysicsBenchRun(1000, PhysicsBenchShape::Hulls);`,
-  build Tests in Release|x64 and run. After 10 s simulated, console and logfile.txt show a "PhysicsBench run:" block
-  (box2d step, engine fixed, snapshot, transform sync, per sim-second, end counts); box2d avg near 1.43 ms at dt 0.01.
-  Also try `PhysicsBenchShape::Polygon2D` and `Boxes`: much slower, more contacts. Keep the numbers: they're the
-  "before" for #24-#29.
 - #23: `PhysicsBench();` (interactive): new "hulls", "6 boxes", "polygon2D" emitter buttons; the window shows shapes
   and contacts.
 

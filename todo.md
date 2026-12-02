@@ -15,6 +15,9 @@ worker's brief is its task's full text plus that file's Decisions section. Engin
 ## Next up
 Physics fixes from #21's audit (`SandCastle/sandcastle_audit/18`-`25`; girlfriend's request). One at a time: the
 physics files overlap. Each measured before/after on the same benchmark.
+Baseline (the user, 2 Dec, main before #24, Release|x64, `PhysicsBenchRun(1000, PhysicsBenchShape::Hulls)`, dt 0.01,
+sub 4): box2d step avg 2.035 / p95 3.792 / peak 17.077 ms; engine fixed avg 2.093 ms/frame; snapshot 0.056 ms;
+transform sync 0.046 ms; per sim-second box2d 203.5 ms, engine path 328.4 ms; 3026 contacts, 1000 awake.
 - #25 Box2D world on the Jobs pool: workerCount / enqueueTask / finishTask, a `Jobs::WorkerIndex()` (note 19).
   Physics threads settable per project (the user's words): EngineSettings `physicsWorkers` / JSON `physics_workers`,
   default min(4, Jobs threads + 1). Effort: high
