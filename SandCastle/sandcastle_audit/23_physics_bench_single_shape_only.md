@@ -3,6 +3,9 @@
 **Severity:** Physics tier 2 (measurement; needed to check notes 18-22 and 24 in the engine path). Audit #21,
 2026-12-02. Confirms girlfriend #4's lead 5.
 **Engine repo:** `C:/dev/SandCastle/Tests/`
+**Status:** done in #23 (2026-12-02): `PhysicsBenchRun(count, shape, seconds, fixedStep, subSteps)` and the
+compound shapes (hulls, 6 boxes, polygon2D) in `Tests/src/PhysicsBench.h`; how to run it and read its log is in the
+comment at the top of that file.
 
 ## What's wrong
 

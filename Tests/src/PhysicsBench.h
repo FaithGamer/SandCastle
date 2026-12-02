@@ -1,39 +1,302 @@
 #pragma once
 
 #include <SandCastle.h>
-#include <vector>
+#include <algorithm>
 #include <cmath>
+#include <random>
+#include <vector>
 
 /*
 
-Physics performance / limitations bench.
+Physics performance / limitations bench. Two entry points (main.cpp):
 
+1) PhysicsBench(): interactive.
 A big U-shaped bucket (three kinematic walls) spans almost the whole screen,
-and an emitter at the cursor rains tiny dynamic shapes into it. Everything is
+and an emitter at the cursor rains dynamic shapes into it. Everything is
 tuned live from an ImGui window to find where the simulation breaks down:
 body count, solver sub-steps, sleeping, continuous collision, restitution...
 
 - A/D: rotate the bucket (kinematic teleport, spills the shapes around).
 - ImGui "Physics bench" window:
-	* emit rate (shapes per second, spawned at the cursor)
-	* emitted shape: circle or box, and its size        (not retroactive)
-	* material: density, friction, restitution          (not retroactive)
+	* emit rate (bodies per second, spawned at the cursor)
+	* emitted shape (not retroactive):
+		circle / box: one shape per body
+		hulls:     girlfriend's burn objects, 1-3 convex hulls per body
+		6 boxes:   the same objects as a 2x3 grid of offset boxes (girlfriend's old greedy boxes)
+		polygon2D: the same hulls through the engine's Polygon2D (cut into n-2 triangles)
+	* size, material: density, friction, restitution     (not retroactive)
 	* body: gravity scale, linear damping, fixed rotation, bullet (CCD)
-														(not retroactive)
 	* world: gravity, solver sub-steps, sleeping, continuous collision
-	* live counters: bodies, contacts, islands, fps/frame time
-	* clear all emitted shapes (the bucket stays)
+	* live counters: bodies, shapes, contacts, islands, fps/frame time
+	* clear all emitted bodies (the bucket stays)
 
-Interesting limits to look for: stack jitter at low sub-steps, tiny shapes
-tunneling through the walls when continuous collision is off (or when the
-bucket rotates fast), fps drop past a few thousand awake bodies, sleeping
-disabled keeping every island active forever.
+Contacts grow with shapes x shapes per touching pair: compare "hulls",
+"6 boxes" and "polygon2D" at the same body count.
+
+2) PhysicsBenchRun(count, shape, seconds, fixedStep, subSteps): scripted, logged.
+No input. girlfriend's burn pile, the same scene as the #21 audit's bench2
+(side-session notes, 21-physics-audit/bench2.cpp): 32 length units per meter,
+gravity -420, max speed 3000, a static floor, two walls and a shelf, `count`
+bodies spawned at once at seeded positions (mt19937(1234), same draws as
+bench2). It runs `seconds` of simulated time (a fixed number of fixed steps),
+then logs (console and logfile.txt) one result block:
+
+	PhysicsBench run: n=1000 shapes=1443 mode=hulls dt=0.0100 sub=4 steps=1000 ...
+	  box2d step (ms/step):      avg  p50  p95  peak   <- b2World_Step alone (b2World_GetProfile)
+	  engine fixed (ms/frame):   avg  p95  peak         <- PhysicsSystem::FixedUpdate, all steps of a frame
+	  snapshot (ms/step):        avg  p95  peak         <- FixedUpdate minus b2World_Step: the per-body copy
+	  transform sync (ms/frame): avg  p95  peak         <- PhysicsSystem::Update: interpolation into Transforms
+	  per sim-second: box2d X ms, engine Y ms           <- cost of one simulated second (compares step rates)
+	  end: contacts, awake bodies, real time, steps/s
+
+The engine rows come from the Systems profiler (Systems::SetProfilingEnabled),
+which is compiled out of Distrib: run it in Release. The first step is the
+peak (every body spawns at once): compare avg and p95. The bench keeps running
+after the result (the pile stays on screen); close the window when done.
+
+Shapes: Circle and Box are a one-shape baseline (24 px), Hulls is girlfriend
+today, Boxes the old 6-box version, Polygon2D what the engine's Polygon2D makes
+of the same hulls (audit note 20's before/after).
 
 */
 
 namespace PhysicsBenchImpl
 {
 	using namespace SandCastle;
+
+	/// @brief What each emitted body is made of.
+	enum class BenchShape
+	{
+		Circle,		//one circle (single shape)
+		Box,		//one box (single shape)
+		Hulls,		//girlfriend's burn objects: 1-3 convex hulls
+		Boxes,		//the same objects as a 2x3 grid of offset boxes
+		Polygon2D	//the same hulls through the engine's Polygon2D (triangles)
+	};
+
+	inline const char* ShapeName(BenchShape shape)
+	{
+		switch (shape)
+		{
+		case BenchShape::Circle: return "circle";
+		case BenchShape::Box: return "box";
+		case BenchShape::Hulls: return "hulls";
+		case BenchShape::Boxes: return "boxes";
+		case BenchShape::Polygon2D: return "polygon2D";
+		}
+		return "?";
+	}
+
+	/// @brief One of girlfriend's burn objects, in pixels (its body space).
+	/// Hulls and materials from the #21 audit's hulls.txt and bench2.
+	struct BenchObject
+	{
+		const char* name;
+		float density;
+		float friction;
+		float restitution;
+		std::vector<std::vector<Vec2f>> hulls;
+	};
+
+	inline const std::vector<BenchObject>& Objects()
+	{
+		static const std::vector<BenchObject> objects = {
+			{ "crate", 1.f, 0.6f, 0.05f, {
+				{ {-14, -12}, {14, -12}, {14, 12}, {-14, 12} } } },
+			{ "log", 1.f, 0.6f, 0.05f, {
+				{ {-22, -5}, {-21, -6}, {21, -6}, {22, -5}, {22, 5}, {21, 6}, {-21, 6}, {-22, 5} } } },
+			{ "heart", 0.4f, 0.5f, 0.1f, {
+				{ {-11, -1}, {-8, -5}, {1, -9}, {8, -5}, {11, -1}, {9, 7}, {-9, 7}, {-11, 5} } } },
+			{ "plushie", 0.6f, 0.8f, 0.15f, {
+				{ {-12, -7}, {-3, -14}, {3, -14}, {12, -7}, {12, -3}, {10, -1}, {-10, -1}, {-12, -3} },
+				{ {-9, 2}, {-6, -1}, {6, -1}, {9, 2}, {11, 12}, {9, 14}, {-9, 14}, {-11, 12} } } },
+			{ "donut", 0.7f, 0.7f, 0.2f, {
+				{ {-12, -5}, {-5, -12}, {5, -12}, {12, -5}, {12, 5}, {5, 12}, {-5, 12}, {-12, 5} } } },
+			{ "chair", 1.f, 0.6f, 0.05f, {
+				{ {-12.5f, -17.5f}, {-8.5f, -17.5f}, {-8.5f, -0.5f}, {-12.5f, -0.5f} },
+				{ {-8.5f, -4.5f}, {8.5f, -4.5f}, {8.5f, -0.5f}, {-8.5f, -0.5f} },
+				{ {8.5f, -17.5f}, {12.5f, -17.5f}, {12.5f, 17.5f}, {8.5f, 17.5f} } } },
+			{ "rock", 2.5f, 0.7f, 0.f, {
+				{ {-9, -7}, {9, -7}, {10, 1}, {7, 5}, {3, 7}, {-3, 7}, {-7, 5}, {-10, 1} } } },
+		};
+		return objects;
+	}
+
+	/// @brief Bounds of an object (all its hulls), in pixels.
+	inline void ObjectBounds(const BenchObject& object, Vec2f& min, Vec2f& max)
+	{
+		min = Vec2f(1e9f, 1e9f);
+		max = Vec2f(-1e9f, -1e9f);
+		for (auto& hull : object.hulls)
+		{
+			for (auto& p : hull)
+			{
+				min.x = std::min(min.x, p.x);
+				min.y = std::min(min.y, p.y);
+				max.x = std::max(max.x, p.x);
+				max.y = std::max(max.y, p.y);
+			}
+		}
+	}
+
+	/// @brief Bench-local collider made of several convex pieces at offsets, like
+	/// girlfriend's BurnCollider (girlfriend/src/system/BurnSysShared.h). Mass is
+	/// computed once from all the pieces. No debug wire.
+	class PiecesCollider : public Collider
+	{
+	public:
+		std::vector<b2Polygon> pieces;
+
+		void SetupRender(ColliderRender* render) override
+		{
+			render->wire = nullptr;
+		}
+
+	protected:
+		void CreateShapes(const b2ShapeDef& def) override
+		{
+			b2ShapeDef d = def;
+			d.updateBodyMass = false;
+			const b2BodyId body = m_body->GetB2Body();
+			for (const b2Polygon& piece : pieces)
+			{
+				m_shapes.emplace_back(b2CreatePolygonShape(body, &d, &piece));
+			}
+			b2Body_ApplyMassFromShapes(body);
+		}
+	};
+
+	/// @brief Size of the one-shape baseline (circle diameter, box side), in pixels.
+	constexpr float kSingleSize = 24.f;
+
+	/// @brief Add the colliders of `object` built as `shape` to the body, scaled
+	/// from pixels by `scale`. Circle and Box ignore the object (one shape).
+	/// @return the body's Box2D shape count.
+	inline int AddObjectColliders(DynamicBody* body, const BenchObject& object, BenchShape shape, float scale,
+		float density, float friction, float restitution)
+	{
+		switch (shape)
+		{
+		case BenchShape::Circle:
+		case BenchShape::Box:
+		{
+			sptr<Collider> collider;
+			if (shape == BenchShape::Circle)
+				collider = makesptr<Circle2D>(kSingleSize * 0.5f * scale);
+			else
+				collider = makesptr<Box2D>(kSingleSize * scale, kSingleSize * scale);
+			collider->SetMaterial(density, friction, restitution);
+			body->AddCollider(collider);
+			break;
+		}
+		case BenchShape::Hulls:
+		{
+			auto collider = makesptr<PiecesCollider>();
+			for (auto& hull : object.hulls)
+			{
+				b2Vec2 points[B2_MAX_POLYGON_VERTICES];
+				int count = std::min((int)hull.size(), B2_MAX_POLYGON_VERTICES);
+				for (int i = 0; i < count; i++)
+				{
+					points[i] = b2Vec2{ hull[i].x * scale, hull[i].y * scale };
+				}
+				b2Hull h = b2ComputeHull(points, count);
+				collider->pieces.push_back(b2MakePolygon(&h, 0.f));
+			}
+			collider->SetMaterial(density, friction, restitution);
+			body->AddCollider(collider);
+			break;
+		}
+		case BenchShape::Boxes:
+		{
+			//2x3 grid over the object's bounds, the long side cut in 3
+			Vec2f min, max;
+			ObjectBounds(object, min, max);
+			Vec2f size = (max - min) * scale;
+			int cols = size.x >= size.y ? 3 : 2;
+			int rows = 6 / cols;
+			float hw = size.x / cols * 0.5f;
+			float hh = size.y / rows * 0.5f;
+			auto collider = makesptr<PiecesCollider>();
+			for (int r = 0; r < rows; r++)
+			{
+				for (int c = 0; c < cols; c++)
+				{
+					b2Vec2 center{ min.x * scale + hw * (2 * c + 1), min.y * scale + hh * (2 * r + 1) };
+					collider->pieces.push_back(b2MakeOffsetBox(hw, hh, center, b2Rot_identity));
+				}
+			}
+			collider->SetMaterial(density, friction, restitution);
+			body->AddCollider(collider);
+			break;
+		}
+		case BenchShape::Polygon2D:
+		{
+			//One engine Polygon2D per hull: the engine cuts each into triangles
+			for (auto& hull : object.hulls)
+			{
+				std::vector<Vec2f> points;
+				for (auto& p : hull)
+				{
+					points.emplace_back(p.x * scale, p.y * scale);
+				}
+				auto collider = makesptr<Polygon2D>(points);
+				collider->SetMaterial(density, friction, restitution);
+				body->AddCollider(collider);
+			}
+			break;
+		}
+		}
+		return b2Body_GetShapeCount(body->GetB2Body());
+	}
+
+	/// @brief Create a dynamic body entity for `object` as `shape` at `position`
+	/// (pixels scaled by `scale`), rotated by `degrees`. Drawn as one sprite sized to
+	/// the object's bounds (approximate for compound objects).
+	/// @return the body's Box2D shape count.
+	inline int SpawnObject(Entity& entity, const BenchObject& object, BenchShape shape, float scale, Vec2f position,
+		float degrees, Color color, float density, float friction, float restitution)
+	{
+		bool single = shape == BenchShape::Circle || shape == BenchShape::Box;
+		entity = Entity::CreateSprite(shape == BenchShape::Circle ? "circle.png_0_0" : "square.png_0_0");
+		auto* transform = entity.Get<Transform>();
+		transform->SetPosition(position.x, position.y, 0);
+		transform->SetRotation(degrees);
+		if (single)
+		{
+			transform->SetScale(kSingleSize * scale, kSingleSize * scale);
+		}
+		else
+		{
+			Vec2f min, max;
+			ObjectBounds(object, min, max);
+			transform->SetScale((max.x - min.x) * scale, (max.y - min.y) * scale);
+		}
+		entity.Get<SpriteRender>()->color = color;
+
+		auto* body = entity.AddGet<DynamicBody>(position);
+		body->userData.entityId = entity.GetId();
+		int shapes = AddObjectColliders(body, object, shape, scale, density, friction, restitution);
+		if (degrees != 0.f)
+		{
+			body->UpdateTransform(Vec3f(position.x, position.y, 0), degrees);
+		}
+		return shapes;
+	}
+
+	inline Color PaletteColor(size_t i)
+	{
+		static const Color palette[7] = {
+			Color(230, 200, 120, 255), Color(220, 140, 160, 255),
+			Color(150, 210, 210, 255), Color(200, 220, 140, 255),
+			Color(170, 160, 230, 255), Color(210, 170, 130, 255),
+			Color(160, 160, 160, 255) };
+		return palette[i % 7];
+	}
+
+	//
+	// 1) Interactive bench
+	//
 
 	class BenchSystem : public System
 	{
@@ -98,6 +361,7 @@ namespace PhysicsBenchImpl
 			//must not call into the Box2D world
 			b2Counters counters = b2World_GetCounters(Physics::GetB2World());
 			m_statBodies = counters.bodyCount;
+			m_statShapes = counters.shapeCount;
 			m_statContacts = counters.contactCount;
 			m_statIslands = counters.islandCount;
 		}
@@ -108,21 +372,27 @@ namespace PhysicsBenchImpl
 			//and queues anything that must touch the world or the registry
 			ImGui::Begin("Physics bench");
 
-			ImGui::Text("bodies: %d (emitted: %d)", m_statBodies, (int)m_emittedCount);
+			ImGui::Text("bodies: %d (emitted: %d) | shapes: %d", m_statBodies, (int)m_emittedCount, m_statShapes);
 			ImGui::Text("contacts: %d | islands: %d", m_statContacts, m_statIslands);
 			ImGui::Text("%.1f fps (%.2f ms)", ImGui::GetIO().Framerate, 1000.f / ImGui::GetIO().Framerate);
 
 			ImGui::SeparatorText("Emitter");
-			ImGui::SliderFloat("rate (shapes/s)", &m_rate, 0.f, 1000.f);
-			ImGui::RadioButton("circle", &m_emitShape, 0);
+			ImGui::SliderFloat("rate (bodies/s)", &m_rate, 0.f, 1000.f);
+			ImGui::RadioButton("circle", &m_emitShape, (int)BenchShape::Circle);
 			ImGui::SameLine();
-			ImGui::RadioButton("box", &m_emitShape, 1);
-			if (ImGui::Button("clear emitted shapes"))
+			ImGui::RadioButton("box", &m_emitShape, (int)BenchShape::Box);
+			ImGui::SameLine();
+			ImGui::RadioButton("hulls", &m_emitShape, (int)BenchShape::Hulls);
+			ImGui::SameLine();
+			ImGui::RadioButton("6 boxes", &m_emitShape, (int)BenchShape::Boxes);
+			ImGui::SameLine();
+			ImGui::RadioButton("polygon2D", &m_emitShape, (int)BenchShape::Polygon2D);
+			if (ImGui::Button("clear emitted bodies"))
 			{
 				m_clearQueued = true;
 			}
 
-			ImGui::SeparatorText("New shapes (not retroactive)");
+			ImGui::SeparatorText("New bodies (not retroactive)");
 			ImGui::SliderFloat("size", &m_size, 0.2f, 5.f);
 			ImGui::SliderFloat("density", &m_density, 0.1f, 10.f);
 			ImGui::SliderFloat("friction", &m_friction, 0.f, 1.f);
@@ -207,38 +477,20 @@ namespace PhysicsBenchImpl
 
 		void Emit(Vec2f position)
 		{
-			static const Color palette[5] = {
-				Color(230, 200, 120, 255), Color(220, 140, 160, 255),
-				Color(150, 210, 210, 255), Color(200, 220, 140, 255),
-				Color(170, 160, 230, 255) };
-
 			//Tiny jitter so same-frame spawns don't overlap on the exact same point
 			position.x += Random::Range(-0.2f, 0.2f);
 			position.y += Random::Range(-0.2f, 0.2f);
 
-			bool box = m_emitShape == 1;
-			float size = m_size;
-			Entity entity = Entity::CreateSprite(box ? "square.png_0_0" : "circle.png_0_0");
-			auto* transform = entity.Get<Transform>();
-			transform->SetPosition(position.x, position.y, 0);
-			transform->SetScale(size, size);
-			entity.Get<SpriteRender>()->color = palette[m_emittedCount % 5];
+			//Objects are ~24 px: size 1 makes them ~1 world unit, like the circle and box
+			const auto& objects = Objects();
+			const BenchObject& object = objects[m_emittedCount % objects.size()];
+			float scale = m_size / kSingleSize;
 
-			auto* body = entity.AddGet<DynamicBody>(position);
-			body->userData.entityId = entity.GetId();
+			Entity entity;
+			SpawnObject(entity, object, (BenchShape)m_emitShape, scale, position, 0.f, PaletteColor(m_emittedCount),
+				m_density, m_friction, m_restitution);
 
-			sptr<Collider> collider;
-			if (box)
-			{
-				collider = makesptr<Box2D>(size, size);
-			}
-			else
-			{
-				collider = makesptr<Circle2D>(size * 0.5f);
-			}
-			collider->SetMaterial(m_density, m_friction, m_restitution);
-			body->AddCollider(collider);
-
+			auto* body = entity.Get<DynamicBody>();
 			body->SetGravityScale(m_gravityScale);
 			body->SetLinearDamping(m_linearDamping);
 			body->SetFixedRotation(m_fixedRotation);
@@ -300,13 +552,14 @@ namespace PhysicsBenchImpl
 		size_t m_emittedCount = 0;
 		bool m_clearQueued = false;
 		int m_statBodies = 0;
+		int m_statShapes = 0;
 		int m_statContacts = 0;
 		int m_statIslands = 0;
 
 		//Emitter settings (written by the ImGui thread, read here; plain
 		//values only, torn reads are harmless for a bench)
 		float m_rate = 50.f;
-		int m_emitShape = 0; //0 circle, 1 box
+		int m_emitShape = (int)BenchShape::Circle;
 		float m_size = 1.f;
 		float m_density = 1.f;
 		float m_friction = 0.6f;
@@ -325,8 +578,218 @@ namespace PhysicsBenchImpl
 		bool m_continuous = true;
 		bool m_appliedContinuous = true;
 	};
+
+	//
+	// 2) Scripted, logged run
+	//
+
+	struct RunSettings
+	{
+		int count = 1000;
+		BenchShape shape = BenchShape::Hulls;
+		float seconds = 10.f;
+	};
+
+	/// @brief avg / p50 / p95 / peak of a sample list.
+	struct RunStats
+	{
+		float avg = 0.f, p50 = 0.f, p95 = 0.f, peak = 0.f, sum = 0.f;
+		size_t count = 0;
+
+		static RunStats Of(std::vector<float> samples)
+		{
+			RunStats s;
+			s.count = samples.size();
+			if (samples.empty())
+				return s;
+			std::sort(samples.begin(), samples.end());
+			for (float v : samples)
+				s.sum += v;
+			s.avg = s.sum / (float)samples.size();
+			s.p50 = samples[samples.size() / 2];
+			s.p95 = samples[std::min(samples.size() - 1, (size_t)(samples.size() * 0.95f))];
+			s.peak = samples.back();
+			return s;
+		}
+	};
+
+	class RunSystem : public System
+	{
+	public:
+		RunSystem(RunSettings settings) : m_settings(settings)
+		{
+			//After the PhysicsSystem (99999): FixedUpdate reads the step it just took
+			SetPriority(99998);
+		}
+
+		void Start() override
+		{
+			b2WorldId world = Physics::GetB2World();
+
+			//girlfriend's sandbox, as in bench2: floor, two walls, a shelf (center x, y, width, height)
+			const float blocks[4][4] = { {0, -165, 620, 20}, {-305, 10, 12, 340}, {305, 10, 12, 340}, {-120, -60, 90, 6} };
+			for (auto& b : blocks)
+			{
+				Entity entity = Entity::CreateSprite("square.png_0_0");
+				auto* transform = entity.Get<Transform>();
+				transform->SetPosition(b[0], b[1], 0);
+				transform->SetScale(b[2], b[3]);
+				entity.Get<SpriteRender>()->color = Color(120, 120, 135, 255);
+				auto* body = entity.AddGet<StaticBody>(Vec2f(b[0], b[1]));
+				body->userData.entityId = entity.GetId();
+				body->AddCollider(makesptr<Box2D>(b[2], b[3]));
+			}
+
+			//Same draws, same order as bench2: object, x, y, angle
+			const auto& objects = Objects();
+			std::mt19937 rng(1234);
+			std::uniform_real_distribution<float> rx(-280, 280), ry(60, 320), ra(0, 6.2831853f);
+			std::uniform_int_distribution<int> rt(0, (int)objects.size() - 1);
+			for (int i = 0; i < m_settings.count; i++)
+			{
+				int type = rt(rng);
+				float x = rx(rng);
+				float y = ry(rng);
+				float angle = ra(rng);
+				const BenchObject& o = objects[(size_t)type];
+				Entity entity;
+				m_shapeCount += SpawnObject(entity, o, m_settings.shape, 1.f, Vec2f(x, y), Math::Degrees(angle),
+					PaletteColor((size_t)type), o.density, o.friction, o.restitution);
+			}
+
+			float dt = Time::FixedDelta();
+			m_stepTarget = std::max(1, (int)std::lround(m_settings.seconds / dt));
+			m_stepMs.reserve((size_t)m_stepTarget);
+
+			Systems::SetProfilingEnabled(true);
+			if (!Systems::IsProfilingEnabled())
+			{
+				LOG_WARN("PhysicsBench run: Systems profiler is off (Distrib?): only the Box2D rows will be logged");
+			}
+			LOG_INFO("PhysicsBench run: n={} shapes={} mode={} dt={:.4f} sub={} for {:.1f} s ({} steps)...",
+				m_settings.count, m_shapeCount, ShapeName(m_settings.shape), dt, Physics::GetSubStepCount(),
+				m_settings.seconds, m_stepTarget);
+			m_clock.Restart();
+		}
+
+		void FixedUpdate() override
+		{
+			if (m_done)
+				return;
+			if (m_steps >= m_stepTarget)
+			{
+				//Extra steps in the last frame: that frame's engine numbers are dropped
+				m_frameExtraSteps++;
+				return;
+			}
+			float ms = b2World_GetProfile(Physics::GetB2World()).step;
+			m_stepMs.push_back(ms);
+			m_frameB2Ms += ms;
+			m_frameSteps++;
+			m_steps++;
+		}
+
+		void LateUpdate() override
+		{
+			if (m_done)
+				return;
+
+			//The frame is over: both PhysicsSystem phases are in the profiler
+			for (auto& profile : Systems::GetProfiles())
+			{
+				if (profile.name.find("PhysicsSystem") == std::string::npos)
+					continue;
+				m_syncMs.push_back(profile.updateMs);
+				if (m_frameSteps > 0 && m_frameExtraSteps == 0)
+				{
+					m_fixedFrameMs.push_back(profile.fixedMs);
+					m_snapshotMs.push_back(std::max(0.f, profile.fixedMs - m_frameB2Ms) / (float)m_frameSteps);
+				}
+				break;
+			}
+			m_frameSteps = 0;
+			m_frameExtraSteps = 0;
+			m_frameB2Ms = 0.f;
+			m_frames++;
+
+			if (m_steps >= m_stepTarget)
+			{
+				m_done = true;
+				Report();
+				Systems::SetProfilingEnabled(false);
+			}
+		}
+
+		int GetUsedMethod() override
+		{
+			return System::Method::FixedUpdt | System::Method::LateUpdt;
+		}
+
+	private:
+		void Report()
+		{
+			b2WorldId world = Physics::GetB2World();
+			float real = m_clock.GetElapsed();
+			float dt = Time::FixedDelta();
+			float simSeconds = m_steps * dt;
+			b2Counters counters = b2World_GetCounters(world);
+			int awake = b2World_GetAwakeBodyCount(world);
+
+			RunStats step = RunStats::Of(m_stepMs);
+			RunStats fixed = RunStats::Of(m_fixedFrameMs);
+			RunStats snapshot = RunStats::Of(m_snapshotMs);
+			RunStats sync = RunStats::Of(m_syncMs);
+
+			LOG_INFO("PhysicsBench run: n={} shapes={} mode={} dt={:.4f} sub={} steps={} frames={}",
+				m_settings.count, m_shapeCount, ShapeName(m_settings.shape), dt, Physics::GetSubStepCount(),
+				m_steps, m_frames);
+			LOG_INFO("  box2d step (ms/step):      avg {:.3f}, p50 {:.3f}, p95 {:.3f}, peak {:.3f}",
+				step.avg, step.p50, step.p95, step.peak);
+			if (sync.count > 0)
+			{
+				LOG_INFO("  engine fixed (ms/frame):   avg {:.3f}, p95 {:.3f}, peak {:.3f} ({} frames with steps)",
+					fixed.avg, fixed.p95, fixed.peak, fixed.count);
+				LOG_INFO("  snapshot (ms/step):        avg {:.3f}, p95 {:.3f}, peak {:.3f}",
+					snapshot.avg, snapshot.p95, snapshot.peak);
+				LOG_INFO("  transform sync (ms/frame): avg {:.3f}, p95 {:.3f}, peak {:.3f}",
+					sync.avg, sync.p95, sync.peak);
+				//Engine cost of one simulated second: every step with its snapshot, plus the sync of every frame
+				float engineMs = (step.sum + snapshot.avg * m_steps + sync.sum) / simSeconds;
+				LOG_INFO("  per sim-second: box2d {:.1f} ms, engine path {:.1f} ms",
+					step.sum / simSeconds, engineMs);
+			}
+			else
+			{
+				LOG_INFO("  engine rows: n/a (Systems profiler off)");
+				LOG_INFO("  per sim-second: box2d {:.1f} ms", step.sum / simSeconds);
+			}
+			LOG_INFO("  end: contacts={} awake={} | real {:.2f} s for {:.1f} s simulated ({:.1f} steps/s, {:.1f} fps)",
+				counters.contactCount, awake, real, simSeconds, m_steps / real, m_frames / real);
+		}
+
+		RunSettings m_settings;
+		int m_shapeCount = 0;
+		int m_stepTarget = 1;
+		int m_steps = 0;
+		int m_frames = 0;
+		bool m_done = false;
+		Clock m_clock;
+
+		//Per frame, reset in LateUpdate
+		int m_frameSteps = 0;
+		int m_frameExtraSteps = 0;
+		float m_frameB2Ms = 0.f;
+
+		std::vector<float> m_stepMs;		//b2World_Step, per step
+		std::vector<float> m_fixedFrameMs;	//PhysicsSystem::FixedUpdate, per frame (all its steps)
+		std::vector<float> m_snapshotMs;	//FixedUpdate minus b2World_Step, per step (frame average)
+		std::vector<float> m_syncMs;		//PhysicsSystem::Update, per frame
+	};
 }
 
+using PhysicsBenchShape = PhysicsBenchImpl::BenchShape;
+
+/// @brief Interactive bench: emitter at the cursor, ImGui window.
 inline void PhysicsBench()
 {
 	using namespace SandCastle;
@@ -341,6 +804,41 @@ inline void PhysicsBench()
 	rotate->BindButtons(buttons);
 
 	Systems::Push<PhysicsBenchImpl::BenchSystem>();
+
+	Engine::Launch();
+}
+
+/// @brief Scripted, logged run of girlfriend's burn pile (see the comment at the top).
+/// @param count Bodies, all spawned at once (100 / 1000 / 2000).
+/// @param shape What each body is made of.
+/// @param seconds Simulated time to run, in fixed steps.
+/// @param fixedStep Fixed timestep in seconds; 0 keeps the engine's (EngineSettings fixed_time_step).
+/// @param subSteps Box2D solver sub-steps per step.
+inline void PhysicsBenchRun(int count = 1000, PhysicsBenchShape shape = PhysicsBenchShape::Hulls,
+	float seconds = 10.f, float fixedStep = 0.f, int subSteps = 4)
+{
+	using namespace SandCastle;
+
+	//girlfriend's world: 32 px per meter (before the world exists), gravity -420, max speed 3000
+	b2SetLengthUnitsPerMeter(32.f);
+	Engine::Init();
+	if (fixedStep > 0.f)
+	{
+		Systems::SetFixedUpdateTime(fixedStep);
+	}
+	Physics::SetGravity(Vec2f(0, -420.f));
+	Physics::SetSubStepCount(subSteps);
+	b2World_SetMaximumLinearSpeed(Physics::GetB2World(), 3000.f);
+
+	//The sandbox is ~620 x 520 px around (0, 80)
+	Camera::main->zoom = 1.f / 700.f;
+	Camera::main->SetPosition(0, 80, -1);
+
+	PhysicsBenchImpl::RunSettings settings;
+	settings.count = count;
+	settings.shape = shape;
+	settings.seconds = seconds;
+	Systems::Push<PhysicsBenchImpl::RunSystem>(settings);
 
 	Engine::Launch();
 }
