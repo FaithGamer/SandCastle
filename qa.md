@@ -2,6 +2,11 @@
 
 Newest first. Only the planner writes this file.
 
+## #29 Physics small items
+- #29: run PhysicsTest (uncomment it in Tests/src/main.cpp): 160 passed, 0 failed.
+- #29: in PhysicsPlayground or girlfriend, call `Physics::DrawColliders(true)`: every collider shows as colored
+  outlines.
+
 ## #33 Bench pile sleeps
 - #33: Tests, Release|x64, `PhysicsBenchRun(1000, PhysicsBenchShape::Hulls, 30.f);`: the log's "t=.. s: awake="
   lines drop to 0 by about t=8-10 s (about 470 bodies left, 530 removed). Then check whether "around box2d" (the sync

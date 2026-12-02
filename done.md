@@ -3,6 +3,15 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #29 Physics small items (note 25)
+Merged e30ce19. Bodies get their entity automatically; Collider::SetMaterial works on attached colliders; AddCollider
+refuses a collider already on a body; Physics::DrawColliders draws Box2D's debug view (quads on the DebugLayer);
+queries pass the layer mask to Box2D (mask of half the bodies: 14.7 -> 8.4 ms per 1000 overlaps). New:
+Physics::SetLengthUnitsPerMeter / SetMaximumSpeed / SetDefaultSleepThreshold, DynamicBody::SetSleepThreshold,
+EngineSettings physics_units_per_meter / physics_gravity / physics_max_speed / physics_sleep_threshold (unset =
+unchanged). PhysicsTest: 37 new checks (160). girlfriend and madman compile unchanged. Note:
+`2026-12-02-2253-worker-29.md`.
+
 ## 2 Dec 2026 · #33 Why the bench pile never slept
 About half of the 1000 objects spilled over the sandbox walls and fell forever at max speed, awake: hence
 "awake=1000". PhysicsBenchRun now destroys bodies below y -400 and logs awake= every 2 s; the ~470 left sleep at

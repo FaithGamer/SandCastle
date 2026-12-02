@@ -46,5 +46,6 @@
   delete once their sessions are archived.
 - (2 Dec 2026) Leftover folder: #26 `.claude/worktrees/recursing-jackson-d8e5b2`; delete once 26-teleports is archived.
 - (2 Dec 2026) Leftover folder: #27 `.claude/worktrees/unruffled-benz-34782e`; delete once 27-colliders is archived.
+- (2 Dec 2026) Leftover folder: #29 `.claude/worktrees/relaxed-grothendieck-d359b1`; delete once 29-physics-small is archived.
 - (2 Dec 2026) Leftover folder: #33 `.claude/worktrees/objective-goldwasser-dffd6e`; delete once 33-pile-sleep is archived.
 - (2 Dec 2026) Leftover folder: #28 `.claude/worktrees/jovial-golick-e1d785`; delete once 28-moved-bodies is archived.
