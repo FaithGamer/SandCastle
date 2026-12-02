@@ -10,8 +10,8 @@ The other rule files load by themselves when you read or edit a matching file.
 - Component `src/component/X.h`: per-entity state.
 
 ## Hard rules (in full in `systems.md`, `threading.md`, `ui.md`, `balance.md`, `files.md`, `shaders.md`)
-1. A `GameSys` holds no member data: state on `XData`, handles on `XAsset`.
-2. Every sprite, anim, sound, font lives on `XAsset`, loaded once in `LoadAssets()`.
+1. A `GameSys` holds no member data (`Signal<...>` aside): state on `XData`, handles on `XAsset`.
+2. Every sprite, anim, sound, font lives on `XAsset`, loaded once in `LoadAssets()` (`Textual` and `Init*.cpp` aside).
 3. Each Data is a singleton owned by the ECS: no `_instance`, `GetInstance()`, `XSys::Get()`, static pointers.
 4. No globals beyond `Systems` and `States`.
 5. Cross-system access goes through the owning system's getters; never store `OtherSys*`, never read another `_a`.

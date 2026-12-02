@@ -3,6 +3,18 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #13 Rules: say what archlint allows
+`rules/systems.md` hard rules 1 and 2 name archlint's default allowances: `Signal<...>` members on a GameSys,
+`Assets::Get<Textual>` anywhere, asset fetches in `Init*.cpp`; `sandcastle.md` one-liners 1 and 2 match (36 lines).
+Note: `2026-12-02-1205-worker-13.md`.
+
+## 2 Dec 2026 · #3 S3. `archlint`, `tools/archlint/`
+`tools/archlint/archlint.py` (stdlib only): `--hook` checks one edited file, `--changed` checks git's changed files,
+the `.vcxproj` listing and the rule copies (warning only). Seven file checks, `archlint.json`, baseline with
+`--init-baseline` / `--update-baseline` (only lowers). 23 tests: `python tools/archlint/tests/test_archlint.py`.
+On a madman copy with a baseline: nothing; 9 planted breaks all reported. Hook mode 0.1-0.4 s. Note:
+`2026-12-02-1203-worker-3.md`.
+
 ## 2 Dec 2026 · #4 S4. `compile_check.py` and `worktree_setup.py`, `tools/`
 `tools/compile_check.py` compiles only the given .cpp/.h of a game's or the engine's .vcxproj (Debug|x64, MSBuild
 via vswhere, PCH first when missing or stale, a .h compiles its .cpp + up to 5 includers, file:line output, exit 1
