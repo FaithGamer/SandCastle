@@ -63,6 +63,11 @@ Ranked, most important first:
 18 and 19 together: 1000 objects from 143 to 46 ms of physics per second (3.1x). girlfriend #4's table was measured at
 dt 0.1, a step the game never uses (the pile jitters there: 3x the contacts); measure at the real step.
 
+**Sleep (#33):** the bench's 1000-object pile never slept because about half the objects spill out of the sandbox
+and fall forever (fixed in the bench), and a pile 1000 deep is one island that a few creeping bodies keep awake
+(Box2D: the whole island sleeps or none of it). The sleep threshold already follows the length units. Details at the
+end of note 24.
+
 The physics notes overlap in `PhysicsSystem.cpp`, `Body.cpp`, `Collider.cpp`: fix them one at a time.
 
 **Stale:** 12 (Body move double free) and 17A (Polygon2D AABB) describe the Box2D v2 code and are fixed by the v3

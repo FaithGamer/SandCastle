@@ -53,7 +53,8 @@ then logs (console and logfile.txt) one result block:
 	                                                       the raw engine path moves with fps (every frame interpolates)
 	    = step frames + interpolation-only frames        <- the raw number, split
 	  per sim-second at 60 fps: engine path Z ms        <- step frames + interpolation ms/frame x 60: fps-independent
-	  end: contacts, awake bodies, real time, steps/s
+	  t=2 s: awake=... of ... bodies (... fell out of the sandbox, removed)   <- every 2 simulated seconds
+	  end: bodies left, removed, contacts, awake bodies, real time, steps/s
 
 The engine rows come from the Systems profiler (Systems::SetProfilingEnabled),
 which is compiled out of Distrib: run it in Release. Since #24 the physics step
@@ -61,6 +62,15 @@ runs in PhysicsSystem::Update (its own rate, not FixedUpdate): the engine rows
 before #24 were split into fixed/snapshot/sync; "per sim-second" compares across. The first step is the
 peak (every body spawns at once): compare avg and p95. The bench keeps running
 after the result (the pile stays on screen); close the window when done.
+
+Sleep (#33): the sandbox holds about half of 1000 objects. The rest spills over
+the walls (they end at y 180, spawns go up to y 320, overlapping spawns are
+pushed apart) and used to fall forever at the max speed, awake, so the run
+ended on awake=1000. Bodies below y -400 are now destroyed (counted as
+removed): the ~470 left pile up and fall asleep after ~7 s, so run 30 s to see
+awake= reach 0. A deeper pile (all 1000 kept, taller walls) settles far slower:
+it is one island, and a few bodies still creeping at a few px/s keep it all
+awake (Box2D sleeps a whole island or nothing). Details: audit note 24, #33.
 
 Shapes: Circle and Box are a one-shape baseline (24 px), Hulls is girlfriend
 today, Boxes the old 6-box version, Polygon2D what the engine's Polygon2D makes
@@ -686,6 +696,7 @@ namespace PhysicsBenchImpl
 				Entity entity;
 				m_shapeCount += SpawnObject(entity, o, m_settings.shape, 1.f, Vec2f(x, y), Math::Degrees(angle),
 					PaletteColor((size_t)type), o.density, o.friction, o.restitution);
+				m_bodies.push_back(entity);
 			}
 
 			float dt = Physics::GetStepTime() * Time::GetTimeScale();
@@ -720,10 +731,20 @@ namespace PhysicsBenchImpl
 			m_frameB2Ms += ms;
 			m_frameSteps++;
 			m_steps++;
+
+			//Awake bodies as the pile settles (#33): a sleeping pile is what PhysicsSystem's move-event sync saves on
+			float dt = Physics::GetStepTime() * Time::GetTimeScale();
+			int every = std::max(1, (int)std::lround(kAwakeLogSeconds / dt));
+			if (m_steps % every == 0)
+			{
+				LOG_INFO("  t={:.0f} s: awake={} of {} bodies ({} fell out of the sandbox, removed)",
+					m_steps * dt, b2World_GetAwakeBodyCount(Physics::GetB2World()), m_bodies.size(), m_removed);
+			}
 		}
 
 		void LateUpdate() override
 		{
+			RemoveFallen();
 			if (m_done)
 				return;
 
@@ -763,6 +784,23 @@ namespace PhysicsBenchImpl
 		}
 
 	private:
+		/// @brief Destroy the bodies that left the sandbox. The sandbox holds about half of 1000 objects: the rest
+		/// spills over the walls (they end at y 180, spawns go up to 320) and would fall forever at the max speed,
+		/// awake, so the pile could never be all asleep (#33).
+		void RemoveFallen()
+		{
+			for (size_t i = m_bodies.size(); i-- > 0;)
+			{
+				DynamicBody* body = m_bodies[i].Get<DynamicBody>();
+				if (body == nullptr || b2Body_GetPosition(body->GetB2Body()).y >= kKillY)
+					continue;
+				m_bodies[i].Destroy();
+				m_bodies[i] = m_bodies.back();
+				m_bodies.pop_back();
+				m_removed++;
+			}
+		}
+
 		void Report()
 		{
 			b2WorldId world = Physics::GetB2World();
@@ -810,11 +848,16 @@ namespace PhysicsBenchImpl
 				LOG_INFO("  engine rows: n/a (Systems profiler off)");
 				LOG_INFO("  per sim-second: box2d {:.1f} ms", step.sum / simSeconds);
 			}
-			LOG_INFO("  end: contacts={} awake={} | real {:.2f} s for {:.1f} s simulated ({:.1f} steps/s, {:.1f} fps)",
-				counters.contactCount, awake, real, simSeconds, m_steps / real, m_frames / real);
+			LOG_INFO("  end: bodies={} ({} fell out of the sandbox, removed) contacts={} awake={} | real {:.2f} s for {:.1f} s simulated ({:.1f} steps/s, {:.1f} fps)",
+				m_bodies.size(), m_removed, counters.contactCount, awake, real, simSeconds, m_steps / real, m_frames / real);
 		}
 
+		static constexpr float kKillY = -400.f;			//below the floor (top at -155): out of the sandbox
+		static constexpr float kAwakeLogSeconds = 2.f;	//simulated seconds between awake= lines
+
 		RunSettings m_settings;
+		std::vector<Entity> m_bodies;		//the emitted bodies still in the world
+		int m_removed = 0;					//emitted bodies that fell out of the sandbox and were destroyed
 		int m_shapeCount = 0;
 		int m_stepTarget = 1;
 		int m_steps = 0;

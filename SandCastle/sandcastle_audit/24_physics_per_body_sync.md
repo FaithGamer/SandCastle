@@ -41,3 +41,36 @@ of the main thread's samples (`prof_1000.txt`). Worth doing for scenes where mos
 **Measure:** bench2 `-sync 1` for the sync part; in the engine, PhysicsSystem's Update + fixed time in the Systems
 profiler with PhysicsBench's scripted run (note 23), on a settled pile (most bodies asleep) and a falling one.
 **Size:** small-medium (~80 lines), engine-source task. Run after notes 18 and 21 (same file).
+
+## Why the bench pile never slept (#33, 2026-12-02)
+
+After the fix (#28), `PhysicsBenchRun(1000, Hulls)` still ended on `awake=1000`, so the saving couldn't show. Measured
+with a Box2D-only probe of the bench's exact scene (`sleep.exe`, side-session notes folder `33-pile-sleep/`), 60 Hz,
+4 sub-steps, `awake` every 2 s:
+
+| run | result |
+|---|---|
+| the bench as it was (1000, all at once, overlapping) | ~530 bodies leave the sandbox and fall forever at the 3000 px/s cap: awake 1000 at 60 s |
+| the same, no overlap (grid) or dropped in at 100/s | still ~470 leave: the sandbox holds about half of 1000 objects |
+| the bench, bodies below y -400 destroyed | the ~470 left are **all asleep at 7.4 s** |
+| 400 bodies | the pile sleeps by 8 s; only the 51 that escaped stay awake |
+| all 1000 kept (walls 1400 px tall), any spawn | never all asleep in 40 s: one island, 25-80 bodies still creeping at 2-50 px/s |
+| the same, 8 sub-steps | most bodies under 0.1 px/s, but a few creepers keep the island awake at 40 s |
+| the same, sleep threshold 10 px/s | all asleep at 38.6 s |
+
+**Causes, in order:**
+1. **The bench (fixed):** the sandbox (walls end at y 180, spawns go to y 320) overflows. The bodies that spill over
+   fall forever, awake. `PhysicsBenchRun` now destroys bodies below y -400 and logs `awake=` every 2 s.
+2. **A deep pile settles slowly (Box2D, not the engine):** Box2D sleeps a whole island or nothing
+   (`solver.c:660`: any body slow for less than 0.5 s keeps its island awake, and the sleep speed includes the contact
+   position correction, `solver.c:591-596`). A pile ~14 bodies deep is one island, and under its own weight a few
+   bodies keep being nudged. Spawning without overlap doesn't change it.
+
+**Not the cause:**
+- **Units:** `b2DefaultBodyDef` sets `sleepThreshold = 0.05 * b2_lengthUnitsPerMeter` (`types.c:34`). With
+  `b2SetLengthUnitsPerMeter(32)` before the world is made (girlfriend, the bench), that's already 1.6 px/s
+  (Body uses `b2DefaultBodyDef`).
+- **The engine:** `PhysicsSystem` never writes to dynamic bodies, and the bench has no kinematic bodies.
+
+For a game with deep piles (girlfriend), the levers are a higher per-body sleep threshold
+(`b2Body_SetSleepThreshold`; the engine has no wrapper yet) or more sub-steps (slower).
