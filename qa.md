@@ -3,8 +3,6 @@
 Newest first. Only the planner writes this file.
 
 ## #26 Physics teleports
-- #26: uncomment `PhysicsTest();` in `Tests/src/main.cpp`, build Tests (Debug x64), run: the log ends "--Physics
-  tests: N passed, 0 failed--" (new cases: teleport wakes a sleeping body, platform carries the box, ...).
 - #26: `PhysicsBench();` fill the bucket, rotate it with A/D: the pile turns with the bucket, and small shapes no
   longer pass through the walls.
 - #26: `PhysicsPlayground`: the mouse-driven kinematic player shoves dynamic shapes with real speed.
