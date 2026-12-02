@@ -103,6 +103,9 @@ namespace SandCastle
 		/// @brief Used internally to identify the entity owning this body within Box2D queries.
 		Collider::UserData userData;
 
+		/// @brief For internal use: the Body whose `userData` this is (the Box2D body's user data), or nullptr.
+		static Body* FromUserData(void* boxUserData);
+
 	protected:
 
 		friend PhysicsSystem;
@@ -122,6 +125,8 @@ namespace SandCastle
 		Bitmask16 m_layer;
 		Bitmask16 m_mask;
 		b2BodyId m_bodyId;
+		/// Set by CreateB2Body: PhysicsSystem tells DynamicBodies apart in Box2D's move events
+		Type m_type = Type::Static;
 		/// Last rotation set through UpdateTransform, in degrees. Avoids
 		/// redundant (expensive) Box2D teleports when nothing moved.
 		float m_rotation;
@@ -168,15 +173,19 @@ namespace SandCastle
 	/// state back to the entity's Transform, interpolated between the last two fixed
 	/// steps so visuals stay smooth at any framerate (at the cost of up to one fixed
 	/// step of latency). Don't parent the transform and don't move it manually: the
-	/// simulation owns it. Teleport it with UpdateTransform: that wakes it, so a sleeping body moved by code
-	/// falls from its new place.
+	/// simulation owns it (only moving bodies are written: a sleeping body's Transform moved by hand stays
+	/// wrong until the body moves). Teleport it with UpdateTransform: that wakes it, so a sleeping body moved by
+	/// code falls from its new place, and its Transform is written on the next frame.
 	/// Mass comes from the colliders (density 1). Colliders default friction: 0.6, restitution: 0.
 	class DynamicBody : public Body
 	{
 	public:
 		DynamicBody(Vec2f position, Bitmask16 layer = 1);
 		DynamicBody(DynamicBody&& body) noexcept;
-		DynamicBody& operator=(DynamicBody&& body) noexcept = default;
+		/// @brief Takes the other body's Box2D body and state; this one keeps its entity, and its
+		/// Transform is written on the next frame.
+		DynamicBody& operator=(DynamicBody&& body) noexcept;
+		~DynamicBody() override;
 
 		/// @brief Teleport the body, wake it (if it moved) and reset the visual interpolation to the new
 		/// state (no glide from the old position). Velocity is kept.
@@ -211,5 +220,11 @@ namespace SandCastle
 		Vec2f m_currPosition;
 		float m_prevRotation = 0.f;
 		float m_currRotation = 0.f;
+		//PhysicsSystem's sync list: the owning entity (null when not in the ECS),
+		//and the place in the list of bodies to write (-1: at rest, not in it)
+		EntityId m_entity = entt::null;
+		int m_syncIndex = -1;
+		/// @brief Ask PhysicsSystem to write this body's Transform on the next frame.
+		void QueueSync();
 	};
 }

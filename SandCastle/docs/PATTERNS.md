@@ -38,6 +38,16 @@ between the last two steps. `Systems`' fixed step (`fixed_time_step`, default 10
 `FixedUpdate` systems: changing one doesn't change the other. Per-step code (forces, contact events) listens to
 `Physics::GetStepSignal()`.
 
+Only moved bodies are synced: after each step the `PhysicsSystem` reads Box2D's body move events
+(`b2World_GetBodyEvents`, the awake bodies), snapshots those `DynamicBody`s and keeps them in a list; each frame it
+writes only the listed bodies' Transforms. A body that stops (falls asleep) gets one last write at its rest state and
+leaves the list, so a sleeping pile costs nothing per step or frame. A `DynamicBody` added to an entity (before or
+after the system exists: an EnTT `on_construct` hook, plus a scan when the system is made) and one teleported with
+`UpdateTransform` get one write on the next frame, even with no step. So a sleeping body's Transform is no longer
+rewritten every frame: moving it by hand (not through `UpdateTransform`) stays until the body moves again. A
+`DynamicBody` not in the ECS (held by hand, as headless tests do) isn't tracked. `PhysicsSystem::Advance(frameTime)`
+runs one frame with a given time (tests); `GetSyncedCount()` is how many bodies the last frame wrote.
+
 Bodies and teleports: before each step, every `KinematicBody` follows its Transform with a real velocity
 (`b2Body_SetTargetTransform`, the frame's motion spread over the frame's steps), so platforms carry what rests on
 them, push what they hit and wake what they leave; its first sync, a sync at time scale 0 and

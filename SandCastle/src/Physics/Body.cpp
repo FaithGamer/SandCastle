@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "SandCastle/Physics/Body.h"
 #include "SandCastle/Physics/Physics.h"
+#include "SandCastle/Physics/PhysicsSystem.h"
+#include <cstddef>
 #include "SandCastle/Core/Math.h"
 #include <algorithm>
 #include <cmath>
@@ -46,9 +48,22 @@ namespace SandCastle
 		}
 	}
 
+	Body* Body::FromUserData(void* boxUserData)
+	{
+		if (boxUserData == nullptr)
+			return nullptr;
+		//The Box2D body's user data is &userData (CreateB2Body, MoveFrom): step
+		//back to the Body holding it. Body is polymorphic, so offsetof is only
+		//conditionally supported by the standard; MSVC supports it.
+#pragma warning(suppress: 4644)
+		constexpr size_t offset = offsetof(Body, userData);
+		return reinterpret_cast<Body*>(static_cast<char*>(boxUserData) - offset);
+	}
+
 	void Body::CreateB2Body(b2BodyType type, Vec2f position, Bitmask16 layer)
 	{
 		m_layer = layer;
+		m_type = type == b2_dynamicBody ? Type::Dynamic : type == b2_kinematicBody ? Type::Kinematic : Type::Static;
 		b2BodyDef def = b2DefaultBodyDef();
 		def.type = type;
 		def.position = position;
@@ -76,6 +91,7 @@ namespace SandCastle
 		m_mask = body.m_mask;
 		m_YisZ = body.m_YisZ;
 		m_rotation = body.m_rotation;
+		m_type = body.m_type;
 		m_bodyId = body.m_bodyId;
 		m_colliders = std::move(body.m_colliders);
 		userData = body.userData;
@@ -317,7 +333,40 @@ namespace SandCastle
 		m_prevRotation(body.m_prevRotation),
 		m_currRotation(body.m_currRotation)
 	{
+		//A new instance: its entity (if it goes into the ECS) comes from
+		//PhysicsSystem's on_construct hook, not from the other body
 		MoveFrom(std::move(body));
+	}
+
+	DynamicBody& DynamicBody::operator=(DynamicBody&& body) noexcept
+	{
+		if (this != &body)
+		{
+			Body::operator=(std::move(body));
+			m_prevPosition = body.m_prevPosition;
+			m_currPosition = body.m_currPosition;
+			m_prevRotation = body.m_prevRotation;
+			m_currRotation = body.m_currRotation;
+			//Same entity, new body: drive the Transform from it
+			QueueSync();
+		}
+		return *this;
+	}
+
+	DynamicBody::~DynamicBody()
+	{
+		if (m_syncIndex >= 0 && PhysicsSystem::s_active != nullptr)
+		{
+			PhysicsSystem::s_active->Unqueue(this);
+		}
+	}
+
+	void DynamicBody::QueueSync()
+	{
+		if (PhysicsSystem::s_active != nullptr)
+		{
+			PhysicsSystem::s_active->Queue(this);
+		}
 	}
 
 	void DynamicBody::UpdateTransform(Vec3f position, float rotation)
@@ -333,6 +382,8 @@ namespace SandCastle
 		m_currRotation = GetRotation();
 		m_prevPosition = m_currPosition;
 		m_prevRotation = m_currRotation;
+		//Write the Transform there on the next frame, even with no step
+		QueueSync();
 	}
 
 	void DynamicBody::SetVelocity(Vec2f velocity)

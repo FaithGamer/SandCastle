@@ -648,6 +648,73 @@ inline void PhysicsTest()
 		Check(Approx(platform.GetPosition(), Vec2f(300, 0), 0.001f), "teleported kinematic body doesn't move on");
 	}
 
+	//PhysicsSystem writes only the bodies that moved (Box2D's move events, audit note 24)
+	{
+		const float dt = Physics::GetStepTime();
+		Physics::SetGravity(Vec2f(0, -10));
+		StaticBody ground(Vec2f(1000, 0));
+		ground.AddCollider(makesptr<Box2D>(40.f, 1.f)); //top at y = 0.5
+
+		//One body made before the system (a game's Init), one after
+		Entity early = Entity::Create();
+		early.Add<Transform>();
+		DynamicBody* earlyBody = early.AddGet<DynamicBody>(Vec2f(990, 3));
+		earlyBody->AddCollider(makesptr<Box2D>(1.f, 1.f));
+		{
+			PhysicsSystem system;
+			Entity late = Entity::Create();
+			late.Add<Transform>();
+			DynamicBody* lateBody = late.AddGet<DynamicBody>(Vec2f(1010, 3));
+			lateBody->AddCollider(makesptr<Box2D>(1.f, 1.f));
+
+			system.Advance(0.f);
+			Check(system.GetSyncedCount() == 2, "bodies added before and after the system are synced once");
+			Check(Approx(early.Get<Transform>()->GetPosition().x, 990.f) && Approx(early.Get<Transform>()->GetPosition().y, 3.f), "an added body's Transform snaps to it");
+			system.Advance(0.f);
+			Check(system.GetSyncedCount() == 0, "a body that hasn't stepped isn't written again");
+
+			for (int i = 0; i < 300; i++) system.Advance(dt);
+			Check(!b2Body_IsAwake(earlyBody->GetB2Body()) && !b2Body_IsAwake(lateBody->GetB2Body()), "both bodies settle and sleep");
+			Check(system.GetSyncedCount() == 0, "sleeping bodies aren't synced");
+			Check(Approx(late.Get<Transform>()->GetPosition().y, lateBody->GetPosition().y, 0.0001f),
+				"a body that falls asleep gets its last write at rest");
+
+			//Prove it: a sleeping body's Transform is left alone
+			early.Get<Transform>()->SetPosition(-500, -500, 0);
+			for (int i = 0; i < 10; i++) system.Advance(dt);
+			Check(Approx(early.Get<Transform>()->GetPosition().x, -500.f), "a sleeping body's Transform isn't written");
+
+			//Wake one: it alone is synced, and its Transform follows it up
+			float restY = lateBody->GetPosition().y;
+			lateBody->ApplyImpulse(Vec2f(0, 5));
+			system.Advance(dt);
+			Check(system.GetSyncedCount() == 1, "a woken body is synced, the sleeping one isn't");
+			system.Advance(dt);
+			Check(late.Get<Transform>()->GetPosition().y > restY + 0.01f, "a woken body's Transform follows it");
+			Check(Approx(early.Get<Transform>()->GetPosition().x, -500.f), "the sleeping body still isn't written");
+
+			for (int i = 0; i < 300; i++) system.Advance(dt);
+			Check(system.GetSyncedCount() == 0, "the woken body sleeps again and leaves the sync");
+			Check(Approx(late.Get<Transform>()->GetPosition().y, lateBody->GetPosition().y, 0.0001f),
+				"it lands on its rest state");
+
+			//A teleport is written on the next frame, with no step
+			lateBody->UpdateTransform(Vec3f(1010, 6, 0), 0.f);
+			system.Advance(0.f);
+			Check(system.GetSyncedCount() == 1 && Approx(late.Get<Transform>()->GetPosition().y, 6.f, 0.0001f),
+				"a teleported body's Transform is written at once");
+
+			//Destroyed while moving: it leaves the sync list
+			system.Advance(dt);
+			late.Destroy();
+			system.Advance(dt);
+			system.Advance(dt);
+			Check(system.GetSyncedCount() == 0, "a destroyed moving body leaves the sync");
+		}
+		early.Destroy();
+		Check(Physics::GetBodyCount() == 1, "only the ground is left");
+	}
+
 	if (failed == 0)
 	{
 		LOG_INFO("--Physics tests: {0} passed, 0 failed--", passed);
