@@ -24,6 +24,7 @@ Foundation utilities used everywhere. Aggregate include: [Core.h](../include/San
 | [Files.h](../include/SandCastle/Core/Files.h) | `Files::IfstreamToString` | One-liner reader. |
 | [Geometry.h](../include/SandCastle/Core/Geometry.h) | `Geometry::LinesIntersection` | Returns `(0,0)` and warns when lines are parallel. |
 | [Hardware.h](../include/SandCastle/Core/Hardware.h) | `Hardware::IsSteamDeck` | Detects via DMI vendor/product strings. |
+| [Jobs.h](../include/SandCastle/Core/Jobs.h) | `Jobs` (static), `JobHandle`, `JobKind { Plain, EcsReader }`, `JobWait`, `JobInfo` | The shared job pool. `Run(name, fn, kind)`, `ParallelFor(name, count, minChunk, fn(begin, end), kind)`, `handle.Wait()` (helps: runs the job's own queued work), `WaitEcsReaders()`, `ThreadCount()`. Dev builds: wait ledger (`SetWaitLedger`, `DrainWaits`) and `ShowImGui()` panel. See [PATTERNS.md#job-pool](PATTERNS.md#job-pool). |
 | [Int128.h](../include/SandCastle/Core/Int128.h) | `Int128 = boost::int128_t` | Plus a `Math::FormatCompact(Int128)` overload. |
 | [LangSignal.h](../include/SandCastle/Core/LangSignal.h) | `LangSignal { lang }` | Emitted by `Assets::langSignal` on language change. |
 | [Log.h](../include/SandCastle/Core/Log.h) | `Log` (singleton), `LOG_INFO/WARN/ERROR/TRACE`, `ASSERT_LOG_ERROR`, `LogSDLError` | Wraps spdlog. Macros become no-ops if `SandCastle_NO_LOGGING` is defined. `Log::ErrorCount()`: errors logged so far, shown in red on screen in Debug/Release (see [PATTERNS.md#logging](PATTERNS.md#logging)). |

@@ -390,6 +390,7 @@
     <ClCompile Include="src\Core\TypeId.cpp" />
     <ClCompile Include="src\Core\Vec.cpp" />
     <ClCompile Include="src\Core\Vector.cpp" />
+    <ClCompile Include="src\Core\Jobs.cpp" />
     <ClCompile Include="src\Core\Worker.cpp" />
     <ClCompile Include="src\ECS\Entity.cpp" />
     <ClCompile Include="src\ECS\LineRendererSystem.cpp" />
@@ -480,6 +481,7 @@
     <ClInclude Include="include\SandCastle\Core\TypeId.h" />
     <ClInclude Include="include\SandCastle\Core\Vec.h" />
     <ClInclude Include="include\SandCastle\Core\Versioning.h" />
+    <ClInclude Include="include\SandCastle\Core\Jobs.h" />
     <ClInclude Include="include\SandCastle\Core\Worker.h" />
     <ClInclude Include="include\SandCastle\ECS.h" />
     <ClInclude Include="include\SandCastle\ECS\Components.h" />

@@ -32,6 +32,9 @@ namespace SandCastle
 		textureImport.Deserialize(texture);
 		defaultLang = settings.GetString("default_lang");
 		assetFolder = settings.GetString("asset_folder");
+		int64_t jobs = 0;
+		if (settings.TryGet<int64_t>("job_threads", jobs))
+			jobThreads = jobs > 0 ? (int)jobs : 0;
 	}
 
 	Serialized EngineSettings::Serialize()
@@ -45,6 +48,7 @@ namespace SandCastle
 		s["texture_import"] = textureImport.Serialize();
 		s["default_lang"] = defaultLang;
 		s["asset_folder"] = assetFolder;
+		s["job_threads"] = jobThreads;
 
 		return s;
 	}

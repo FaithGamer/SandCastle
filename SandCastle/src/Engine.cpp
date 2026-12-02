@@ -23,6 +23,7 @@
 #include "SandCastle/UI/Ui.h"
 #include "SandCastle/Core/Versioning.h"
 #include "SandCastle/Core/Roaming.h"
+#include "SandCastle/Core/Jobs.h"
 
 #ifdef _WIN32
 // Exported from the game's .exe (this object file is always pulled in via Engine::Init).
@@ -49,6 +50,10 @@ namespace SandCastle
 		TextureImportSettings::defaultSettings = settings.textureImport;
 
 		SetRoamingApp(settings.appName);
+
+		// Before the game's Init, so its systems can run jobs from OnStart.
+		Jobs::Start(settings.jobThreads);
+		LOG_INFO("Job pool: {0} threads.", Jobs::ThreadCount());
 
 		LOG_INFO("Creating window...");
 		String windowName = settings.appName + " - " + Versioning::Get();
@@ -135,6 +140,8 @@ namespace SandCastle
 
 		Inputs::Kill();
 		Systems::Kill();
+		// After the systems are gone (their destructors may still wait on jobs), before the registry is cleared.
+		Jobs::Stop();
 		Ui::Kill();
 		Renderer2D::Kill();
 		Window::Kill();

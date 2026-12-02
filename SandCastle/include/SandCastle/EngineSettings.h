@@ -32,6 +32,9 @@ namespace SandCastle
 		String defaultLang;
 		/// Max frames per second. 0 = unlimited.
 		int frameCap = 0;
+		/// Job pool threads (JSON "job_threads"). 0 = automatic: cores - 2, at least 1, at most 16.
+		/// A value set here may go above 16.
+		int jobThreads = 0;
 		/// Startup loading bar, up from right after Renderer2D::Init to the first frame.
 		/// Not read from the JSON settings.
 		LoadingScreenSettings loadingScreen;

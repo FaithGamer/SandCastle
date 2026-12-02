@@ -68,6 +68,7 @@ JSON keys (see [src/EngineSettings.cpp](../src/EngineSettings.cpp)):
 | `texture_import` | object | `TextureImportSettings()` | Default texture import settings (filtering, wrapping, PPU, mipmaps, keepData, lod range). |
 | `default_lang` | string | `""` | Active language code (matches a folder under `assets/localized/`). |
 | `asset_folder` | string | `"assets/"` | Asset root folder. |
+| `job_threads` | int | `0` | Job pool threads. Optional; 0 = automatic (cores - 2, at least 1, at most 16). A set value may exceed 16. |
 
 ## Build artefact layout
 

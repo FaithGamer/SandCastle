@@ -49,6 +49,7 @@
     <ClInclude Include="src\MaskTest.h" />
     <ClInclude Include="src\PhysicsBench.h" />
     <ClInclude Include="src\PhysicsPlayground.h" />
+    <ClInclude Include="src\JobsTest.h" />
     <ClInclude Include="src\PoolWarmTest.h" />
     <ClInclude Include="src\PhysicsTest.h" />
     <ClInclude Include="src\PixPerfectGame.h" />

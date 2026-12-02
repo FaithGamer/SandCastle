@@ -69,7 +69,7 @@ Shared by every game, at the repo root (`C:/dev/SandCastle`, one level up from t
 | Need | File |
 |---|---|
 | `Engine::Init`, default systems pushed by engine, shutdown order | [src/Engine.cpp](src/Engine.cpp) |
-| `EngineSettings` JSON keys (`app_name`, `resolution`, `fullscreen`, `fixed_time_step`, `texture_import`, `default_lang`, `asset_folder`) | [src/EngineSettings.cpp](src/EngineSettings.cpp) |
+| `EngineSettings` JSON keys (`app_name`, `resolution`, `fullscreen`, `fixed_time_step`, `texture_import`, `default_lang`, `asset_folder`, `job_threads`) | [src/EngineSettings.cpp](src/EngineSettings.cpp) |
 | Main loop `Systems::Update()` | [src/ECS/Systems.cpp](src/ECS/Systems.cpp) |
 | Startup loading bar (`LoadingScreen`, set by `EngineSettings::loadingScreen`; opened and completed by `Engine::Init`, closed by the first `Systems::Update`) | [src/Render/LoadingScreen.cpp](src/Render/LoadingScreen.cpp), see [docs/RENDERING.md](docs/RENDERING.md#startup-loading-bar) |
 | `pch.h` (engine PCH, distinct from client PCH) | [src/pch.h](src/pch.h) |
@@ -94,7 +94,7 @@ Shared by every game, at the repo root (`C:/dev/SandCastle`, one level up from t
 
 | Module | Aggregate header | What's inside |
 |---|---|---|
-| Core | [Core.h](include/SandCastle/Core.h) | Assets, Container, Delegate, Easing, Files, Log, Math, Noise, Random, Serialization, Signal, Task/Worker, Time, TypeId, Vec, Bitmask, Profiling, Versioning, Roaming, Rate, Int128, Geometry, Hardware, Fancy, std_macros |
+| Core | [Core.h](include/SandCastle/Core.h) | Assets, Container, Delegate, Easing, Files, Jobs (shared job pool), Log, Math, Noise, Random, Serialization, Signal, Task/Worker, Time, TypeId, Vec, Bitmask, Profiling, Versioning, Roaming, Rate, Int128, Geometry, Hardware, Fancy, std_macros |
 | Render | [Render.h](include/SandCastle/Render.h) | Renderer2D, Camera, Shader, Material, RenderOptions, Texture, Sprite, Animation/Animator, SpriteRender, LineRenderer, WireRender, Particle/ParticleEmitter, ParticleSystem, Writer (text), Window, LoadingScreen (startup bar), GpuProfiler (GPU time per render phase, non-distrib), RenderTarget/RenderTexture, VertexBuffer/IndexBuffer/UniformBuffer/VertexArray, Rect, Color, Layer, Beziers |
 | ECS | [ECS.h](include/SandCastle/ECS.h) | `Entity`, `EntityId`, `System`, `Systems`, `PointableComponent` macro, `StateMachine<T>`, `States`, `GameSys<D, A>` |
 | Input | [Input.h](include/SandCastle/Input.h) | `Inputs`, `InputMap`, `Input`/`ButtonInput`/`DirectionalInput`/`TextualInput`, `Bindings`, `Key`/`Mouse`/`Gamepad` namespaces |
@@ -111,7 +111,8 @@ Shared by every game, at the repo root (`C:/dev/SandCastle`, one level up from t
 |---|---|
 | Engine init/shutdown sequence | [docs/PATTERNS.md#init-order](docs/PATTERNS.md#init-order), [src/Engine.cpp](src/Engine.cpp) |
 | Render thread (Renderer2D runs work on its own thread) | [docs/RENDERING.md#threading](docs/RENDERING.md#threading) |
-| `WorkerThread` for background tasks | [Core/Worker.h](include/SandCastle/Core/Worker.h) — used by `RenderQueue` |
+| Job pool (`Jobs::Run`, `ParallelFor`, `JobHandle::Wait`, `WaitEcsReaders`; dev-build wait ledger + ImGui "Jobs" panel) | [Core/Jobs.h](include/SandCastle/Core/Jobs.h), see [docs/PATTERNS.md#job-pool](docs/PATTERNS.md#job-pool). Pool size: EngineSettings `job_threads` (0 = cores - 2, 1..16). |
+| `WorkerThread` for background tasks | [Core/Worker.h](include/SandCastle/Core/Worker.h) — used by `RenderQueue`; one private thread (long-lived non-ECS work). For ECS reads and per-frame work, use `Jobs`. |
 | Signal / Listener pattern | [Core/Signal.h](include/SandCastle/Core/Signal.h), see [docs/PATTERNS.md#signals](docs/PATTERNS.md#signals) |
 | Delegate (free + member function wrapper, optional pre-bound args) | [Core/Delegate.h](include/SandCastle/Core/Delegate.h) |
 | ECS via EnTT | [ECS/Entity.h](include/SandCastle/ECS/Entity.h) — `Entity::Create`, `Add<T>`, `View<T...>`, `GetFirst<T>`, `CreateSprite`, `CreateAnimatedSprite`. Macro `PointableComponent` for stable pointers. Every storage is created by `Entity::WarmAll()` at `Engine::Launch` (no hand-kept warm list), see [docs/PATTERNS.md#threading](docs/PATTERNS.md#threading). |

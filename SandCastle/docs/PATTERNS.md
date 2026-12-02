@@ -8,6 +8,7 @@ Conventions and runtime patterns common across the engine. Read once before exte
 
 ```
 Log
+├─ Jobs::Start           ← the job pool (EngineSettings job_threads)
 └─ Window (SDL3 window + GL contexts)
    └─ Renderer2D::Init        ← spawns the render thread, makes its GL context current
       ├─ LoadingScreen::Begin ← locks the window's size, first frame of the startup loading bar
@@ -35,6 +36,7 @@ Then `Engine::Launch()` calls `Entity::WarmAll()` (every component storage, see 
 Renderer2D::Wait()      ← drain the render thread
 Inputs::Kill
 Systems::Kill
+Jobs::Stop              ← runs what is still queued, joins the pool (systems may wait jobs in their destructors)
 Ui::Kill
 Renderer2D::Kill
 Window::Kill
@@ -147,14 +149,15 @@ Under the hood this is `StateMachine<T>::PushScope(states, onEnterScope, onExitS
 
 ## Threading
 
-Two concurrent threads in a typical run:
+The threads in a typical run:
 
 | Thread | Responsibilities |
 |---|---|
 | Main | Game logic. `System::Start/Update/FixedUpdate/LateUpdate/OnEvent`, ECS, Audio API, Input dispatch, Ui creation. |
 | Render | OpenGL context. `Renderer2D::*Thread()` private functions, `System::OnImGui()`. |
+| Job pool | `Jobs::Run` / `Jobs::ParallelFor` work (see [Job pool](#job-pool)). |
 
-`WorkerThread` ([Core/Worker.h](../include/SandCastle/Core/Worker.h)) is a generic single-thread queue you can spawn for background tasks. Used internally by `RenderQueue`.
+`WorkerThread` ([Core/Worker.h](../include/SandCastle/Core/Worker.h)) is a generic single-thread queue you can spawn for background tasks. Used internally by `RenderQueue`. Keep it for long-lived non-ECS threads; per-frame work and ECS reads go to the job pool.
 
 Rules:
 - Main thread queues data for the render thread via `Renderer2D::PushQuad`, `Renderer2D::CreateSubTexture`, `Renderer2D::AddLayer`, etc. Each one is internally posted as a Worker task — safe to call from game logic.
@@ -169,6 +172,17 @@ EnTT creates a type's storage the first time it's touched, by inserting into the
 - Debug builds: off the main thread, `View`/`Get`/`GetNoCheck` look the storage up without creating it and log an error naming the type if it doesn't exist (a task started before `WarmAll`, or a type only reached through the raw registry).
 - What isn't listed: types reached only through `Entity::registry` directly. Go through `Entity`. A task started before `Engine::Launch()` calls `Entity::WarmAll()` first (calling it again is harmless).
 - Warming covers the pool map only. Creating, destroying, adding or removing while a task iterates is still a race: join the task first.
+
+### Job pool
+
+One shared pool ([Core/Jobs.h](../include/SandCastle/Core/Jobs.h), [src/Core/Jobs.cpp](../src/Core/Jobs.cpp)) instead of a thread per system.
+- **Size:** `min(hardware_concurrency() - 2, 16)`, at least 1 (the 2 are main and render; the cap because more threads rarely help a frame and code quietly assumes a max). `EngineSettings::jobThreads` / JSON `job_threads` overrides it (0 = auto; may exceed 16, for testing). Started by `Engine::Init` before the game's init (so `Start`/`OnStart` can run jobs), stopped after `Systems::Kill`, before the registry goes. A `Run` with no pool (a headless test) starts it with the default size.
+- **`Jobs::Run(name, fn, kind)`** queues one job and returns a `JobHandle` (cheap to copy; a default one is done). Names are string literals: they key the wait ledger and error messages.
+- **`Jobs::ParallelFor(name, count, minChunk, fn(begin, end), kind)`** is one job split into chunks of at least `minChunk` (about 64 chunks). The chunk bounds depend only on `count` and `minChunk`, never on the thread count, so results don't change with the machine.
+- **Waiting helps.** `handle.Wait()` and `Jobs::WaitEcsReaders()` run the waited job's still-queued work on the waiting thread, so a job may `ParallelFor` and wait on it, even with a pool of one thread. A wait never picks up an unrelated job (the main thread doesn't get stuck in someone else's long job).
+- **`JobKind::EcsReader`** marks a job that reads the registry (rule D: it only reads; it writes its own output, which the main thread applies after the wait). A reader is *live* from `Run` until it is waited (its handle's `Wait` or `Jobs::WaitEcsReaders()`), not until it finishes, so a missing wait is caught every time. `Jobs::LiveEcsReaders()` / `FirstLiveEcsReader()` give the count and the oldest one (name, and where it was run in dev builds). `Jobs::WaitEcsReaders()` waits only readers; plain jobs keep running. Call it before structural changes (create, destroy, add, remove).
+- **Wait ledger** (dev builds, not `SANDCASTLE_DISTRIB`): `Jobs::SetWaitLedger(true)` times every wait per call site x job name (ms, and "blocks": waits over 2 microseconds). `Jobs::DrainWaits(rows)` adds the rows into yours and empties the ledger. `Jobs::ShowImGui()` (call from an `OnImGui`) is a "Jobs" window: pool size, live readers, a record switch and the waits slowest first; its totals are kept apart from `DrainWaits`. Distrib has no ledger code; the `source_location` arguments are unused there.
+- Jobs are `std::function`s: one allocation per job, fine at tens a frame. Use `ParallelFor`, not a job per element.
 
 ## Serialization
 

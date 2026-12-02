@@ -23,6 +23,7 @@
 #include "SandCastle/Core/TypeId.h"
 #include "SandCastle/Core/Vec.h"
 #include "SandCastle/Core/Worker.h"
+#include "SandCastle/Core/Jobs.h"
 #include "SandCastle/Core/Profiling.h"
 #include "SandCastle/Core/Fancy.h"
 #include "SandCastle/Core/Versioning.h"
