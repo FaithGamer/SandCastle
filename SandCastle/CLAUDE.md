@@ -113,6 +113,7 @@ Shared by every game, at the repo root (`C:/dev/SandCastle`, one level up from t
 | Render thread (Renderer2D runs work on its own thread) | [docs/RENDERING.md#threading](docs/RENDERING.md#threading) |
 | Job pool (`Jobs::Run`, `ParallelFor`, `JobHandle::Wait`, `WaitEcsReaders`; dev-build wait ledger + ImGui "Jobs" panel) | [Core/Jobs.h](include/SandCastle/Core/Jobs.h), see [docs/PATTERNS.md#job-pool](docs/PATTERNS.md#job-pool). Pool size: EngineSettings `job_threads` (0 = cores - 2, 1..16). |
 | `WorkerThread` for background tasks | [Core/Worker.h](include/SandCastle/Core/Worker.h) — used by `RenderQueue`; one private thread (long-lived non-ECS work). For ECS reads and per-frame work, use `Jobs`. |
+| Dev-build ECS checks (`SC_ECS_CHECKS`: structural ECS changes stop off the main thread or while an `EcsReader` job is live) | [ECS/Entity.h](include/SandCastle/ECS/Entity.h) `CheckMutation`, [src/ECS/EcsChecks.cpp](src/ECS/EcsChecks.cpp), see [docs/PATTERNS.md#ecs-checks-dev-builds](docs/PATTERNS.md#ecs-checks-dev-builds) |
 | Signal / Listener pattern | [Core/Signal.h](include/SandCastle/Core/Signal.h), see [docs/PATTERNS.md#signals](docs/PATTERNS.md#signals) |
 | Delegate (free + member function wrapper, optional pre-bound args) | [Core/Delegate.h](include/SandCastle/Core/Delegate.h) |
 | ECS via EnTT | [ECS/Entity.h](include/SandCastle/ECS/Entity.h) — `Entity::Create`, `Add<T>`, `View<T...>`, `GetFirst<T>`, `CreateSprite`, `CreateAnimatedSprite`. Macro `PointableComponent` for stable pointers. Every storage is created by `Entity::WarmAll()` at `Engine::Launch` (no hand-kept warm list), see [docs/PATTERNS.md#threading](docs/PATTERNS.md#threading). |
@@ -169,6 +170,7 @@ SDL3, glad (OpenGL 3.3 loader), glm, EnTT, Box2D v3.1.1, miniaudio, FreeType, De
 |---|---|---|
 | `SC_IMGUI` | Enables Dear ImGui integration (`ImGuiLoader`, `System::OnImGui`) | Debug, Release |
 | `SC_PROFILING` | Enables `START_PROFILING`/`STOP_PROFILING` macros | Debug, Release |
+| `SC_ECS_CHECKS` | Dev-build ECS checks: `Entity::Create/Destroy/DestroyAll/Add/AddGet/Remove` stop off the main thread or while an `EcsReader` job is live, see [docs/PATTERNS.md](docs/PATTERNS.md#ecs-checks-dev-builds) | Debug, Release (engine); each game's Debug, Release |
 | `SC_FANCY` | Enables `sys(T)` macro = `Systems::Get<T>()` in [Core/Fancy.h](include/SandCastle/Core/Fancy.h) | client-defined |
 | `SANDCASTLE_DISTRIB` | Distrib build flag | Distrib only |
 | `SandCastle_NO_LOGGING` | Compiles all `LOG_*`/`ASSERT_LOG_ERROR` macros to no-ops | client-defined |

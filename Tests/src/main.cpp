@@ -26,6 +26,7 @@
 #include "PhysicsBench.h"
 #include "PoolWarmTest.h"
 #include "JobsTest.h"
+#include "EcsChecksTest.h"
 
 using namespace SandCastle;
 
@@ -59,4 +60,5 @@ int main()
 	//PhysicsBench(); //performance / limitations stress test
 	//PoolWarmTest(); //headless assertions
 	//JobsTest(); //headless assertions
+	//EcsChecksTest(); //headless assertions (Debug or Release: SC_ECS_CHECKS)
 }

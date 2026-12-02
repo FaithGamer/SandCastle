@@ -35,6 +35,7 @@ Then `Engine::Launch()` calls `Entity::WarmAll()` (every component storage, see 
 ```
 Renderer2D::Wait()      ← drain the render thread
 Inputs::Kill
+Jobs::WaitEcsReaders    ← no reader left live while the systems tear down
 Systems::Kill
 Jobs::Stop              ← runs what is still queued, joins the pool (systems may wait jobs in their destructors)
 Ui::Kill
@@ -171,7 +172,7 @@ EnTT creates a type's storage the first time it's touched, by inserting into the
 - `Engine::Launch()` calls `Entity::WarmAll()` on the main thread, after the game's init and before the first frame. From then on the pool map never changes, and tasks may read the registry.
 - Debug builds: off the main thread, `View`/`Get`/`GetNoCheck` look the storage up without creating it and log an error naming the type if it doesn't exist (a task started before `WarmAll`, or a type only reached through the raw registry).
 - What isn't listed: types reached only through `Entity::registry` directly. Go through `Entity`. A task started before `Engine::Launch()` calls `Entity::WarmAll()` first (calling it again is harmless).
-- Warming covers the pool map only. Creating, destroying, adding or removing while a task iterates is still a race: join the task first.
+- Warming covers the pool map only. Creating, destroying, adding or removing while a task iterates is still a race: wait the task first (dev builds check it, see [ECS checks](#ecs-checks-dev-builds)).
 
 ### Job pool
 
@@ -183,6 +184,15 @@ One shared pool ([Core/Jobs.h](../include/SandCastle/Core/Jobs.h), [src/Core/Job
 - **`JobKind::EcsReader`** marks a job that reads the registry (rule D: it only reads; it writes its own output, which the main thread applies after the wait). A reader is *live* from `Run` until it is waited (its handle's `Wait` or `Jobs::WaitEcsReaders()`), not until it finishes, so a missing wait is caught every time. `Jobs::LiveEcsReaders()` / `FirstLiveEcsReader()` give the count and the oldest one (name, and where it was run in dev builds). `Jobs::WaitEcsReaders()` waits only readers; plain jobs keep running. Call it before structural changes (create, destroy, add, remove).
 - **Wait ledger** (dev builds, not `SANDCASTLE_DISTRIB`): `Jobs::SetWaitLedger(true)` times every wait per call site x job name (ms, and "blocks": waits over 2 microseconds). `Jobs::DrainWaits(rows)` adds the rows into yours and empties the ledger. `Jobs::ShowImGui()` (call from an `OnImGui`) is a "Jobs" window: pool size, live readers, a record switch and the waits slowest first; its totals are kept apart from `DrainWaits`. Distrib has no ledger code; the `source_location` arguments are unused there.
 - Jobs are `std::function`s: one allocation per job, fine at tens a frame. Use `ParallelFor`, not a job per element.
+
+### ECS checks (dev builds)
+
+With `SC_ECS_CHECKS` (the engine's Debug and Release; each game sets it in its own Debug and Release, the scaffold does), every structural change stops when it runs off the main thread or while an `EcsReader` job is live (run, not yet waited): `Entity::Create`, `Destroy`, `DestroyAll`, `Add`, `AddGet`, `Remove`. Stopping: `LOG_ERROR` (flushed) with the change's call site, why (off the main thread, and/or the live reader's name and where it was run) and a short stack, then a debugger break, or `abort()` without a debugger. Distrib and Demo don't define it: no code at all (checked on the Release-vs-Distrib code of a function calling `Add<T>()`: Distrib is the same, instruction for instruction, as before the checks).
+- **The fix is a wait:** `Jobs::WaitEcsReaders()` (or the reader's `handle.Wait()`) before the change. From a job, never change the registry: write your own output and let the main thread apply it (rule D).
+- **Where it lives:** `Create`/`Destroy` check inside the lib ([src/ECS/Entity.cpp](../src/ECS/Entity.cpp)); their signatures can't change (games built without the define link the same lib), so they report their return address, resolved to file:line through the debug symbols (DbgHelp; needs the `.pdb`). The header templates (`Add`, `AddGet`, `Remove`, `DestroyAll`) check when the *game* defines it, with a defaulted `std::source_location` argument: no existing call changes. A parameter pack can't be followed by a defaulted argument, so `Add`/`AddGet` have one overload per argument count (0 to 4) forwarding to `AddAt`/`AddGetAt`; 5+ arguments still check, with the call site from the stack only.
+- **Not seen:** old `WorkerThread` readers (join them by hand), writes to component values from a job (rule D), and changes that move memory a live reader follows (growing a container, a string): those crash and aren't checked.
+- **Tests:** `Entity::SetEcsCheckFailHandler(fn)` gets the message instead of stopping (the change then goes on). See `Tests/src/EcsChecksTest.h`.
+- A game that sets `SC_ECS_CHECKS` but links the Distrib lib gets a link error (`Entity::CheckMutation` is missing): set it only in configs that link the Debug or Release lib.
 
 ## Serialization
 

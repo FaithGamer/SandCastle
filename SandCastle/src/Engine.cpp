@@ -139,6 +139,8 @@ namespace SandCastle
 		Renderer2D::Instance()->Wait();
 
 		Inputs::Kill();
+		// A reader left live would race the systems' teardown (and stop SC_ECS_CHECKS builds): wait them first.
+		Jobs::WaitEcsReaders();
 		Systems::Kill();
 		// After the systems are gone (their destructors may still wait on jobs), before the registry is cleared.
 		Jobs::Stop();

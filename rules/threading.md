@@ -9,22 +9,24 @@ paths:
 # Threading and the ECS
 
 EnTT is not thread-safe. Single-threaded code may change the registry freely (see `systems.md`); these rules are for
-code that runs ECS work on another thread (`WorkerThread` tasks today).
+code that runs ECS work on another thread (`Jobs` of kind `EcsReader`, or old `WorkerThread` tasks).
 
-## Rule 6. Join ECS-reading tasks before structural changes
+## Rule 6. Wait ECS readers before structural changes
 
-> Today's rule. **Replaced by the engine once S10 lands** (dev-build ECS checks and the shared job pool:
-> `Jobs::WaitEcsReaders()`). Update this section then.
+Run a task that reads the registry as a job of kind `JobKind::EcsReader` (`Jobs::Run` or `Jobs::ParallelFor`,
+`Core/Jobs.h`). Before any structural change (`Entity::Create`, `Destroy`, `DestroyAll`, `Add`, `AddGet`, `Remove`),
+call `Jobs::WaitEcsReaders()`, or the job's own `handle.Wait()`. A reader counts as live from `Run` until it is waited,
+even once it has finished, so a missing wait is caught every time, not only under load.
 
-A worker task that iterates the ECS must be joined before any system in the same phase creates or destroys entities
-or adds or removes components. `Entity::Create()` / `Destroy()` racing a worker's `Entity::View<>` is undefined
-behaviour and gives load-dependent crashes. Either:
-- push the mutating system **after** the worker's owner in `InitSystems.cpp` (push order = update order; the owner
-  joins its worker in its own `Sync*` step), or
-- call the owner's wait (`sys(WorkerOwner)->WaitWorker()`) at the top of your phase, before any structural change.
+Dev builds stop if you forget. With `SC_ECS_CHECKS` (the game's Debug and Release; the scaffold sets it), a structural
+change while a reader is live, or from any thread but the main one, logs the call site and the live reader (its name
+and where it was run), then breaks into the debugger, or aborts without one. Distrib and Demo: no check, no cost.
 
-Read the comment at the top of `InitSystems.cpp` before reordering systems. A background thread that touches no ECS
-(float buffers, a snapshotted list, the network) stays out of this: keep it that way, or join it like the others.
+Old `WorkerThread` readers: the engine doesn't see them, so they still need a manual join before structural changes.
+Either push the mutating system **after** the worker's owner in `InitSystems.cpp` (push order = update order; the owner
+joins its worker in its own `Sync*` step), or call the owner's wait (`sys(WorkerOwner)->WaitWorker()`) at the top of
+your phase. Read the comment at the top of `InitSystems.cpp` before reordering systems. A background thread that
+touches no ECS (float buffers, a snapshotted list, the network) stays out of this: keep it that way.
 
 ## Rule 7. Storages are warmed by the engine
 
@@ -40,6 +42,10 @@ program starts, and `Engine::Launch()` creates every storage on the main thread 
 
 ## Rule D. An ECS task only reads
 
-This rule stays after S8 and S10. A task running off the main thread only **reads** components. It writes its results
-into its own output buffer on its system's Data; the main thread applies them (creates, destroys, changes components)
-after the wait. Never create, destroy, add, remove, or write a component from a task.
+A task running off the main thread only **reads** components. It writes its results into its own output buffer on its
+system's Data; the main thread applies them (creates, destroys, changes components) after the wait. Never create,
+destroy, add, remove, or write a component from a task (dev builds stop on the first four, see rule 6).
+
+While a reader is live, the main thread may change plain values in the components it reads (a position, a float: the
+task may see them a frame stale or half-updated, which is accepted), but never anything that moves memory: don't grow
+or shrink a container, change a string, or swap a pointer the task follows. That one crashes, and isn't checked.

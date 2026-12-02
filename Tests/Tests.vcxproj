@@ -49,6 +49,7 @@
     <ClInclude Include="src\MaskTest.h" />
     <ClInclude Include="src\PhysicsBench.h" />
     <ClInclude Include="src\PhysicsPlayground.h" />
+    <ClInclude Include="src\EcsChecksTest.h" />
     <ClInclude Include="src\JobsTest.h" />
     <ClInclude Include="src\PoolWarmTest.h" />
     <ClInclude Include="src\PhysicsTest.h" />
@@ -217,7 +218,7 @@
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>SC_FANCY;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>SC_FANCY;SC_ECS_CHECKS;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalIncludeDirectories>$(SolutionDir)SandCastle\include\SandCastle;$(SolutionDir)SandCastle\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
@@ -241,7 +242,7 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>SC_FANCY;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>SC_FANCY;SC_ECS_CHECKS;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalIncludeDirectories>$(SolutionDir)SandCastle\include\SandCastle;$(SolutionDir)SandCastle\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>

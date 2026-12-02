@@ -234,7 +234,7 @@
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>SC_PROFILING;SC_IMGUI;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>SC_PROFILING;SC_IMGUI;SC_ECS_CHECKS;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)src;$(ProjectDir)include</AdditionalIncludeDirectories>
@@ -259,7 +259,7 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>SC_PROFILING;SC_IMGUI;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>SC_PROFILING;SC_IMGUI;SC_ECS_CHECKS;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)src;$(ProjectDir)include</AdditionalIncludeDirectories>
@@ -392,6 +392,7 @@
     <ClCompile Include="src\Core\Vector.cpp" />
     <ClCompile Include="src\Core\Jobs.cpp" />
     <ClCompile Include="src\Core\Worker.cpp" />
+    <ClCompile Include="src\ECS\EcsChecks.cpp" />
     <ClCompile Include="src\ECS\Entity.cpp" />
     <ClCompile Include="src\ECS\LineRendererSystem.cpp" />
     <ClCompile Include="src\ECS\SpriteRenderSystem.cpp" />
@@ -572,6 +573,7 @@
     <ClInclude Include="include\SandCastle\Render\WireRender.h" />
     <ClInclude Include="include\SandCastle\SandCastle.h" />
     <ClInclude Include="include\SandCastle\Core\Hardware.h" />
+    <ClInclude Include="src\ECS\EcsChecks.h" />
     <ClInclude Include="src\pch.h" />
     <ClInclude Include="src\Render\LoadingLogo.h" />
     <ClInclude Include="include\SandCastle\Render\QuadRenderData.h" />

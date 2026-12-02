@@ -5,6 +5,15 @@
 #include <string_view>
 #include <type_traits>
 #include <utility>
+#ifdef SC_ECS_CHECKS
+#include <source_location>
+// The ECS checks: the call site parameter and the check, on the templates that change the registry.
+#define SC_ENTITY_AT std::source_location at = std::source_location::current()
+#define SC_ENTITY_CHECK(what) CheckMutation(what, at)
+#else
+#define SC_ENTITY_AT
+#define SC_ENTITY_CHECK(what)
+#endif
 
 namespace SandCastle
 {
@@ -52,8 +61,9 @@ namespace SandCastle
 		}
 		/// @brief Destroy all entities having the mentioned components
 		template <typename... Component>
-		static void DestroyAll()
+		static void DestroyAll(SC_ENTITY_AT)
 		{
+			SC_ENTITY_CHECK("Entity::DestroyAll");
 			Touch<Component...>();
 			auto view = View<Component...>();
 			view.each([&](auto entity, auto&...)
@@ -88,12 +98,62 @@ namespace SandCastle
 		/// @return true if valid
 		bool Valid();
 
+#ifdef SC_ECS_CHECKS
+		/// @brief With SC_ECS_CHECKS, Add and AddGet take the call site as a last, defaulted argument. A parameter
+		/// pack can't be followed by one, so there is one overload per argument count (0 to 4); 5+ arguments
+		/// still compile and check, with the call site from the error's stack only.
+		template<typename Component>
+		Component* AddGet(SC_ENTITY_AT) { return AddGetAt<Component>(at); }
+		template<typename Component, typename A1>
+		Component* AddGet(A1&& a1, SC_ENTITY_AT)
+		{ return AddGetAt<Component>(at, std::forward<A1>(a1)); }
+		template<typename Component, typename A1, typename A2>
+		Component* AddGet(A1&& a1, A2&& a2, SC_ENTITY_AT)
+		{ return AddGetAt<Component>(at, std::forward<A1>(a1), std::forward<A2>(a2)); }
+		template<typename Component, typename A1, typename A2, typename A3>
+		Component* AddGet(A1&& a1, A2&& a2, A3&& a3, SC_ENTITY_AT)
+		{ return AddGetAt<Component>(at, std::forward<A1>(a1), std::forward<A2>(a2), std::forward<A3>(a3)); }
+		template<typename Component, typename A1, typename A2, typename A3, typename A4>
+		Component* AddGet(A1&& a1, A2&& a2, A3&& a3, A4&& a4, SC_ENTITY_AT)
+		{
+			return AddGetAt<Component>(at, std::forward<A1>(a1), std::forward<A2>(a2), std::forward<A3>(a3),
+				std::forward<A4>(a4));
+		}
+		template<typename Component, typename... Args>
+		Component* AddGet(Args&&... args)
+		{ return AddGetAt<Component>(std::source_location{}, std::forward<Args>(args)...); }
+
+		template<typename Component>
+		void Add(SC_ENTITY_AT) { AddAt<Component>(at); }
+		template<typename Component, typename A1>
+		void Add(A1&& a1, SC_ENTITY_AT)
+		{ AddAt<Component>(at, std::forward<A1>(a1)); }
+		template<typename Component, typename A1, typename A2>
+		void Add(A1&& a1, A2&& a2, SC_ENTITY_AT)
+		{ AddAt<Component>(at, std::forward<A1>(a1), std::forward<A2>(a2)); }
+		template<typename Component, typename A1, typename A2, typename A3>
+		void Add(A1&& a1, A2&& a2, A3&& a3, SC_ENTITY_AT)
+		{ AddAt<Component>(at, std::forward<A1>(a1), std::forward<A2>(a2), std::forward<A3>(a3)); }
+		template<typename Component, typename A1, typename A2, typename A3, typename A4>
+		void Add(A1&& a1, A2&& a2, A3&& a3, A4&& a4, SC_ENTITY_AT)
+		{ AddAt<Component>(at, std::forward<A1>(a1), std::forward<A2>(a2), std::forward<A3>(a3), std::forward<A4>(a4)); }
+		template<typename Component, typename... Args>
+		void Add(Args&&... args)
+		{ AddAt<Component>(std::source_location{}, std::forward<Args>(args)...); }
+#endif
+
 		/// @brief Add a component if it doesn't exists yet.
 		/// @param args Parameters for the component constructor.
 		/// @return Added component, or the one already in place.
+		/// With SC_ECS_CHECKS it is named AddGetAt and takes the call site first (AddGet calls it).
 		template<typename Component, typename... Args>
+#ifdef SC_ECS_CHECKS
+		Component* AddGetAt(std::source_location at, Args&&... args)
+#else
 		Component* AddGet(Args&&... args)
+#endif
 		{
+			SC_ENTITY_CHECK("Entity::AddGet");
 			static_assert(!std::is_same_v<std::remove_cvref_t<Component>, Transform>,
 				"Use Add() for Transform.  Don't get until SpriteRender has been added");
 			static_assert(!std::is_same_v<std::remove_cvref_t<Component>, SpriteRender>,
@@ -107,9 +167,15 @@ namespace SandCastle
 			return &registry.get_or_emplace<Component>(m_id, std::forward<Args>(args)...);
 		}
 		/// @brief Add a component constructed from `args`. No-op if the component already exists.
+		/// With SC_ECS_CHECKS it is named AddAt and takes the call site first (Add calls it).
 		template<typename Component, typename... Args>
+#ifdef SC_ECS_CHECKS
+		void AddAt(std::source_location at, Args&&... args)
+#else
 		void Add(Args&&... args)
+#endif
 		{
+			SC_ENTITY_CHECK("Entity::Add");
 			Touch<Component>();
 			if (!Valid()) {
 				LOG_WARN("Trying to add a component to an invalid entity!");
@@ -120,8 +186,9 @@ namespace SandCastle
 		/// @brief Remove a component
 		/// @tparam Component 
 		template <typename Component>
-		void Remove()
+		void Remove(SC_ENTITY_AT)
 		{
+			SC_ENTITY_CHECK("Entity::Remove");
 			Touch<Component>();
 			registry.remove<Component>(m_id);
 		}
@@ -190,6 +257,16 @@ namespace SandCastle
 		/// @brief True on the thread that started the program.
 		static bool IsMainThread();
 
+#ifdef SC_ECS_CHECKS
+		/// @brief The ECS check (SC_ECS_CHECKS builds; the engine's Debug and Release libs define it): stops when
+		/// `what` runs off the main thread or while an EcsReader job is live (run, not yet waited). Stopping:
+		/// LOG_ERROR with the call site and the live reader, then a debugger break, or abort without a debugger.
+		static void CheckMutation(const char* what, const std::source_location& at);
+		/// @brief For tests: called with the error message instead of stopping (the change then goes on).
+		/// nullptr stops again.
+		static void SetEcsCheckFailHandler(void (*handler)(const char* message));
+#endif
+
 	private:
 #ifdef _DEBUG
 		static constexpr bool checkWarm = true;
@@ -251,3 +328,6 @@ namespace SandCastle
 		static inline const bool registered = Entity::RegisterWarm(&Warm);
 	};
 }
+
+#undef SC_ENTITY_AT
+#undef SC_ENTITY_CHECK

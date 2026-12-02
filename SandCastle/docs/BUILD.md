@@ -6,8 +6,8 @@
 
 | Configuration | Defines | Output |
 |---|---|---|
-| `x64-Debug` | `SC_PROFILING`, `SC_IMGUI`, `_DEBUG`, `_CONSOLE` | `bin/x64-Debug/SandCastle.lib` |
-| `x64-Release` | `SC_PROFILING`, `SC_IMGUI`, `NDEBUG`, `_CONSOLE` | `bin/x64-Release/SandCastle.lib` |
+| `x64-Debug` | `SC_PROFILING`, `SC_IMGUI`, `SC_ECS_CHECKS`, `_DEBUG`, `_CONSOLE` | `bin/x64-Debug/SandCastle.lib` |
+| `x64-Release` | `SC_PROFILING`, `SC_IMGUI`, `SC_ECS_CHECKS`, `NDEBUG`, `_CONSOLE` | `bin/x64-Release/SandCastle.lib` |
 | `x64-Distrib` | `SANDCASTLE_DISTRIB`, `NDEBUG` | `bin/x64-Distrib/SandCastle.lib` |
 
 The vcxproj also has stray `Application` (`x64`) configs left over from an earlier setup — ignore them; the `StaticLibrary` configs above are the live ones.
@@ -18,6 +18,7 @@ The vcxproj also has stray `Application` (`x64`) configs left over from an earli
 |---|---|---|
 | `SC_IMGUI` | Debug, Release | Enables Dear ImGui integration. `Engine::Init` calls `ImGuiLoader::LoadImGui`; `System::OnImGui` is dispatched. |
 | `SC_PROFILING` | Debug, Release | `START_PROFILING(name)` / `STOP_PROFILING(name)` macros expand. Otherwise compile to no-op. |
+| `SC_ECS_CHECKS` | Debug, Release (the engine's; each game sets it in its own Debug and Release too, the scaffold does) | Dev-build ECS checks: `Entity::Create/Destroy/DestroyAll/Add/AddGet/Remove` stop (log the call site and the live reader, then break or abort) off the main thread or while an `EcsReader` job is live. Create/Destroy check in the lib; the header templates check when the game sets it. A game that sets it but links the Distrib lib gets a link error (`Entity::CheckMutation` is missing). See [PATTERNS.md#ecs-checks-dev-builds](PATTERNS.md#ecs-checks-dev-builds). |
 | `SC_FANCY` | client-defined | Enables `sys(T)` macro = `Systems::Get<T>()` in [Core/Fancy.h](../include/SandCastle/Core/Fancy.h). |
 | `SANDCASTLE_DISTRIB` | Distrib | Marker for shipping builds. |
 | `SandCastle_NO_LOGGING` | client-defined | All `LOG_*` and `ASSERT_LOG_ERROR` macros become no-ops. |

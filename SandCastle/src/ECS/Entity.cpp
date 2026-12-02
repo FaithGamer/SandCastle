@@ -4,6 +4,15 @@
 #include "SandCastle/ECS/Systems.h"
 #include "SandCastle/Render/Transform.h"
 #include "SandCastle/Render/SpriteRender.h"
+#include "EcsChecks.h"
+#ifdef SC_ECS_CHECKS
+#include <intrin.h>
+// Create and Destroy can't take a call site argument (that would change the lib's symbols for games built
+// without SC_ECS_CHECKS): they report their return address instead, so they must never be inlined.
+#define SC_ECS_NOINLINE __declspec(noinline)
+#else
+#define SC_ECS_NOINLINE
+#endif
 namespace SandCastle
 {
 	entt::registry Entity::registry = entt::registry();
@@ -57,8 +66,11 @@ namespace SandCastle
 		m_valid = true;
 	}
 
-	Entity Entity::Create()
+	SC_ECS_NOINLINE Entity Entity::Create()
 	{
+#ifdef SC_ECS_CHECKS
+		EcsChecks::Check("Entity::Create", nullptr, _ReturnAddress());
+#endif
 		Entity entity;
 		entity.m_id = registry.create();
 		entity.m_valid = true;
@@ -153,8 +165,11 @@ namespace SandCastle
 		return Get<Transform>();
 	}
 
-	void Entity::Destroy()
+	SC_ECS_NOINLINE void Entity::Destroy()
 	{
+#ifdef SC_ECS_CHECKS
+		EcsChecks::Check("Entity::Destroy", nullptr, _ReturnAddress());
+#endif
 		if (!Valid())
 		{
 #ifndef SANDCASTLE_DISTRIB
