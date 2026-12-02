@@ -3,6 +3,10 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #2 follow-up: tabs
+`rules/files.md` now says indent with tabs (the user's choice, matching madman), not "as the game's
+.editorconfig says". Note: `2026-12-02-1205-worker-2.md`.
+
 ## 2 Dec 2026 · #2 S2. The master rules, `rules/` (repo root)
 Seven path-scoped rule files in `rules/`: `sandcastle.md` (always loaded, 36 lines), `systems.md`, `threading.md`,
 `ui.md`, `files.md`, `shaders.md`, `balance.md`. From the template's working copies, madman's hard and shader

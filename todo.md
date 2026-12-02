@@ -11,13 +11,12 @@ worker's brief is its task's full text plus that file's Decisions section. Engin
 
 ## In progress
 - #3 S3. `archlint`, `tools/archlint/` (repo root) → session 3-archlint (autonomous)
+- #4 S4. `compile_check.py` and `worktree_setup.py`, `tools/` (repo root) → session 4-compile-check (autonomous)
 
 ## Next up
-- #4 S4. `compile_check.py` and `worktree_setup.py`, `tools/` (repo root)
-  After: #1 (may run beside #2, #3). Also: engine CLAUDE.md "Build rules" still says never compile; update it
-  to allow compile-only of changed .cpp files (Decision 21), from #1's note. Effort: medium
 - #5 S5. The scaffold moves into SandCastle, `scaffold/` (repo root)
-  After: #2. Effort: high
+  After: #2. From #2: ship an `.editorconfig` with tabs for `*.{cpp,h}` (`indent_style = tab`, `tab_width = 4`,
+  `indent_size = 4`, as madman's) and convert the template's 4-space sources to tabs. Effort: high
 - #6 S6. `sync_rules.py` and the Claude Code settings, `tools/` (repo root)
   After: #2, #3, #4. From #2: the "this is a copy" line goes after the `paths:` frontmatter, not on line 1
   (only `sandcastle.md`, which has none, takes it on line 1). Effort: medium
