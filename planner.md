@@ -33,3 +33,5 @@
   18-open-in-vs is archived.
 - (2 Dec 2026) Leftover folder from #1: `.claude/worktrees/compassionate-snyder-632b06` (git record already gone);
   delete once 1-codespeak-setup is archived.
+- (2 Dec 2026) Handed M1-M8 + workers' madman notes + sync_rules to madman's inbox
+  (`2026-12-02-1353-brainstorm-sandcastle-handoff.md`). Until madman's planner has filed it.
