@@ -2,6 +2,10 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (2 Dec 2026) With physics off, a Body is created empty (one error); calls on it that reach Box2D (GetPosition,
+  SetVelocity...) aren't guarded and would crash. No game creates bodies with physics off (#24's note)
+- (2 Dec 2026) Game FixedUpdate code applying forces runs at Systems' rate, physics at its own: forces add up between
+  steps. No game does this today; per-step code goes on `Physics::GetStepSignal()` (#24's note)
 - (2 Dec 2026) PhysicsBench draws compound bodies as one square sized to their bounds, and the scripted run's camera
   framing was set without running it (may need a tweak; numbers unaffected) (#23's note)
 - (2 Dec 2026) The physics audit's numbers are Box2D-only; the engine path (PhysicsSystem, Transforms) is unmeasured

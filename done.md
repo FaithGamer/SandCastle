@@ -3,6 +3,14 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #24 Physics step rate per game, physics off
+Physics steps in PhysicsSystem::Update on its own accumulator at `Physics::SetStepRate` (EngineSettings
+`physicsStepRate` / JSON `physics_step_hz`, default 60 Hz), apart from Systems' fixed step (madman untouched).
+Rendered Transforms interpolate between the last two steps; `Physics::GetStepSignal()` fires after each step.
+`EngineSettings::physics` (default true): false = no world, no PhysicsSystem; Physics calls log one error. Note 18:
+1000 objects 143 -> ~79 ms of physics per second. Bench "engine path" is per render frame (interpolation at ~2,565
+fps), not real overhead at 60 fps. Notes: `2026-12-02-2057-worker-24.md`, `2026-12-02-2110-worker-24.md`.
+
 ## 2 Dec 2026 · #23 PhysicsBench: compound-body mode and scripted run
 `Tests/src/PhysicsBench.h`: emit shapes hulls / 6 boxes / polygon2D (girlfriend's 7 burn objects), and
 `PhysicsBenchRun(count, shape, seconds, fixedStep, subSteps)`: a seeded burn pile in the engine path, logging Box2D

@@ -10,7 +10,6 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #24 Physics step rate per game, physics off → session 24-physics-rate (autonomous)
 
 ## Next up
 Physics fixes from #21's audit (`SandCastle/sandcastle_audit/18`-`25`; girlfriend's request). One at a time: the
@@ -18,11 +17,15 @@ physics files overlap. Each measured before/after on the same benchmark.
 Baseline (the user, 2 Dec, main before #24, Release|x64, `PhysicsBenchRun(1000, PhysicsBenchShape::Hulls)`, dt 0.01,
 sub 4): box2d step avg 2.035 / p95 3.792 / peak 17.077 ms; engine fixed avg 2.093 ms/frame; snapshot 0.056 ms;
 transform sync 0.046 ms; per sim-second box2d 203.5 ms, engine path 328.4 ms; 3026 contacts, 1000 awake.
+- #31 PhysicsBench: make "engine path" independent of the frame rate (from #24)
+  Run with a frame cap (e.g. 60) or log the interpolation cost per real second at 60 fps, so the row compares across
+  runs. Small, `Tests/` only (may run beside an engine physics task). Effort: low
 - #25 Box2D world on the Jobs pool: workerCount / enqueueTask / finishTask, a `Jobs::WorkerIndex()` (note 19).
   Physics threads settable per project (the user's words): EngineSettings `physicsWorkers` / JSON `physics_workers`,
   default min(4, Jobs threads + 1). Effort: high
 - #26 Teleports: kinematic bodies follow with `b2Body_SetTargetTransform` once per physics step; DynamicBody teleport
-  wakes the body (notes 21, 22; PhysicsSystem.cpp, Body.cpp). Effort: medium
+  wakes the body (notes 21, 22; PhysicsSystem.cpp, Body.cpp). From #24: kinematic sync still runs once a frame after
+  the steps; move it into the step loop (`Physics::GetStepSignal()`). Effort: medium
 - #27 Colliders: Polygon2D one shape when convex, convex-merged pieces otherwise; one mass update per collider; new
   `Hull2D` and offset `Box2D` / `Circle2D` (note 20). Effort: high
 - #28 PhysicsSystem syncs only moved bodies via `b2World_GetBodyEvents` (note 24, small gain). Effort: medium
