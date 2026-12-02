@@ -16,7 +16,7 @@ is the essentials and the game-side rules; the guide has the rest (layout engine
 - A click handler that changes the game lives in `XSys.cpp`. The UI file only connects the button to it
   (`btn->ListenClickReleased(&XSys::OnBuy, this)`).
 - `Ui::` calls only in `*Ui.cpp`, `InitUI.cpp` and DevSys. Raw ImGui only in `DevSys::OnImGui()`.
-- `OnImGui` runs on the render thread: never call `Ui::` (or the ECS) there.
+- `OnImGui` runs on the render thread: never call `Ui::` there, nor change the ECS: queue it for `Update` (`threading.md` rule 6).
 - Fonts, frame templates, icons and named contexts are made once in `InitUI.cpp`.
 
 ## The builder

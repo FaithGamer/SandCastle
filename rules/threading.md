@@ -28,6 +28,9 @@ joins its worker in its own `Sync*` step), or call the owner's wait (`sys(Worker
 your phase. Read the comment at the top of `InitSystems.cpp` before reordering systems. A background thread that
 touches no ECS (float buffers, a snapshotted list, the network) stays out of this: keep it that way.
 
+`System::OnImGui` runs on the render thread, not the main one: never create, destroy, add or remove entities or
+components from it (a dev-window spawn button, say). Queue the request and apply it in `Update`. Dev builds stop on it.
+
 ## Rule 7. Storages are warmed by the engine
 
 The first touch of a component type creates its storage in the registry's shared pool map, even on a plain read; from
