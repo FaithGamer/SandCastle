@@ -3,6 +3,13 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #33 Why the bench pile never slept
+About half of the 1000 objects spilled over the sandbox walls and fell forever at max speed, awake: hence
+"awake=1000". PhysicsBenchRun now destroys bodies below y -400 and logs awake= every 2 s; the ~470 left sleep at
+~7 s. Not the cause: units (Box2D's sleep threshold scales with b2SetLengthUnitsPerMeter: 1.6 px/s at 32), nor the
+engine (nothing writes to dynamic bodies). Findings at the end of audit note 24 and in the audit README. Note:
+`2026-12-02-2236-worker-33.md`.
+
 ## 2 Dec 2026 · #28 measured
 The user's run: PhysicsTest 123 passed. Bench (1000 hulls, 10 s): engine path at 60 fps 91.7 -> 91.3 ms, box2d 83.2 ->
 84.3 ms: same within noise, because "end: awake=1000": no body sleeps, so every body moves every step (#33). Note:

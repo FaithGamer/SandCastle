@@ -2,6 +2,11 @@
 
 Newest first. Only the planner writes this file.
 
+## #33 Bench pile sleeps
+- #33: Tests, Release|x64, `PhysicsBenchRun(1000, PhysicsBenchShape::Hulls, 30.f);`: the log's "t=.. s: awake="
+  lines drop to 0 by about t=8-10 s (about 470 bodies left, 530 removed). Then check whether "around box2d" (the sync
+  cost, #28) drops once the pile sleeps.
+
 ## #26 Physics teleports
 - #26: `PhysicsBench();` fill the bucket, rotate it with A/D: the pile turns with the bucket, and small shapes no
   longer pass through the walls.

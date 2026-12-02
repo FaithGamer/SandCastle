@@ -2,6 +2,9 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (2 Dec 2026) A dense pile of hundreds of bodies may never sleep under Box2D's defaults: it's one island and a few
+  bodies keep creeping at 2-50 px/s under its weight; Box2D sleeps a whole island or nothing (sleep threshold
+  10 px/s: asleep at 38.6 s). Box2D's behaviour, not the engine (#33's note; audit note 24, end)
 - (2 Dec 2026) A sleeping DynamicBody's Transform is no longer rewritten every frame: moving it by hand (not via
   `UpdateTransform`) stays until the body moves again; documented in Body.h and PATTERNS.md (#28's note)
 - (2 Dec 2026) `Body::FromUserData` uses `offsetof` on a polymorphic class (conditionally supported; fine on MSVC)
