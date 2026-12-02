@@ -3,3 +3,5 @@
 - (2 Dec 2026) Leftover folders git no longer tracks but Windows wouldn't delete (permission denied):
   `SandCastle/.claude/worktrees/elegant-wilbur-611bb9` and `.git/worktrees/{box2d-v3,elegant-wilbur-611bb9,gamesys-scope,pixel-perfect-fix}`.
   Branch deleted. Retry deleting once nothing holds them (after a restart). Until deleted.
+- (2 Dec 2026) Grind on: at most 2 workers, each at its item's Effort (user OK'd above mine). #1 was started
+  attended before the grind. Until the user stops the grind.
