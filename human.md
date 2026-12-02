@@ -3,6 +3,11 @@
 Tasks for the user that aren't trying something (that's qa.md) and that Claude can't do: make an asset, get a key,
 OK a cleanup. Newest first, one "- " bullet each, from workers' notes. Only the planner writes this file.
 
+- #4: hand to madman's planner: commit a `worktree.json` with `{"links": ["art", "assets/audio"]}` at madman's root,
+  so `tools/worktree_setup.py` works there.
+- #4: hand to madman's planner (you chose to fix it): madman's Debug|x64 can't compile `src/system/DevSys.cpp`
+  (C1128, needs /bigobj). Add `/bigobj` to madman.vcxproj's Debug|x64 ClCompile AdditionalOptions (next to
+  `/utf-8`); check whether the other configs need it too. For your own Debug builds (compile_check adds it itself).
 - Setup plan: hand C1 (requests between projects) to codespeak's planner: "Read
   `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md`, section CodeSpeak task, and add C1 to todo.md."
 - Setup plan: hand M1 to M8 to madman's planner: "Read `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md`,

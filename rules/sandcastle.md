@@ -1,0 +1,36 @@
+# SandCastle game rules (always loaded)
+
+These files are copies. Never edit them here: edit the masters in `C:\dev\SandCastle\rules\`, then sync.
+The other rule files load by themselves when you read or edit a matching file.
+
+## The four layers (one domain = up to four files)
+- System `src/system/XSys.h/.cpp`: logic, entities, input, UI. Inherits `GameSys<XData, XAsset>`, or bare `System` when state-agnostic.
+- Data `src/data/XData.h`: the system's runtime state, one ECS singleton (`_d`).
+- Asset `src/asset/XAsset.h`: loaded handles and JSON templates (`_a`).
+- Component `src/component/X.h`: per-entity state.
+
+## Hard rules (in full in `systems.md`, `threading.md`, `ui.md`, `balance.md`, `files.md`, `shaders.md`)
+1. A `GameSys` holds no member data: state on `XData`, handles on `XAsset`.
+2. Every sprite, anim, sound, font lives on `XAsset`, loaded once in `LoadAssets()`.
+3. Each Data is a singleton owned by the ECS: no `_instance`, `GetInstance()`, `XSys::Get()`, static pointers.
+4. No globals beyond `Systems` and `States`.
+5. Cross-system access goes through the owning system's getters; never store `OtherSys*`, never read another `_a`.
+6. Join ECS-reading worker tasks before any entity is created or destroyed (`threading.md`).
+7. Warm every component and Data storage on the main thread before workers start (`threading.md`).
+8. A state-bound method is never named `Update`, `FixedUpdate` or `LateUpdate`.
+9. `Ui::` only in `*Ui.cpp`, `InitUI.cpp` and DevSys. Raw ImGui only in `DevSys::OnImGui()`.
+10. Tuning numbers live only in `assets/balance/*.json`. Variants are `int` indices in JSON array order.
+11. Shaders: nothing the GLSL spec leaves undefined, even if NVIDIA renders it (`shaders.md`).
+12. Register every new `src/` file in the `.vcxproj` in the same change.
+13. Files: about 1,500 lines per `.cpp`, 400 per `.h`. Split by topic (`XSysDraft.cpp`), never by number (`XSys2.cpp`).
+
+## Building
+- Never run a full build or a link: the user builds. Compile only the `.cpp` files you changed (compile only).
+
+## The engine
+- Engine: `C:\dev\SandCastle\SandCastle` (index: its `CLAUDE.md`, docs in `docs/`, `/// @brief` on every public API).
+- Engine changes: ask for them, never edit the engine from a game. SandCastle's planner schedules them.
+
+## Releases
+- When a version goes public (Steam build, demo, playtest), tag the game commit `v<version>` (the newest
+  `Versioning::Push`) and the SandCastle commit it was built against `<game>-v<version>`. Never move a tag.
