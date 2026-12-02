@@ -29,7 +29,7 @@ Log
                AnimationSystem, PhysicsSystem, ParticleSystem, States
 ```
 
-Then `Engine::Launch()` runs `Systems::Update()` until `Engine::Stop()`. The first `Update` closes the loading bar right after `IntegratePending` has started the systems pushed during init, before it polls any event (`LoadingScreen::End`, which drops the input given while loading and holds back the keys still held). Shutdown order:
+Then `Engine::Launch()` calls `Entity::WarmAll()` (every component storage, see [Threading](#threading)) and runs `Systems::Update()` until `Engine::Stop()`. The first `Update` closes the loading bar right after `IntegratePending` has started the systems pushed during init, before it polls any event (`LoadingScreen::End`, which drops the input given while loading and holds back the keys still held). Shutdown order:
 
 ```
 Renderer2D::Wait()      ← drain the render thread
@@ -56,7 +56,7 @@ Engine singletons: `Log`, `Assets`, `Window`, `Renderer2D`, `Audio`, `Physics`, 
 
 ## ECS
 
-EnTT registry under `Entity::registry` (one global). Any component type is registered the first time it's used. Components are plain structs — engine ones live in their owning module's headers (`SpriteRender`, `Transform`, `Animator`, `Body`, `LineRenderer`, etc.).
+EnTT registry under `Entity::registry` (one global). Every component type the code reaches through an `Entity` template is listed at program start, and `Engine::Launch()` creates all their storages before the first frame (see [Threading](#threading)). Components are plain structs — engine ones live in their owning module's headers (`SpriteRender`, `Transform`, `Animator`, `Body`, `LineRenderer`, etc.).
 
 | Operation | API |
 |---|---|
@@ -160,6 +160,15 @@ Rules:
 - Main thread queues data for the render thread via `Renderer2D::PushQuad`, `Renderer2D::CreateSubTexture`, `Renderer2D::AddLayer`, etc. Each one is internally posted as a Worker task — safe to call from game logic.
 - Don't issue raw GL from the main thread. Don't touch ECS from `OnImGui`.
 - `Renderer2D::Wait()` drains the render thread. Engine calls it once at shutdown; you rarely need to.
+
+### ECS off the main thread: storages are warmed
+
+EnTT creates a type's storage the first time it's touched, by inserting into the registry's pool map, even on a plain read (`View`, `GetNoCheck`). A first touch from a task while another thread uses the registry corrupts that map. So the engine creates every storage up front:
+- Every `Entity` template that reaches a storage (`View` with its other and excluded types, `Get`, `GetNoCheck`, `GetFirst`, `Add`, `AddGet`, `Remove`, `DestroyAll`, `CountOf`) names `StorageWarmer<T>::registered`. That static member's initializer adds a "create this storage" function to a list when the program starts; the list is a function-local static, so static-init order doesn't matter. Naming it only takes its address: no instruction per call (checked on the Release code of `Entity::Get<T>()`).
+- `Engine::Launch()` calls `Entity::WarmAll()` on the main thread, after the game's init and before the first frame. From then on the pool map never changes, and tasks may read the registry.
+- Debug builds: off the main thread, `View`/`Get`/`GetNoCheck` look the storage up without creating it and log an error naming the type if it doesn't exist (a task started before `WarmAll`, or a type only reached through the raw registry).
+- What isn't listed: types reached only through `Entity::registry` directly. Go through `Entity`. A task started before `Engine::Launch()` calls `Entity::WarmAll()` first (calling it again is harmless).
+- Warming covers the pool map only. Creating, destroying, adding or removing while a task iterates is still a race: join the task first.
 
 ## Serialization
 

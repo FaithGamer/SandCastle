@@ -19,6 +19,7 @@ namespace SandCastle
 		static void Init(const String& settingsPath);
 		/// @brief Enter the main loop. Returns when Stop() is called or the window closes.
 		/// Call this after Init() and after pushing your initial Systems.
+		/// First creates every component storage (Entity::WarmAll), on this thread.
 		static void Launch();
 		/// @brief Request the main loop to exit at the end of the current frame.
 		static void Stop();

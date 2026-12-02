@@ -1,4 +1,5 @@
 #include "pch.h"
+#include <thread>
 #include "SandCastle/ECS/Entity.h"
 #include "SandCastle/ECS/Systems.h"
 #include "SandCastle/Render/Transform.h"
@@ -6,6 +7,50 @@
 namespace SandCastle
 {
 	entt::registry Entity::registry = entt::registry();
+
+	namespace
+	{
+		// Function-local static: built on first use, so StorageWarmer's start-up registrations
+		// in any order of static initialization find it ready.
+		std::vector<void (*)()>& WarmList()
+		{
+			static std::vector<void (*)()> list;
+			return list;
+		}
+		// Static initialization runs on the thread that starts the program.
+		const std::thread::id mainThread = std::this_thread::get_id();
+	}
+
+	bool Entity::RegisterWarm(void (*warm)())
+	{
+		WarmList().push_back(warm);
+		return true;
+	}
+
+	void Entity::WarmAll()
+	{
+		if (!IsMainThread())
+			LOG_ERROR("Entity::WarmAll must run on the main thread.");
+		for (auto warm : WarmList())
+			warm();
+		LOG_INFO("Component storages warmed: {0} types.", WarmList().size());
+	}
+
+	size_t Entity::WarmCount()
+	{
+		return WarmList().size();
+	}
+
+	bool Entity::IsMainThread()
+	{
+		return std::this_thread::get_id() == mainThread;
+	}
+
+	void Entity::LogColdStorage(std::string_view type)
+	{
+		LOG_ERROR("ECS: the storage of {0} is read off the main thread before it exists. "
+			"Call Entity::WarmAll() on the main thread before starting tasks that read the registry.", type);
+	}
 
 	Entity::Entity(EntityId entityId) : m_id(entityId)
 	{

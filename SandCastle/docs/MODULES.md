@@ -101,7 +101,7 @@ EnTT-backed. Aggregate: [ECS.h](../include/SandCastle/ECS.h).
 
 | Header | Key types | Notes |
 |---|---|---|
-| [Entity.h](../include/SandCastle/ECS/Entity.h) | `Entity`, `Children`, `Parent`, `entt::registry registry` (static) | `Create()`, `CreateSprite(name)`, `CreateAnimatedSprite(animName, stateName)`, `Add<T>(args...)`, `AddGet<T>`, `Get<T>`, `Remove<T>`, `View<T...>(exclude_t<>)`, `GetFirst<T>`, `Destroy()`, `AddChild`/`RemoveChild`/`Unparent`. |
+| [Entity.h](../include/SandCastle/ECS/Entity.h) | `Entity`, `Children`, `Parent`, `entt::registry registry` (static) | `Create()`, `CreateSprite(name)`, `CreateAnimatedSprite(animName, stateName)`, `Add<T>(args...)`, `AddGet<T>`, `Get<T>`, `Remove<T>`, `View<T...>(exclude_t<>)`, `GetFirst<T>`, `Destroy()`, `AddChild`/`RemoveChild`/`Unparent`, `WarmAll()` (creates every listed storage; `Engine::Launch` calls it). `StorageWarmer<T>` lists each type at program start. |
 | [EntityId.h](../include/SandCastle/ECS/EntityId.h) | `EntityId = entt::entity` | |
 | [Components.h](../include/SandCastle/ECS/Components.h) | `PointableComponent` macro | Add to a component for stable pointers (`in_place_delete = true`). |
 | [System.h](../include/SandCastle/ECS/System.h) | `System` base, `System::Method` bitmask | Override `Start`, `PostStart`, `Update`, `FixedUpdate`, `LateUpdate`, `OnImGui`, `OnEvent(SDL_Event)`, `OnRemove`. Override `GetUsedMethod()` to opt-in only what you use. **`OnImGui` runs on the render thread.** |

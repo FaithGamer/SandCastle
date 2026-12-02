@@ -16,7 +16,7 @@ The other rule files load by themselves when you read or edit a matching file.
 4. No globals beyond `Systems` and `States`.
 5. Cross-system access goes through the owning system's getters; never store `OtherSys*`, never read another `_a`.
 6. Join ECS-reading worker tasks before any entity is created or destroyed (`threading.md`).
-7. Warm every component and Data storage on the main thread before workers start (`threading.md`).
+7. Storages are warmed by the engine: reach components through `Entity`, never the raw `Entity::registry` (`threading.md`).
 8. A state-bound method is never named `Update`, `FixedUpdate` or `LateUpdate`.
 9. `Ui::` only in `*Ui.cpp`, `InitUI.cpp` and DevSys. Raw ImGui only in `DevSys::OnImGui()`.
 10. Tuning numbers live only in `assets/balance/*.json`. Variants are `int` indices in JSON array order.

@@ -2,6 +2,9 @@
 #include "SandCastle/Core/std_macros.h"
 #include "EntityId.h"
 #include "SandCastle/Core/Log.h"
+#include <string_view>
+#include <type_traits>
+#include <utility>
 
 namespace SandCastle
 {
@@ -9,6 +12,7 @@ namespace SandCastle
 	class SpriteRender;
 	class Sprite;
 	struct Animation;
+	template<typename Component> struct StorageWarmer;
 
 	/// @brief For internal use, makes the entity a parent
 	struct Children
@@ -43,12 +47,14 @@ namespace SandCastle
 		template<typename ...Component>
 		inline size_t CountOf()
 		{
+			Touch<Component...>();
 			return registry.storage<Component...>().free_list();
 		}
 		/// @brief Destroy all entities having the mentioned components
 		template <typename... Component>
 		static void DestroyAll()
 		{
+			Touch<Component...>();
 			auto view = View<Component...>();
 			view.each([&](auto entity, auto&...)
 				{
@@ -62,7 +68,10 @@ namespace SandCastle
 		inline static auto
 			View(entt::exclude_t<Exclude...> exclude = entt::exclude_t{})
 		{
-			return registry.view<Component, Other..., Exclude...>(exclude);
+			Touch<Component, Other..., Exclude...>();
+			if constexpr (checkWarm)
+				CheckWarm<Component, Other..., Exclude...>();
+			return registry.view<Component, Other...>(exclude);
 		}
 
 		/// @brief The child's transform become affected by the parent's transform
@@ -89,6 +98,7 @@ namespace SandCastle
 				"Use Add() for Transform.  Don't get until SpriteRender has been added");
 			static_assert(!std::is_same_v<std::remove_cvref_t<Component>, SpriteRender>,
 				"Use Add() for SpriteRender. Don't get until Transform has been added");
+			Touch<Component>();
 
 			if (!Valid()) {
 				LOG_WARN("Trying to add a component to an invalid entity!");
@@ -100,6 +110,7 @@ namespace SandCastle
 		template<typename Component, typename... Args>
 		void Add(Args&&... args)
 		{
+			Touch<Component>();
 			if (!Valid()) {
 				LOG_WARN("Trying to add a component to an invalid entity!");
 				return;
@@ -111,6 +122,7 @@ namespace SandCastle
 		template <typename Component>
 		void Remove()
 		{
+			Touch<Component>();
 			registry.remove<Component>(m_id);
 		}
 		/// @brief Access an entity component if it exists.
@@ -119,6 +131,9 @@ namespace SandCastle
 		template <typename Component>
 		Component* Get()
 		{
+			Touch<Component>();
+			if constexpr (checkWarm)
+				CheckWarm<Component>();
 			return registry.try_get<Component>(m_id);
 		}
 
@@ -127,6 +142,9 @@ namespace SandCastle
 		template <typename Component>
 		Component* GetNoCheck()
 		{
+			Touch<Component>();
+			if constexpr (checkWarm)
+				CheckWarm<Component>();
 			return &registry.get<Component>(m_id);
 		}
 		/// @brief Get the EntityId
@@ -150,6 +168,7 @@ namespace SandCastle
 		template <class T>
 		static T* GetFirst()
 		{
+			Touch<T>();
 			return Entity(Entity::View<T>().front()).Get<T>();
 		}
 
@@ -159,7 +178,41 @@ namespace SandCastle
 		}
 
 		static entt::registry registry;
+
+		/// @brief Create the storage of every component type the code reaches through Entity
+		/// (listed at program start). Main thread only, while no task reads the registry.
+		/// The engine calls it once before the first frame; calling it again is harmless.
+		static void WarmAll();
+		/// @brief Number of component types listed for WarmAll.
+		static size_t WarmCount();
+		/// @brief For internal use (StorageWarmer): add a storage-creating function to WarmAll's list.
+		static bool RegisterWarm(void (*warm)());
+		/// @brief True on the thread that started the program.
+		static bool IsMainThread();
+
 	private:
+#ifdef _DEBUG
+		static constexpr bool checkWarm = true;
+#else
+		static constexpr bool checkWarm = false;
+#endif
+		/// @brief Lists each type for WarmAll. Takes an address only: compiles to no instruction.
+		template<typename... Component>
+		static void Touch() noexcept
+		{
+			((void)&StorageWarmer<std::remove_cvref_t<Component>>::registered, ...);
+		}
+		/// @brief Debug: off the main thread, log an error for each type whose storage doesn't exist yet.
+		template<typename... Component>
+		static void CheckWarm()
+		{
+			if (IsMainThread())
+				return;
+			((std::as_const(registry).storage<std::remove_cvref_t<Component>>() == nullptr
+				? LogColdStorage(entt::type_name<std::remove_cvref_t<Component>>::value())
+				: void()), ...);
+		}
+		static void LogColdStorage(std::string_view type);
 		void DestroyFromParent();
 		/// @brief Called by remove child
 		void JustUnparent();
@@ -184,5 +237,17 @@ namespace SandCastle
 			String defaultAnimStateName = "default");
 		static Entity CreateAnimatedSprite(String animId, Animation* anim);
 
+	};
+
+	/// @brief For internal use: lists Component's storage for Entity::WarmAll when the program starts.
+	/// Instantiated by every Entity template that reaches a storage.
+	template<typename Component>
+	struct StorageWarmer
+	{
+		static void Warm()
+		{
+			(void)Entity::registry.storage<Component>();
+		}
+		static inline const bool registered = Entity::RegisterWarm(&Warm);
 	};
 }

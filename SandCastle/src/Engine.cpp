@@ -3,6 +3,7 @@
 
 #include "SandCastle/Engine.h"
 #include "SandCastle/ECS/Systems.h"
+#include "SandCastle/ECS/Entity.h"
 #include "SandCastle/Render/Window.h"
 #include "SandCastle/EngineSettings.h"
 #include "SandCastle/Input/Inputs.h"
@@ -108,6 +109,8 @@ namespace SandCastle
 
 	void Engine::Launch()
 	{
+		// The game's init is done: create every component storage now, before any task reads the registry.
+		Entity::WarmAll();
 		play = true;
 		using Clock = std::chrono::steady_clock;
 		const bool hasCap = frameCap > 0;

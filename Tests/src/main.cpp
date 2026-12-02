@@ -24,6 +24,7 @@
 #include "PhysicsTest.h"
 #include "PhysicsPlayground.h"
 #include "PhysicsBench.h"
+#include "PoolWarmTest.h"
 
 using namespace SandCastle;
 
@@ -55,4 +56,5 @@ int main()
 	//PhysicsTest(); //headless assertions
 	//PhysicsPlayground(); //interactive visual test
 	//PhysicsBench(); //performance / limitations stress test
+	//PoolWarmTest(); //headless assertions
 }

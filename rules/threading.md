@@ -26,21 +26,17 @@ behaviour and gives load-dependent crashes. Either:
 Read the comment at the top of `InitSystems.cpp` before reordering systems. A background thread that touches no ECS
 (float buffers, a snapshotted list, the network) stays out of this: keep it that way, or join it like the others.
 
-## Rule 7. Warm every storage on the main thread
+## Rule 7. Storages are warmed by the engine
 
-> Today's rule. **Replaced by the engine once S8 lands** (automatic pool warming: every component type is created
-> before the first frame). Update this section then.
-
-`Entity::View<T>()`, `Entity::Get<T>()` and `Entity::GetFirst<T>()` are **not** read-only: the first time a type is
-touched, EnTT inserts its storage into the registry's shared pool map, from whichever thread got there first. A type
-first touched inside a worker task, or on the main thread while a worker runs, corrupts the map for everyone; the crash
-lands in `dense_map::insert_or_do_nothing`, far from its cause. Rule 6 doesn't cover it: plain reads do it.
-
-The fix: one warm-up function, called on the main thread at startup before any worker exists, that calls
-`Entity::View<T>()` for every type and discards the view.
-- **Every new component type goes in that list**, and every Data type reached through `Entity::GetFirst<T>`
-  (that path creates the storage even when the Data doesn't exist).
-- A new worker task is safe only if every type it can touch, directly or through `Entity::Get<T>`, is already warm.
+The first touch of a component type creates its storage in the registry's shared pool map, even on a plain read; from
+a task, that corrupts the map. The engine prevents it: every type the code reaches through an `Entity` template
+(`View`, `Get`, `GetNoCheck`, `GetFirst`, `Add`, `AddGet`, `Remove`, `DestroyAll`, `CountOf`) is listed when the
+program starts, and `Engine::Launch()` creates every storage on the main thread before the first frame
+(`Entity::WarmAll()`). There is no list to keep by hand.
+- Reach components through `Entity`, never the raw `Entity::registry`: a type reached only that way isn't listed.
+- A task started before `Engine::Launch()` calls `Entity::WarmAll()` first (warming twice is harmless).
+- Debug builds log an error naming the type when a task reads a storage that doesn't exist yet.
+- An old hand-kept warm list still works (warming twice is harmless); drop it when convenient.
 
 ## Rule D. An ECS task only reads
 

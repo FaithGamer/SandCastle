@@ -114,7 +114,7 @@ Shared by every game, at the repo root (`C:/dev/SandCastle`, one level up from t
 | `WorkerThread` for background tasks | [Core/Worker.h](include/SandCastle/Core/Worker.h) — used by `RenderQueue` |
 | Signal / Listener pattern | [Core/Signal.h](include/SandCastle/Core/Signal.h), see [docs/PATTERNS.md#signals](docs/PATTERNS.md#signals) |
 | Delegate (free + member function wrapper, optional pre-bound args) | [Core/Delegate.h](include/SandCastle/Core/Delegate.h) |
-| ECS via EnTT | [ECS/Entity.h](include/SandCastle/ECS/Entity.h) — `Entity::Create`, `Add<T>`, `View<T...>`, `GetFirst<T>`, `CreateSprite`, `CreateAnimatedSprite`. Macro `PointableComponent` for stable pointers. |
+| ECS via EnTT | [ECS/Entity.h](include/SandCastle/ECS/Entity.h) — `Entity::Create`, `Add<T>`, `View<T...>`, `GetFirst<T>`, `CreateSprite`, `CreateAnimatedSprite`. Macro `PointableComponent` for stable pointers. Every storage is created by `Entity::WarmAll()` at `Engine::Launch` (no hand-kept warm list), see [docs/PATTERNS.md#threading](docs/PATTERNS.md#threading). |
 | System scheduling, priority, hooks | [ECS/Systems.h](include/SandCastle/ECS/Systems.h), [ECS/System.h](include/SandCastle/ECS/System.h) — `Updt`/`FixedUpdt`/`Event`/`ImGui`/`LateUpdt` bitmask in `GetUsedMethod()` |
 | Time + Clock + delta accessors | [Core/Time.h](include/SandCastle/Core/Time.h) — `Time::Delta`, `FixedDelta`, `UnscaledDelta` |
 | Localization + lang signal | [Core/Assets.h](include/SandCastle/Core/Assets.h) `langSignal`, [Core/LangSignal.h](include/SandCastle/Core/LangSignal.h), [Core/Textual.h](include/SandCastle/Core/Textual.h). See [docs/ASSETS.md#localization](docs/ASSETS.md#localization) |
