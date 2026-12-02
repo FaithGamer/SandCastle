@@ -40,13 +40,15 @@ Source is mirrored: `include/SandCastle/Render/Texture.h` ↔ `src/Render/Textur
 - [docs/PATTERNS.md](docs/PATTERNS.md) — singletons, ECS, Signal/Delegate, Worker threads, init/shutdown order
 - [docs/BUILD.md](docs/BUILD.md) — vendored deps, configurations, preprocessor defines, build artefacts
 
-Real-world client: `C:/dev/meat` (idle clicker). Use it for usage examples — its [meat/CLAUDE.md](../../meat/CLAUDE.md) lists how every engine API is consumed in practice.
+Games that use the engine: madman (`C:/dev/madman`, public) and girlfriend (`C:/dev/girlfriend`, new). Use madman's code for usage examples of any engine API (search it; its CLAUDE.md is huge, don't read it whole).
+
+Shared by every game, at the repo root (`C:/dev/SandCastle`, one level up from this folder): the master rules (`rules/`, copied into each game's `.claude/rules/sandcastle/`), the new-project scaffold (`scaffold/`) and the tools (`tools/`). The engine's own scripts stay in `SandCastle/tools/`.
 
 ## Git rules
 
-- Never create new branches.
-- Never commit unless explicitly asked.
-- No worktrees.
+- Worktrees are fine: CodeSpeak workers each work in their own (and on its branch). Engine-source tasks: one worker at a time.
+- Never commit unless asked (a CodeSpeak worker's brief asks it to).
+- Release tags: when a game version goes public (Steam build, demo, playtest), the game repo gets `v<version>` and the SandCastle commit it was built against gets `<game>-v<version>`.
 
 ## Build rules
 
@@ -178,5 +180,5 @@ SDL3, glad (OpenGL 3.3 loader), glm, EnTT, Box2D v3.1.1, miniaudio, FreeType, De
 - Y+ is up (sprites, UI, world). `Rect::Bottom()` returns the smaller Y.
 - Singletons constructed lazily on first `Instance()`. The Engine destroys them in a fixed order during `Launch()` shutdown — don't manually `Kill()` them.
 - The render thread owns OpenGL context. Don't issue GL calls from game logic. Use `Renderer2D::PushQuad`, `Renderer2D::CreateSubTexture`, etc.
-- Avoid backwards-compat shims. The engine is single-consumer (game) — change the API and update callers.
+- Engine changes add to the API and must keep every game building (madman, girlfriend). A breaking change is the user's decision: ask first.
 - 4-space indent. No emojis in code or docs unless explicitly asked.

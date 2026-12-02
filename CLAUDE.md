@@ -1,3 +1,20 @@
+# SandCastle
+
+This repo is the SandCastle engine (C++ 2D game engine, in `SandCastle/`) plus what every SandCastle game shares:
+the master rules (`rules/`), the new-project scaffold (`scaffold/`) and the tools (`tools/`), all at the repo root.
+
+Games that use it (each in its own repo):
+- **madman**, `C:/dev/madman`: public.
+- **girlfriend**, `C:/dev/girlfriend`: new.
+
+**The two-games rule:** engine changes add to the API and must keep every game building. A breaking change is the
+user's decision. Game workers never edit this repo: they ask for the engine change, and this project's planner
+schedules it.
+
+What the project is and where it's going: `project.md`. The engine index follows.
+
+@SandCastle/CLAUDE.md
+
 <!-- codespeak-workflow start: CodeSpeak keeps this part up to date on restart, so your own lines go outside it -->
 ## The CodeSpeak workflow
 
@@ -28,4 +45,5 @@ This project uses the CodeSpeak workflow. Each session has one role, with its ru
 Bash, `MSYS_NO_PATHCONV=1` and the quotes are needed (otherwise bash turns `/c` and `/J` into paths and eats the
 backslashes): `MSYS_NO_PATHCONV=1 cmd /c 'mklink /J <link> <target>'`, and to remove only the link,
 `MSYS_NO_PATHCONV=1 cmd /c 'rmdir <link>'`. From PowerShell or cmd, the plain `cmd /c mklink /J <link> <target>`.
-- (To fill in: the big folders that aren't in git, or "nothing to link".)
+- Nothing to link: every folder a worker needs is in git.
+- Engine-source tasks (anything under `SandCastle/`): one worker at a time.
