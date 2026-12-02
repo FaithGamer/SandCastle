@@ -2,6 +2,10 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (2 Dec 2026) The Jobs ImGui panel isn't drawn automatically: a game calls `Jobs::ShowImGui()` from its OnImGui
+  (#10's note)
+- (2 Dec 2026) madman's Distrib defines DISTRIB, not SANDCASTLE_DISTRIB, so the Jobs ledger functions are declared
+  there but missing from the Distrib lib: a call would be a link error (none today) (#10's note)
 - (2 Dec 2026) The dev-build error count doesn't show before ImGui's first frame (not on the loading bar); boot
   errors are counted and show on the first frame (#11's note)
 - (2 Dec 2026) Vendored `float16_t.hpp` warns C5285 (std trait specializations) on the latest MSVC; left as is

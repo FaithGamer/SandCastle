@@ -2,6 +2,13 @@
 
 Newest first. Only the planner writes this file.
 
+## #10 The job pool
+- #10: build the engine (x64-Debug) and Tests; in `Tests/src/main.cpp` comment out `Benchmark2();`, uncomment
+  `JobsTest();`, run Tests. The log should end with "--Job pool: 42 passed, 0 failed--" (37 in a Distrib build).
+- #10: build madman as usual: it builds and runs unchanged; its log shows "Job pool: 16 threads." at startup.
+- #10 (optional): in a game's DevSys OnImGui call `Jobs::ShowImGui();` to see the Jobs window (empty until jobs are
+  waited with "Record waits" on).
+
 ## #11 Error count in dev builds
 - #11: build madman in Debug, rename one asset reference to a name that doesn't exist (a sprite name in code or a
   .anim), run it: a red "1 error, see logfile.txt" (or more) shows in the top-right corner, also after F10 hides

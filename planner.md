@@ -28,3 +28,5 @@
   is archived.
 - (2 Dec 2026) Leftover folder from #15: `.claude/worktrees/trusting-shirley-10206f`; delete once 15-stb-gitlink
   is archived.
+- (2 Dec 2026) Leftover folder from #10: `.claude/worktrees/quirky-chatterjee-d68018`; delete once 10-job-pool
+  is archived.

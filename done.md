@@ -3,6 +3,13 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #10 S10a. The job pool, `Jobs`
+`Core/Jobs.h`, `src/Core/Jobs.cpp`: Run / ParallelFor / JobHandle::Wait (waiting runs the waited job's queued work,
+so nested ParallelFor can't deadlock), EcsReader jobs live from Run until waited, WaitEcsReaders. Size
+min(cores-2, 16), EngineSettings `job_threads`. Started in Engine::Init, stopped after Systems::Kill. Dev builds:
+wait ledger (SetWaitLedger, DrainWaits), `Jobs::ShowImGui()` panel. Tests `Tests/src/JobsTest.h`; docs PATTERNS,
+MODULES, BUILD, engine CLAUDE.md. madman compiles unchanged. Note: `2026-12-02-1308-worker-10.md`.
+
 ## 2 Dec 2026 · #9 S9. Brainstorm: the job pool and the dev-build ECS checks
 Designed with the user: `Jobs` API (in `brainstorms/jobs-and-ecs-checks.md`, "The API (settled)"), EcsReader jobs
 live until waited, opt-in `SC_ECS_CHECKS`, waiting runs queued jobs, pool `hardware_concurrency()-2` capped at 16
