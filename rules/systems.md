@@ -83,8 +83,11 @@ means the state is in the wrong place.
 1. **A `GameSys` subclass never holds member data.** No pointers, caches, flags, counters, UI handles, accumulators.
    Mutable state goes on `XData`, loaded handles on `XAsset`, per-entity state in a component. A constant never
    tuned at runtime may be a file-scope `static constexpr` in the `.cpp`. Bare `System` subclasses may hold members.
+   Allowed on a `GameSys`: `Signal<...>` members, for its lifetime events (see "Signals").
 2. **Every sprite, animation, sound, font, layer id lives on `XAsset`**, loaded once in `LoadAssets()` (or a
    `Load*` helper it calls). No `Assets::Get` in gameplay or UI code, no `static Sprite*` caches, no inline lookups.
+   Exceptions: `Assets::Get<Textual>` may be called anywhere (localized text is looked up when shown, since the
+   language can change), and `Init*.cpp` files may fetch assets.
 3. **Each Data is a singleton owned by the ECS**: exactly one entity carries it, reached with
    `Entity::GetFirst<XData>()`. Forbidden: `_instance`, `GetInstance()`, a static self-pointer, a module-level
    `static T*` / `extern T*` to a Data or System, an `XSys::Get()` self-accessor (use `sys(XSys)`). Allowed: a static
