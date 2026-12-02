@@ -8,5 +8,3 @@ OK a cleanup. Newest first, one "- " bullet each, from workers' notes. Only the 
   `C:/Program Files/Microsoft Visual Studio/18/Community/Common7/IDE/devenv.exe`), tick "Always". Same for a .sln.
   Or uninstall VS 2022 if you no longer need it.
 - #15: delete `C:/dev/stb-old-sandcastle` (the old 12 MB stb clone) once your next IDE build works.
-- Setup plan: hand C1 (requests between projects) to codespeak's planner: "Read
-  `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md`, section CodeSpeak task, and add C1 to todo.md."
