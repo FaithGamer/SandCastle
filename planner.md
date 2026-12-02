@@ -40,3 +40,5 @@
 - (2 Dec 2026) Leftover folders: #20 `.claude/worktrees/wonderful-colden-9dc86e`, #21 `.claude/worktrees/dreamy-williams-f06c9e`;
   delete once their sessions are archived.
 - (2 Dec 2026) Reply to girlfriend when #27 (Hull2D) lands: its `BurnCollider` can go. Until sent.
+- (2 Dec 2026) When #24 lands: request to madman (`...-request-SandCastle-physics-off.md`): set
+  `settings.physics = false` in its main.cpp. Until sent.

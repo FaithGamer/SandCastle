@@ -3,6 +3,11 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #21 follow-up: the user's physics answers
+Audit note 18 gets the user's decision (each game sets its own physics rate) and 30 Hz numbers: over 20 s, 30 Hz
+costs the same as 60 Hz (51 vs 52 ms of physics per second, 1000 objects) since the pile never sleeps at 30 Hz.
+Note: `2026-12-02-2034-worker-21.md`.
+
 ## 2 Dec 2026 · #21 Physics module audit (girlfriend's request)
 Findings only: `SandCastle/sandcastle_audit/18`-`25` plus a ranked table in its 00_README. Physics steps at 100 Hz,
 not 10 Hz (60 Hz: -45%); Box2D single-threaded (4 workers: 1.7x; with 60 Hz, 1000 objects 143 -> 46 ms of physics
