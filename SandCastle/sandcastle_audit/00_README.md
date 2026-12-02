@@ -16,6 +16,8 @@ entity counts (15k+ horde units).
   trigger (asset reload, runtime layer swap, etc.).
 - **13–17** — Tier 3: latent / lower impact / small bugs.
 
+**Fixed:** 12 and 17A (Box2D v3 port, merge `880e0f1`), and the physics notes 18-25 but 25G (table below).
+
 ## How to use one of these as a prompt
 
 Paste the contents of the chosen file into a fresh Claude Code session running
@@ -49,16 +51,16 @@ Box2D-only benchmark of girlfriend's real pile (`bench2.exe`) and a behaviour pr
 
 Ranked, most important first:
 
-| # | Finding | Kind | Measured |
-|---|---|---|---|
-| 18 | Physics steps at 100 Hz (EngineSettings default 0.01), not 10 Hz | speed | 1000 objects: 143 -> 79 ms of physics per second at 60 Hz (-45%) |
-| 19 | Box2D runs single-threaded; the Jobs pool sits idle | speed | 1.43 -> 0.82 ms a step at 4 workers (1.7x); 8+ workers slower |
-| 20 | Polygon2D makes a shape per triangle; no convex or offset collider | speed + API | same outlines as triangles: 1.43 -> 17.1 ms a step (12x) |
-| 21 | KinematicBody moved by teleport: no velocity, carries nothing | correctness | probe: platform moves 3, rider moves 0.00 (0.40 with a target transform) |
-| 22 | Teleporting a sleeping DynamicBody leaves it asleep mid-air | correctness | probe: awake after = 0, still at y = 8 |
-| 23 | PhysicsBench emits one-shape bodies only, no scripted run | measurement | contacts 3,070 (hulls) vs 27,700 (boxes) for the same 1000 objects |
-| 24 | PhysicsSystem touches every DynamicBody each step and frame | speed (small) | 0.018 vs 0.008 ms a step with move events: ~1% of the step |
-| 25 | Small items: entity id by hand, materials not live, units, dead DrawColliders, queries... (fixed #29, but 25G) | API / correctness | queries with a mask: 14.7 -> 8.4 ms per 1000 |
+| # | Finding | Kind | Measured | Status |
+|---|---|---|---|---|
+| 18 | Physics steps at 100 Hz (EngineSettings default 0.01), not 10 Hz | speed | 1000 objects: 143 -> 79 ms of physics per second at 60 Hz (-45%) | fixed #24 (`24c66c3`) |
+| 19 | Box2D runs single-threaded; the Jobs pool sits idle | speed | 1.43 -> 0.82 ms a step at 4 workers (1.7x); 8+ workers slower | fixed #25 (`bf6421a`) |
+| 20 | Polygon2D makes a shape per triangle; no convex or offset collider | speed + API | same outlines as triangles: 1.43 -> 17.1 ms a step (12x) | fixed #27 (`5562872`) |
+| 21 | KinematicBody moved by teleport: no velocity, carries nothing | correctness | probe: platform moves 3, rider moves 0.00 (0.40 with a target transform) | fixed #26 (`899c8aa`) |
+| 22 | Teleporting a sleeping DynamicBody leaves it asleep mid-air | correctness | probe: awake after = 0, still at y = 8 | fixed #26 (`899c8aa`) |
+| 23 | PhysicsBench emits one-shape bodies only, no scripted run | measurement | contacts 3,070 (hulls) vs 27,700 (boxes) for the same 1000 objects | fixed #23 (`d7da21c`) |
+| 24 | PhysicsSystem touches every DynamicBody each step and frame | speed (small) | 0.018 vs 0.008 ms a step with move events: ~1% of the step | fixed #28 (`5afb3ff`) |
+| 25 | Small items: entity id by hand, materials not live, units, dead DrawColliders, queries... | API / correctness | queries with a mask: 14.7 -> 8.4 ms per 1000 | fixed #29 (`e30ce19`), but 25G |
 
 18 and 19 together: 1000 objects from 143 to 46 ms of physics per second (3.1x). girlfriend #4's table was measured at
 dt 0.1, a step the game never uses (the pile jitters there: 3x the contacts); measure at the real step.
@@ -70,5 +72,5 @@ end of note 24.
 
 The physics notes overlap in `PhysicsSystem.cpp`, `Body.cpp`, `Collider.cpp`: fix them one at a time.
 
-**Stale:** 12 (Body move double free) and 17A (Polygon2D AABB) describe the Box2D v2 code and are fixed by the v3
-port; details at the end of 25.
+**Fixed:** 12 (Body move double free) and 17A (Polygon2D AABB) describe the Box2D v2 code and are fixed by the v3
+port (merge `880e0f1`, branch `worktree-box2d-v3`); details at the end of 25. 17's other parts are still open.
