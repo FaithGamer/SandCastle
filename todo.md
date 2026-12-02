@@ -10,15 +10,12 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
+- #22 ECS check message: hint at OnImGui → session 22-ecs-hint (autonomous)
+- #23 PhysicsBench: compound-body mode and scripted run → session 23-physics-bench (autonomous)
 
 ## Next up
-- #22 ECS check message: hint at OnImGui when no reader is live (from #20)
-  `SandCastle/src/ECS/EcsChecks.cpp`'s off-main-thread message (~line 110) only talks about ECS jobs; when no reader is
-  live, add that OnImGui runs on the render thread (queue the change for Update). Engine source. Effort: low
 Physics fixes from #21's audit (`SandCastle/sandcastle_audit/18`-`25`; girlfriend's request). One at a time: the
 physics files overlap. Each measured before/after on the same benchmark.
-- #23 PhysicsBench: compound-body emit mode and a scripted, logged run (note 23; Tests only, the user builds and
-  runs it). Effort: medium
 - #24 Physics step rate per game, and physics can be turned off (note 18; the user's answers in #21)
   Each game sets its own physics rate: `Physics::SetStepRate` (runtime too), EngineSettings `physicsStepRate` / JSON
   `physics_step_hz`; engine default 60 Hz, decoupled from Systems' fixed step so madman is untouched. The user:
