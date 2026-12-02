@@ -26,13 +26,66 @@ namespace SandCastle
 
 	Physics::Physics()
 	{
+		//Physics off: no world at all (no Box2D memory, nothing to step)
+		if (!s_enabled)
+			return;
 		b2WorldDef def = b2DefaultWorldDef();
 		def.gravity = b2Vec2{ 0, -9.81f };
 		m_world = b2CreateWorld(&def);
 	}
 	Physics::~Physics()
 	{
-		b2DestroyWorld(m_world);
+		if (B2_IS_NON_NULL(m_world) && b2World_IsValid(m_world))
+		{
+			b2DestroyWorld(m_world);
+		}
+	}
+
+	//
+	//
+	// Physics off
+	//
+	//
+
+	void Physics::SetEnabled(bool enabled)
+	{
+		s_enabled = enabled;
+		auto physics = Instance();
+		if (!enabled && B2_IS_NON_NULL(physics->m_world))
+		{
+			//Something used physics before Engine::Init turned it off
+			LOG_WARN("Physics turned off after its world was made (a Physics call before Engine::Init): destroying it.");
+			b2DestroyWorld(physics->m_world);
+			physics->m_world = b2_nullWorldId;
+		}
+		else if (enabled && B2_IS_NULL(physics->m_world))
+		{
+			b2WorldDef def = b2DefaultWorldDef();
+			def.gravity = b2Vec2{ 0, -9.81f };
+			physics->m_world = b2CreateWorld(&def);
+		}
+	}
+
+	bool Physics::IsEnabled()
+	{
+		return s_enabled;
+	}
+
+	void Physics::ReportOff(const char* call)
+	{
+		if (s_reportedOff)
+			return;
+		s_reportedOff = true;
+		LOG_ERROR("Physics is off (EngineSettings::physics = false): {0} ignored. Later physics calls are ignored too, without this error.", call);
+	}
+
+	bool Physics::World(b2WorldId& world, const char* call)
+	{
+		world = Instance()->m_world;
+		if (s_enabled && B2_IS_NON_NULL(world))
+			return true;
+		ReportOff(call);
+		return false;
 	}
 
 	//
@@ -93,16 +146,22 @@ namespace SandCastle
 
 	void Physics::RaycastClosest(RaycastResult& result, Vec2f start, Vec2f end, Bitmask16 mask)
 	{
+		b2WorldId world;
+		if (!World(world, "Physics::RaycastClosest"))
+			return;
 		RaycastContext ctx{ &result, nullptr, start, mask };
 		b2Vec2 translation{ end.x - start.x, end.y - start.y };
-		b2World_CastRay(Instance()->m_world, start, translation, QueryAll(), RaycastClosestCallback, &ctx);
+		b2World_CastRay(world, start, translation, QueryAll(), RaycastClosestCallback, &ctx);
 	}
 
 	void Physics::RaycastAll(std::vector<RaycastResult>& results, Vec2f start, Vec2f end, Bitmask16 mask)
 	{
+		b2WorldId world;
+		if (!World(world, "Physics::RaycastAll"))
+			return;
 		RaycastContext ctx{ nullptr, &results, start, mask };
 		b2Vec2 translation{ end.x - start.x, end.y - start.y };
-		b2World_CastRay(Instance()->m_world, start, translation, QueryAll(), RaycastAllCallback, &ctx);
+		b2World_CastRay(world, start, translation, QueryAll(), RaycastAllCallback, &ctx);
 	}
 
 	//Overlap queries report bodies, but Box2D reports shapes: a multi-shape
@@ -160,10 +219,13 @@ namespace SandCastle
 
 	void Physics::CircleOverlap(std::vector<OverlapResult>& results, Vec2f pos, float radius, Bitmask16 mask)
 	{
+		b2WorldId world;
+		if (!World(world, "Physics::CircleOverlap"))
+			return;
 		CircleOverlapContext ctx{ &results, {}, pos, mask };
 		b2Vec2 center = pos;
 		b2ShapeProxy proxy = b2MakeProxy(&center, 1, radius);
-		b2World_OverlapShape(Instance()->m_world, &proxy, QueryAll(), CircleOverlapCallback, &ctx);
+		b2World_OverlapShape(world, &proxy, QueryAll(), CircleOverlapCallback, &ctx);
 	}
 
 	//
@@ -207,11 +269,14 @@ namespace SandCastle
 
 	void Physics::PointInside(std::vector<OverlapResult>& results, Vec2f pos, Bitmask16 mask)
 	{
+		b2WorldId world;
+		if (!World(world, "Physics::PointInside"))
+			return;
 		PointInsideContext ctx{ &results, {}, pos, mask };
 		b2AABB aabb;
 		aabb.lowerBound = pos - 0.01f;
 		aabb.upperBound = pos + 0.01f;
-		b2World_OverlapAABB(Instance()->m_world, aabb, QueryAll(), PointInsideCallback, &ctx);
+		b2World_OverlapAABB(world, aabb, QueryAll(), PointInsideCallback, &ctx);
 	}
 
 	//
@@ -274,8 +339,13 @@ namespace SandCastle
 
 	void Physics::BodyOverlap(std::vector<OverlapResult>& results, Body* body, Bitmask16 mask)
 	{
+		b2WorldId world;
+		if (!World(world, "Physics::BodyOverlap"))
+			return;
+		if (B2_IS_NULL(body->GetB2Body()))
+			return;
 		BodyOverlapContext ctx{ &results, {}, body, mask };
-		b2World_OverlapAABB(Instance()->m_world, body->GetAABB(), QueryAll(), BodyOverlapCallback, &ctx);
+		b2World_OverlapAABB(world, body->GetAABB(), QueryAll(), BodyOverlapCallback, &ctx);
 	}
 
 	//
@@ -286,12 +356,46 @@ namespace SandCastle
 
 	int Physics::GetBodyCount()
 	{
-		return b2World_GetCounters(Instance()->m_world).bodyCount;
+		b2WorldId world;
+		if (!World(world, "Physics::GetBodyCount"))
+			return 0;
+		return b2World_GetCounters(world).bodyCount;
 	}
 
 	void Physics::Step(float deltaTime)
 	{
-		b2World_Step(Instance()->m_world, deltaTime, Instance()->m_subSteps);
+		b2WorldId world;
+		if (!World(world, "Physics::Step"))
+			return;
+		auto physics = Instance();
+		b2World_Step(world, deltaTime, physics->m_subSteps);
+		physics->m_stepSignal.Send(deltaTime);
+	}
+
+	void Physics::SetStepRate(float hz)
+	{
+		//NaN fails both comparisons: keep the current rate
+		if (!(hz >= 1.f) && !(hz < 1.f))
+		{
+			LOG_WARN("Physics::SetStepRate: invalid rate, keeping {0} Hz", Instance()->m_stepRate);
+			return;
+		}
+		Instance()->m_stepRate = hz < 1.f ? 1.f : (hz > 1000.f ? 1000.f : hz);
+	}
+
+	float Physics::GetStepRate()
+	{
+		return Instance()->m_stepRate;
+	}
+
+	float Physics::GetStepTime()
+	{
+		return 1.f / Instance()->m_stepRate;
+	}
+
+	Signal<float>* Physics::GetStepSignal()
+	{
+		return &Instance()->m_stepSignal;
 	}
 
 	void Physics::SetSubStepCount(int subSteps)
@@ -306,16 +410,27 @@ namespace SandCastle
 
 	void Physics::SetGravity(Vec2f gravity)
 	{
-		b2World_SetGravity(Instance()->m_world, gravity);
+		b2WorldId world;
+		if (!World(world, "Physics::SetGravity"))
+			return;
+		b2World_SetGravity(world, gravity);
 	}
 
 	Vec2f Physics::GetGravity()
 	{
-		return b2World_GetGravity(Instance()->m_world);
+		b2WorldId world;
+		if (!World(world, "Physics::GetGravity"))
+			return Vec2f(0, 0);
+		return b2World_GetGravity(world);
 	}
 
 	void Physics::DrawColliders(bool draw)
 	{
+		if (!s_enabled)
+		{
+			ReportOff("Physics::DrawColliders");
+			return;
+		}
 		if (draw)
 		{
 			Systems::Push<ColliderRenderDebugSystem>();
@@ -328,6 +443,8 @@ namespace SandCastle
 
 	b2WorldId Physics::GetB2World()
 	{
-		return Instance()->m_world;
+		b2WorldId world;
+		World(world, "Physics::GetB2World");
+		return world;
 	}
 }

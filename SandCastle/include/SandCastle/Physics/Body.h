@@ -178,7 +178,7 @@ namespace SandCastle
 
 	protected:
 		friend PhysicsSystem;
-		//Simulated state snapshots taken at each fixed step; the PhysicsSystem
+		//Simulated state snapshots taken at each physics step; the PhysicsSystem
 		//interpolates the entity's Transform between them every frame.
 		Vec2f m_prevPosition;
 		Vec2f m_currPosition;

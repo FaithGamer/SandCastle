@@ -51,7 +51,11 @@ namespace SandCastle
 		def.type = type;
 		def.position = position;
 		def.userData = &userData;
-		m_bodyId = b2CreateBody(Physics::GetB2World(), &def);
+		//Physics off: the body stays empty (null id), like a moved-from one
+		b2WorldId world;
+		if (!Physics::World(world, "creating a Body"))
+			return;
+		m_bodyId = b2CreateBody(world, &def);
 	}
 
 	void Body::DetachColliders()
@@ -106,6 +110,11 @@ namespace SandCastle
 
 	void Body::AddCollider(sptr<Collider> collider)
 	{
+		if (B2_IS_NULL(m_bodyId) && !Physics::IsEnabled())
+		{
+			Physics::ReportOff("Body::AddCollider");
+			return;
+		}
 		if (B2_IS_NULL(m_bodyId))
 		{
 			LOG_ERROR("Cannot add a collider to a Body with no underlying Box2D body. Use StaticBody or KinematicBody.");

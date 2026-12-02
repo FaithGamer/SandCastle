@@ -13,7 +13,8 @@ namespace SandCastle
 	/// @brief Parameters consumed by Engine::Init() to bootstrap the runtime.
 	/// Holds the application identity (used for the window title and the
 	/// roaming/save folder), where assets live on disk, the startup window
-	/// resolution and fullscreen mode, the FixedUpdate cadence, the
+	/// resolution and fullscreen mode, the FixedUpdate cadence, physics (on/off and
+	/// its own step rate), the
 	/// default texture import options applied to every loaded texture, and
 	/// the settings of the startup loading bar.
 	struct EngineSettings : public Serializable
@@ -35,6 +36,14 @@ namespace SandCastle
 		/// Job pool threads (JSON "job_threads"). 0 = automatic: cores - 2, at least 1, at most 16.
 		/// A value set here may go above 16.
 		int jobThreads = 0;
+		/// Physics on (JSON "physics", default true). False: no Box2D world, no
+		/// PhysicsSystem; Physics calls and new Bodies log one error and do nothing.
+		/// For games that don't use physics.
+		bool physics = true;
+		/// Physics steps per second (JSON "physics_step_hz", default 60), apart from
+		/// fixedUpdateTimeStep: changing one doesn't change the other. Same as
+		/// Physics::SetStepRate, which can also change it at runtime.
+		float physicsStepRate = 60.f;
 		/// Startup loading bar, up from right after Renderer2D::Init to the first frame.
 		/// Not read from the JSON settings.
 		LoadingScreenSettings loadingScreen;

@@ -33,25 +33,27 @@ body count, solver sub-steps, sleeping, continuous collision, restitution...
 Contacts grow with shapes x shapes per touching pair: compare "hulls",
 "6 boxes" and "polygon2D" at the same body count.
 
-2) PhysicsBenchRun(count, shape, seconds, fixedStep, subSteps): scripted, logged.
+2) PhysicsBenchRun(count, shape, seconds, physicsStep, subSteps): scripted, logged.
 In main.cpp, in place of the other tests: PhysicsBenchRun(1000, PhysicsBenchShape::Hulls);
 No input. girlfriend's burn pile, the same scene as the #21 audit's bench2
 (side-session notes, 21-physics-audit/bench2.cpp): 32 length units per meter,
 gravity -420, max speed 3000, a static floor, two walls and a shelf, `count`
 bodies spawned at once at seeded positions (mt19937(1234), same draws as
-bench2). It runs `seconds` of simulated time (a fixed number of fixed steps),
+bench2). It runs `seconds` of simulated time (a fixed number of physics steps,
+at the physics step rate: Physics::SetStepRate, 60 Hz by default),
 then logs (console and logfile.txt) one result block:
 
-	PhysicsBench run: n=1000 shapes=1443 mode=hulls dt=0.0100 sub=4 steps=1000 ...
+	PhysicsBench run: n=1000 shapes=1443 mode=hulls dt=0.0167 sub=4 steps=600 ...
 	  box2d step (ms/step):      avg  p50  p95  peak   <- b2World_Step alone (b2World_GetProfile)
-	  engine fixed (ms/frame):   avg  p95  peak         <- PhysicsSystem::FixedUpdate, all steps of a frame
-	  snapshot (ms/step):        avg  p95  peak         <- FixedUpdate minus b2World_Step: the per-body copy
-	  transform sync (ms/frame): avg  p95  peak         <- PhysicsSystem::Update: interpolation into Transforms
+	  physics system (ms/frame): avg  p95  peak         <- PhysicsSystem::Update: all steps of a frame + snapshot + sync
+	  around box2d (ms/frame):   avg  p95  peak         <- the same minus b2World_Step: snapshot and Transform sync
 	  per sim-second: box2d X ms, engine Y ms           <- cost of one simulated second (compares step rates)
 	  end: contacts, awake bodies, real time, steps/s
 
 The engine rows come from the Systems profiler (Systems::SetProfilingEnabled),
-which is compiled out of Distrib: run it in Release. The first step is the
+which is compiled out of Distrib: run it in Release. Since #24 the physics step
+runs in PhysicsSystem::Update (its own rate, not FixedUpdate): the engine rows
+before #24 were split into fixed/snapshot/sync; "per sim-second" compares across. The first step is the
 peak (every body spawns at once): compare avg and p95. The bench keeps running
 after the result (the pile stays on screen); close the window when done.
 
@@ -658,7 +660,7 @@ namespace PhysicsBenchImpl
 					PaletteColor((size_t)type), o.density, o.friction, o.restitution);
 			}
 
-			float dt = Time::FixedDelta();
+			float dt = Physics::GetStepTime() * Time::GetTimeScale();
 			m_stepTarget = std::max(1, (int)std::lround(m_settings.seconds / dt));
 			m_stepMs.reserve((size_t)m_stepTarget);
 
@@ -670,10 +672,12 @@ namespace PhysicsBenchImpl
 			LOG_INFO("PhysicsBench run: n={} shapes={} mode={} dt={:.4f} sub={} for {:.1f} s ({} steps)...",
 				m_settings.count, m_shapeCount, ShapeName(m_settings.shape), dt, Physics::GetSubStepCount(),
 				m_settings.seconds, m_stepTarget);
+			//Each world step, right after it (the PhysicsSystem steps in its Update)
+			Physics::GetStepSignal()->Listen(&RunSystem::OnStep, this);
 			m_clock.Restart();
 		}
 
-		void FixedUpdate() override
+		void OnStep(float)
 		{
 			if (m_done)
 				return;
@@ -695,16 +699,15 @@ namespace PhysicsBenchImpl
 			if (m_done)
 				return;
 
-			//The frame is over: both PhysicsSystem phases are in the profiler
+			//The frame is over: PhysicsSystem::Update (steps, snapshot, sync) is in the profiler
 			for (auto& profile : Systems::GetProfiles())
 			{
 				if (profile.name.find("PhysicsSystem") == std::string::npos)
 					continue;
-				m_syncMs.push_back(profile.updateMs);
-				if (m_frameSteps > 0 && m_frameExtraSteps == 0)
+				if (m_frameExtraSteps == 0)
 				{
-					m_fixedFrameMs.push_back(profile.fixedMs);
-					m_snapshotMs.push_back(std::max(0.f, profile.fixedMs - m_frameB2Ms) / (float)m_frameSteps);
+					m_systemMs.push_back(profile.updateMs);
+					m_aroundMs.push_back(std::max(0.f, profile.updateMs - m_frameB2Ms));
 				}
 				break;
 			}
@@ -723,7 +726,7 @@ namespace PhysicsBenchImpl
 
 		int GetUsedMethod() override
 		{
-			return System::Method::FixedUpdt | System::Method::LateUpdt;
+			return System::Method::LateUpdt;
 		}
 
 	private:
@@ -731,31 +734,29 @@ namespace PhysicsBenchImpl
 		{
 			b2WorldId world = Physics::GetB2World();
 			float real = m_clock.GetElapsed();
-			float dt = Time::FixedDelta();
+			float dt = Physics::GetStepTime() * Time::GetTimeScale();
 			float simSeconds = m_steps * dt;
 			b2Counters counters = b2World_GetCounters(world);
 			int awake = b2World_GetAwakeBodyCount(world);
 
 			RunStats step = RunStats::Of(m_stepMs);
-			RunStats fixed = RunStats::Of(m_fixedFrameMs);
-			RunStats snapshot = RunStats::Of(m_snapshotMs);
-			RunStats sync = RunStats::Of(m_syncMs);
+			RunStats system = RunStats::Of(m_systemMs);
+			RunStats around = RunStats::Of(m_aroundMs);
 
 			LOG_INFO("PhysicsBench run: n={} shapes={} mode={} dt={:.4f} sub={} steps={} frames={}",
 				m_settings.count, m_shapeCount, ShapeName(m_settings.shape), dt, Physics::GetSubStepCount(),
 				m_steps, m_frames);
 			LOG_INFO("  box2d step (ms/step):      avg {:.3f}, p50 {:.3f}, p95 {:.3f}, peak {:.3f}",
 				step.avg, step.p50, step.p95, step.peak);
-			if (sync.count > 0)
+			if (system.count > 0)
 			{
-				LOG_INFO("  engine fixed (ms/frame):   avg {:.3f}, p95 {:.3f}, peak {:.3f} ({} frames with steps)",
-					fixed.avg, fixed.p95, fixed.peak, fixed.count);
-				LOG_INFO("  snapshot (ms/step):        avg {:.3f}, p95 {:.3f}, peak {:.3f}",
-					snapshot.avg, snapshot.p95, snapshot.peak);
-				LOG_INFO("  transform sync (ms/frame): avg {:.3f}, p95 {:.3f}, peak {:.3f}",
-					sync.avg, sync.p95, sync.peak);
-				//Engine cost of one simulated second: every step with its snapshot, plus the sync of every frame
-				float engineMs = (step.sum + snapshot.avg * m_steps + sync.sum) / simSeconds;
+				LOG_INFO("  physics system (ms/frame): avg {:.3f}, p95 {:.3f}, peak {:.3f} ({} frames)",
+					system.avg, system.p95, system.peak, system.count);
+				LOG_INFO("  around box2d (ms/frame):   avg {:.3f}, p95 {:.3f}, peak {:.3f}",
+					around.avg, around.p95, around.peak);
+				//Engine cost of one simulated second: every frame's steps, snapshots and sync
+				//(the last frame, with extra steps past the target, is left out)
+				float engineMs = system.sum / simSeconds;
 				LOG_INFO("  per sim-second: box2d {:.1f} ms, engine path {:.1f} ms",
 					step.sum / simSeconds, engineMs);
 			}
@@ -782,9 +783,8 @@ namespace PhysicsBenchImpl
 		float m_frameB2Ms = 0.f;
 
 		std::vector<float> m_stepMs;		//b2World_Step, per step
-		std::vector<float> m_fixedFrameMs;	//PhysicsSystem::FixedUpdate, per frame (all its steps)
-		std::vector<float> m_snapshotMs;	//FixedUpdate minus b2World_Step, per step (frame average)
-		std::vector<float> m_syncMs;		//PhysicsSystem::Update, per frame
+		std::vector<float> m_systemMs;		//PhysicsSystem::Update, per frame (its steps, snapshots, sync)
+		std::vector<float> m_aroundMs;		//the same minus b2World_Step: snapshots and sync
 	};
 }
 
@@ -812,20 +812,21 @@ inline void PhysicsBench()
 /// @brief Scripted, logged run of girlfriend's burn pile (see the comment at the top).
 /// @param count Bodies, all spawned at once (100 / 1000 / 2000).
 /// @param shape What each body is made of.
-/// @param seconds Simulated time to run, in fixed steps.
-/// @param fixedStep Fixed timestep in seconds; 0 keeps the engine's (EngineSettings fixed_time_step).
+/// @param seconds Simulated time to run, in physics steps.
+/// @param physicsStep Physics step in seconds (1/60 = 60 Hz); 0 keeps the engine's
+/// (EngineSettings physics_step_hz, 60 Hz). Before #24 it was Systems' fixed step (100 Hz by default).
 /// @param subSteps Box2D solver sub-steps per step.
 inline void PhysicsBenchRun(int count = 1000, PhysicsBenchShape shape = PhysicsBenchShape::Hulls,
-	float seconds = 10.f, float fixedStep = 0.f, int subSteps = 4)
+	float seconds = 10.f, float physicsStep = 0.f, int subSteps = 4)
 {
 	using namespace SandCastle;
 
 	//girlfriend's world: 32 px per meter (before the world exists), gravity -420, max speed 3000
 	b2SetLengthUnitsPerMeter(32.f);
 	Engine::Init();
-	if (fixedStep > 0.f)
+	if (physicsStep > 0.f)
 	{
-		Systems::SetFixedUpdateTime(fixedStep);
+		Physics::SetStepRate(1.f / physicsStep);
 	}
 	Physics::SetGravity(Vec2f(0, -420.f));
 	Physics::SetSubStepCount(subSteps);

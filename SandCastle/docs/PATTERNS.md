@@ -20,15 +20,22 @@ Log
             ├─ Audio::PostAssetInit
             ├─ Renderer2D::PostAssetInit  ← picks up default shaders/materials
             ├─ Renderer2D::AddLayer("DebugLayer")
-            ├─ Physics
+            ├─ Physics        ← Box2D world + step rate (EngineSettings physics_step_hz);
+            │                   skipped when EngineSettings physics is false (no world)
             ├─ Inputs
             ├─ Ui
             ├─ Systems::Init
             ├─ ImGuiLoader (when SC_IMGUI)
             └─ default ECS systems pushed:
                SpriteRenderSystem, LineRendererSystem, WireRenderSystem,
-               AnimationSystem, PhysicsSystem, ParticleSystem, States
+               AnimationSystem, PhysicsSystem (only with physics on), ParticleSystem, States
 ```
+
+Physics doesn't step on `FixedUpdate`: the `PhysicsSystem` steps the world in its `Update`, at
+`Physics::GetStepRate()` (default 60 Hz), on its own accumulator, and interpolates the rendered Transforms
+between the last two steps. `Systems`' fixed step (`fixed_time_step`, default 100 Hz) only drives the game's
+`FixedUpdate` systems: changing one doesn't change the other. Per-step code (forces, contact events) listens to
+`Physics::GetStepSignal()`.
 
 Then `Engine::Launch()` calls `Entity::WarmAll()` (every component storage, see [Threading](#threading)) and runs `Systems::Update()` until `Engine::Stop()`. The first `Update` closes the loading bar right after `IntegratePending` has started the systems pushed during init, before it polls any event (`LoadingScreen::End`, which drops the input given while loading and holds back the keys still held). Shutdown order:
 

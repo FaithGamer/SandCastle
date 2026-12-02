@@ -6,7 +6,7 @@
 namespace SandCastle
 {
 	Time Time::delta = 0;
-	Time Time::fixedDelta = 0.1f;
+	Time Time::fixedDelta = 0.01f; //EngineSettings::fixedUpdateTimeStep default
 	float Time::timeScale = 1.f;
 	////////////////////////////
 	/// Time ///////////////////

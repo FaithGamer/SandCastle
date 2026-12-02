@@ -35,6 +35,13 @@ namespace SandCastle
 		int64_t jobs = 0;
 		if (settings.TryGet<int64_t>("job_threads", jobs))
 			jobThreads = jobs > 0 ? (int)jobs : 0;
+		//Optional: missing keys keep the defaults (physics on, 60 Hz)
+		bool physicsOn = true;
+		if (settings.TryGet<bool>("physics", physicsOn))
+			physics = physicsOn;
+		double stepHz = 0.0;
+		if (settings.TryGet<double>("physics_step_hz", stepHz))
+			physicsStepRate = (float)stepHz;
 	}
 
 	Serialized EngineSettings::Serialize()
@@ -49,6 +56,8 @@ namespace SandCastle
 		s["default_lang"] = defaultLang;
 		s["asset_folder"] = assetFolder;
 		s["job_threads"] = jobThreads;
+		s["physics"] = physics;
+		s["physics_step_hz"] = physicsStepRate;
 
 		return s;
 	}

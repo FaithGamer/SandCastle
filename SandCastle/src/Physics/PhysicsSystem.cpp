@@ -26,6 +26,37 @@ namespace SandCastle
 
 	void PhysicsSystem::Update()
 	{
+		//Physics has its own step rate, apart from Systems' fixed step. Real
+		//(unscaled) time accumulates; each step simulates stepTime * timeScale,
+		//as Systems does with FixedDelta.
+		float stepTime = Physics::GetStepTime();
+		float frameTime = (float)Time::UnscaledDelta();
+		m_accumulator += frameTime;
+		int steps = 0;
+		while (m_accumulator >= stepTime)
+		{
+			m_accumulator -= stepTime;
+			Step(stepTime * Time::GetTimeScale());
+			if (++steps >= m_maxStepsPerFrame)
+			{
+				//Steps cost more than the frame can hold: drop the rest of the
+				//time (the simulation runs in slow motion) rather than spiral.
+				if (m_accumulator >= stepTime)
+				{
+					//A single long frame (loading, a breakpoint, a window drag) isn't
+					//slow physics: drop it quietly.
+					if (!m_warnedDrop && frameTime < 0.25f)
+					{
+						m_warnedDrop = true;
+						LOG_WARN("PhysicsSystem: more than {0} physics steps in a frame ({1} Hz): time dropped, physics runs slower than real time. Warned once.",
+							m_maxStepsPerFrame, Physics::GetStepRate());
+					}
+					m_accumulator = 0.f;
+				}
+				break;
+			}
+		}
+
 		//Kinematic bodies follow their entity's transform.
 		//UpdateTransform skips bodies that didn't move.
 		Entity::View<KinematicBody, Transform>().each([](KinematicBody& body, Transform& transform)
@@ -36,10 +67,12 @@ namespace SandCastle
 			});
 
 		//Dynamic bodies drive their entity's transform. The simulation moves
-		//on the fixed timestep only; render frames in between interpolate
-		//between the last two fixed steps so motion stays smooth at any
-		//framerate, at the cost of up to one fixed step of visual latency.
-		float alpha = Systems::GetFixedUpdateAlpha();
+		//one physics step at a time; render frames in between interpolate
+		//between the last two steps so motion stays smooth at any framerate,
+		//at the cost of up to one physics step of visual latency.
+		float alpha = m_accumulator / stepTime;
+		if (alpha > 1.f)
+			alpha = 1.f;
 		Entity::View<DynamicBody, Transform>().each([alpha](DynamicBody& body, Transform& transform)
 			{
 				//Resting/sleeping bodies have prev == curr: the lerp collapses to
@@ -63,9 +96,9 @@ namespace SandCastle
 				transform.SetWorldRotation(rotation);
 			});
 	}
-	void PhysicsSystem::FixedUpdate()
+	void PhysicsSystem::Step(float deltaTime)
 	{
-		Physics::Step(Time::FixedDelta());
+		Physics::Step(deltaTime);
 
 		//Snapshot the simulated state; Update() interpolates between the last two snapshots
 		Entity::View<DynamicBody>().each([](DynamicBody& body)
@@ -84,7 +117,7 @@ namespace SandCastle
 	}
 	int PhysicsSystem::GetUsedMethod()
 	{
-		return System::Method::Updt | System::Method::FixedUpdt;
+		return System::Method::Updt;
 	}
 
 }

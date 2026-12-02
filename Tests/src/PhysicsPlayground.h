@@ -25,7 +25,7 @@ exactly, so what you see is what the physics sees.
 - D: drop a dynamic copy of the player's current shape. It falls under
   gravity, collides with the scene and the other dynamic shapes, and its
   sprite follows the simulation (DynamicBody, Transform written back by the
-  PhysicsSystem each fixed step). The kinematic player can shove it around.
+  PhysicsSystem each frame). The kinematic player can shove it around.
 - Right click: remove the last placed shape.
 - Space: toggle the player collider between circle and box
   (ClearCollider + AddCollider at runtime).

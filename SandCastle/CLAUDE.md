@@ -69,7 +69,7 @@ Shared by every game, at the repo root (`C:/dev/SandCastle`, one level up from t
 | Need | File |
 |---|---|
 | `Engine::Init`, default systems pushed by engine, shutdown order | [src/Engine.cpp](src/Engine.cpp) |
-| `EngineSettings` JSON keys (`app_name`, `resolution`, `fullscreen`, `fixed_time_step`, `texture_import`, `default_lang`, `asset_folder`, `job_threads`) | [src/EngineSettings.cpp](src/EngineSettings.cpp) |
+| `EngineSettings` JSON keys (`app_name`, `resolution`, `fullscreen`, `fixed_time_step`, `texture_import`, `default_lang`, `asset_folder`, `job_threads`, `physics` (on/off, default on), `physics_step_hz` (default 60)) | [src/EngineSettings.cpp](src/EngineSettings.cpp) |
 | Main loop `Systems::Update()` | [src/ECS/Systems.cpp](src/ECS/Systems.cpp) |
 | Startup loading bar (`LoadingScreen`, set by `EngineSettings::loadingScreen`; opened and completed by `Engine::Init`, closed by the first `Systems::Update`) | [src/Render/LoadingScreen.cpp](src/Render/LoadingScreen.cpp), see [docs/RENDERING.md](docs/RENDERING.md#startup-loading-bar) |
 | `pch.h` (engine PCH, distinct from client PCH) | [src/pch.h](src/pch.h) |
@@ -98,7 +98,7 @@ Shared by every game, at the repo root (`C:/dev/SandCastle`, one level up from t
 | Render | [Render.h](include/SandCastle/Render.h) | Renderer2D, Camera, Shader, Material, RenderOptions, Texture, Sprite, Animation/Animator, SpriteRender, LineRenderer, WireRender, Particle/ParticleEmitter, ParticleSystem, Writer (text), Window, LoadingScreen (startup bar), GpuProfiler (GPU time per render phase, non-distrib), RenderTarget/RenderTexture, VertexBuffer/IndexBuffer/UniformBuffer/VertexArray, Rect, Color, Layer, Beziers |
 | ECS | [ECS.h](include/SandCastle/ECS.h) | `Entity`, `EntityId`, `System`, `Systems`, `PointableComponent` macro, `StateMachine<T>`, `States`, `GameSys<D, A>` |
 | Input | [Input.h](include/SandCastle/Input.h) | `Inputs`, `InputMap`, `Input`/`ButtonInput`/`DirectionalInput`/`TextualInput`, `Bindings`, `Key`/`Mouse`/`Gamepad` namespaces |
-| Physics | [PhysicsEngine.h](include/SandCastle/PhysicsEngine.h) | `Physics`, `Body` (+ Static/Kinematic/Dynamic), `Collider` (`Box2D`/`Circle2D`/`Polygon2D`), raycast/overlap queries, gravity + fixed-timestep stepping, `PhysicsSystem`, `ColliderRenderDebugSystem` — wraps Box2D v3 (id-based C API) |
+| Physics | [PhysicsEngine.h](include/SandCastle/PhysicsEngine.h) | `Physics`, `Body` (+ Static/Kinematic/Dynamic), `Collider` (`Box2D`/`Circle2D`/`Polygon2D`), raycast/overlap queries, gravity, stepping at its own rate (`Physics::SetStepRate`, apart from Systems' fixed step) with interpolated Transforms, off switch (`EngineSettings::physics`), `PhysicsSystem`, `ColliderRenderDebugSystem` — wraps Box2D v3 (id-based C API) |
 | UI | [UIheader.h](include/SandCastle/UIheader.h) | `Ui` builder + `UiCanvas`/`UiTxt`/`UiBtn`/`UiAnimBtn`/`UiImg`/`UiCheckbox`/`UiLoadBar`/`UiFrame` widgets, `UiContext` |
 | Audio | [Audioheader.h](include/SandCastle/Audioheader.h) | `Audio`, `Sound`, `HighrateSound`, `SoundHandle` |
 | Steam | [Steam/Steam.h](include/SandCastle/Steam/Steam.h) | `Steam` static class + `SteamSettings` — optional Steamworks (achievements, stats, player id/name, language, DLC, overlay, Steam Deck). Opt-in via `Steam::Init` before `Engine::Launch`; every call safe no-op when disabled. `steam_api64.lib` is merged into `SandCastle.lib`; games using it only ship `vendor/steam_api64.dll`. |
@@ -142,7 +142,7 @@ Shared by every game, at the repo root (`C:/dev/SandCastle`, one level up from t
 
 ### Default systems pushed by `Engine::Init`
 
-After client-side `Init()` returns, the engine pushes (in this order): `SpriteRenderSystem`, `LineRendererSystem`, `WireRenderSystem`, `AnimationSystem`, `PhysicsSystem`, `ParticleSystem`, `States`. Client systems pushed *before* `Engine::Init` end up scheduled before these.
+After client-side `Init()` returns, the engine pushes (in this order): `SpriteRenderSystem`, `LineRendererSystem`, `WireRenderSystem`, `AnimationSystem`, `PhysicsSystem` (not when `EngineSettings::physics` is false), `ParticleSystem`, `States`. Client systems pushed *before* `Engine::Init` end up scheduled before these.
 
 ### Render layers (concept)
 

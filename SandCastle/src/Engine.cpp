@@ -71,8 +71,17 @@ namespace SandCastle
 		LOG_INFO("Initializing renderer...");
 		Renderer2D::Instance()->PostAssetInit();
 		Renderer2D::AddLayer("DebugLayer");
-		LOG_INFO("Initializing Physics...");
-		Physics::Instance();
+		if (settings.physics)
+		{
+			LOG_INFO("Initializing Physics ({0} Hz)...", settings.physicsStepRate);
+			Physics::SetEnabled(true);
+			Physics::SetStepRate(settings.physicsStepRate);
+		}
+		else
+		{
+			LOG_INFO("Physics off (EngineSettings::physics = false).");
+			Physics::SetEnabled(false);
+		}
 		LOG_INFO("Loading UI...");
 		Inputs::Instance();
 		Ui::Instance();
@@ -89,7 +98,8 @@ namespace SandCastle
 		Systems::Push<LineRendererSystem>();
 		Systems::Push<WireRenderSystem>();
 		Systems::Push<AnimationSystem>();
-		Systems::Push<PhysicsSystem>();
+		if (settings.physics)
+			Systems::Push<PhysicsSystem>();
 		Systems::Push<ParticleSystem>();
 		Systems::Push<States>();
 
