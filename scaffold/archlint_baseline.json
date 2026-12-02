@@ -1,0 +1,4 @@
+{
+  "about": "archlint baseline: old files allowed over the size limit (lines) and existing rule breaks (counts per check). --update-baseline only lowers these numbers.",
+  "files": {}
+}

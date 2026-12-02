@@ -3,6 +3,10 @@
 This repo is the SandCastle engine (C++ 2D game engine, in `SandCastle/`) plus what every SandCastle game shares:
 the master rules (`rules/`), the new-project scaffold (`scaffold/`) and the tools (`tools/`), all at the repo root.
 
+The scaffold is a game with placeholders, filled when a project is made from it (in file names and contents):
+`{{PROJECT}}` (the name), `{{GUID}}` (a new GUID, no braces), `{{SANDCASTLE}}` (this repo's root, a Windows path).
+Its `art/icon.ico` is force-added: the scaffold's own `.gitignore` ignores `art/`.
+
 Games that use it (each in its own repo):
 - **madman**, `C:/dev/madman`: public.
 - **girlfriend**, `C:/dev/girlfriend`: new.

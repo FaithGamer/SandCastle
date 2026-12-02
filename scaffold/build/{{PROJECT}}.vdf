@@ -1,0 +1,21 @@
+"AppBuild"
+{
+	"AppID" "0000000" // Replace with your Steam AppID.
+	"Desc" "Build description"
+
+	"ContentRoot" "{{PROJECT}}\" // Built game folder (output of DevSys export), relative to this file.
+	"BuildOutput" "sdk_output\" // Logs and cache, relative to this file.
+
+	"Depots"
+	{
+		"0000001" // Replace with your Depot ID.
+		{
+			"FileMapping"
+			{
+				"LocalPath" "*"
+				"DepotPath" "."
+				"recursive" "1"
+			}
+		}
+	}
+}

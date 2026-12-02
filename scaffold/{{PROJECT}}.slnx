@@ -1,0 +1,15 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="Distrib" />
+    <BuildType Name="Release" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="{{PROJECT}}.vcxproj" Id="{{GUID}}">
+    <BuildDependency Project="{{SANDCASTLE}}\SandCastle\SandCastle.vcxproj" />
+  </Project>
+  <Project Path="{{SANDCASTLE}}\SandCastle\SandCastle.vcxproj" Id="dfe64d30-3b0f-4900-ab9d-5dc225fb97d6">
+    <Build Solution="*|x64" Project="false" />
+  </Project>
+</Solution>

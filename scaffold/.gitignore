@@ -1,0 +1,16 @@
+bin/
+Debug/
+Release/
+Distrib/
+Win32/
+x64/
+.vs/
+*.vcxproj.filters
+*.vcxproj.user
+build/*
+!build/*.vdf
+!build/run_build.bat
+art/
+save/
+logfile.txt
+imgui.ini

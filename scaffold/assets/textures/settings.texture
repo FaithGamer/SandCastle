@@ -1,0 +1,21 @@
+{
+    "ImportSettings": {
+        "Filtering": "Nearest",
+        "KeepData": false,
+        "Mipmaps": false,
+        "PixelPerUnit": 1.0,
+        "Wrapping": "Clamp"
+    },
+    "Spritesheet": {
+        "Height": 20,
+        "Origin": [
+            -0.5,
+            0.5
+        ],
+        "Padding": [
+            2.0,
+            2.0
+        ],
+        "Width": 20
+    }
+}

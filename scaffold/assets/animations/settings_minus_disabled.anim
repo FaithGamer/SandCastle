@@ -1,0 +1,8 @@
+{
+    "frame_per_second": 10,
+    "frames": [
+        {
+            "sprite": "settings.png_11_0"
+        }
+    ]
+}
