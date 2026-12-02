@@ -23,7 +23,9 @@ body count, solver sub-steps, sleeping, continuous collision, restitution...
 		circle / box: one shape per body
 		hulls:     girlfriend's burn objects, 1-3 convex hulls per body
 		6 boxes:   the same objects as a 2x3 grid of offset boxes (girlfriend's old greedy boxes)
-		polygon2D: the same hulls through the engine's Polygon2D (cut into n-2 triangles)
+		polygon2D: the same hulls through the engine's Polygon2D, one per hull (n-2 triangles each before #27,
+		           one shape each since: a convex outline is one Box2D polygon)
+		hull2D:    the same hulls through one engine Hull2D per body (what girlfriend's BurnCollider does by hand)
 	* size, material: density, friction, restitution     (not retroactive)
 	* body: gravity scale, linear damping, fixed rotation, bullet (CCD)
 	* world: gravity, solver sub-steps, sleeping, continuous collision
@@ -31,7 +33,7 @@ body count, solver sub-steps, sleeping, continuous collision, restitution...
 	* clear all emitted bodies (the bucket stays)
 
 Contacts grow with shapes x shapes per touching pair: compare "hulls",
-"6 boxes" and "polygon2D" at the same body count.
+"6 boxes", "polygon2D" and "hull2D" at the same body count.
 
 2) PhysicsBenchRun(count, shape, seconds, physicsStep, subSteps): scripted, logged.
 In main.cpp, in place of the other tests: PhysicsBenchRun(1000, PhysicsBenchShape::Hulls);
@@ -62,7 +64,9 @@ after the result (the pile stays on screen); close the window when done.
 
 Shapes: Circle and Box are a one-shape baseline (24 px), Hulls is girlfriend
 today, Boxes the old 6-box version, Polygon2D what the engine's Polygon2D makes
-of the same hulls (audit note 20's before/after).
+of the same hulls (audit note 20's before/after: triangles before #27, one
+shape per hull since), Hull2D the engine collider girlfriend can replace its
+BurnCollider with (should match Hulls).
 
 */
 
@@ -77,7 +81,8 @@ namespace PhysicsBenchImpl
 		Box,		//one box (single shape)
 		Hulls,		//girlfriend's burn objects: 1-3 convex hulls
 		Boxes,		//the same objects as a 2x3 grid of offset boxes
-		Polygon2D	//the same hulls through the engine's Polygon2D (triangles)
+		Polygon2D,	//the same hulls through the engine's Polygon2D, one per hull
+		Hull2D		//the same hulls through one engine Hull2D per body
 	};
 
 	inline const char* ShapeName(BenchShape shape)
@@ -89,6 +94,7 @@ namespace PhysicsBenchImpl
 		case BenchShape::Hulls: return "hulls";
 		case BenchShape::Boxes: return "boxes";
 		case BenchShape::Polygon2D: return "polygon2D";
+		case BenchShape::Hull2D: return "hull2D";
 		}
 		return "?";
 	}
@@ -238,7 +244,7 @@ namespace PhysicsBenchImpl
 		}
 		case BenchShape::Polygon2D:
 		{
-			//One engine Polygon2D per hull: the engine cuts each into triangles
+			//One engine Polygon2D per hull (triangles before #27, one convex shape each since)
 			for (auto& hull : object.hulls)
 			{
 				std::vector<Vec2f> points;
@@ -250,6 +256,23 @@ namespace PhysicsBenchImpl
 				collider->SetMaterial(density, friction, restitution);
 				body->AddCollider(collider);
 			}
+			break;
+		}
+		case BenchShape::Hull2D:
+		{
+			//One engine Hull2D holding every hull: one shape per hull, one mass update
+			auto collider = makesptr<Hull2D>();
+			for (auto& hull : object.hulls)
+			{
+				std::vector<Vec2f> points;
+				for (auto& p : hull)
+				{
+					points.emplace_back(p.x * scale, p.y * scale);
+				}
+				collider->AddHull(points);
+			}
+			collider->SetMaterial(density, friction, restitution);
+			body->AddCollider(collider);
 			break;
 		}
 		}
@@ -393,6 +416,8 @@ namespace PhysicsBenchImpl
 			ImGui::RadioButton("6 boxes", &m_emitShape, (int)BenchShape::Boxes);
 			ImGui::SameLine();
 			ImGui::RadioButton("polygon2D", &m_emitShape, (int)BenchShape::Polygon2D);
+			ImGui::SameLine();
+			ImGui::RadioButton("hull2D", &m_emitShape, (int)BenchShape::Hull2D);
 			if (ImGui::Button("clear emitted bodies"))
 			{
 				m_clearQueued = true;

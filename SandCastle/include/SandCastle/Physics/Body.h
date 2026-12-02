@@ -36,7 +36,8 @@ namespace SandCastle
 		Bitmask16 layer;
 	};
 
-	/// @brief Wrapper around a Box2D body. Add colliders (Box2D, Circle2D, Polygon2D) to it.
+	/// @brief Wrapper around a Box2D body. Add colliders (Box2D, Circle2D, Hull2D, Polygon2D) to it; with offsets or
+	/// several hulls they make a compound body.
 	/// Use the StaticBody / KinematicBody / DynamicBody subclasses to actually create one:
 	/// - StaticBody sits at a fixed position.
 	/// - KinematicBody follows the entity's Transform with a real velocity (synced by PhysicsSystem each physics step).

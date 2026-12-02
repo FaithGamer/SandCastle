@@ -36,6 +36,27 @@ namespace PhysicsTests
 	{
 		return Approx(value.x, expected.x, epsilon) && Approx(value.y, expected.y, epsilon);
 	}
+
+	/// The corners of a regular polygon centered on the origin, counter-clockwise.
+	inline std::vector<SandCastle::Vec2f> RegularPolygon(int corners, float radius)
+	{
+		std::vector<SandCastle::Vec2f> points;
+		for (int i = 0; i < corners; i++)
+			points.push_back(SandCastle::Math::AngleToVec(360.f * i / corners) * radius);
+		return points;
+	}
+
+	/// Area of a simple polygon (either winding).
+	inline float OutlineArea(const std::vector<SandCastle::Vec2f>& points)
+	{
+		float area = 0;
+		for (size_t i = 0; i < points.size(); i++)
+		{
+			SandCastle::Vec2f p = points[i], q = points[(i + 1) % points.size()];
+			area += p.x * q.y - q.x * p.y;
+		}
+		return std::abs(area * 0.5f);
+	}
 }
 
 inline void PhysicsTest()
@@ -237,7 +258,7 @@ inline void PhysicsTest()
 		Check(!boxCollider->ColliderOverlap(farCollider.get()), "collider vs collider no overlap");
 	}
 
-	//Concave polygon collider (earcut triangulation)
+	//Concave polygon collider (triangulated, then merged into convex pieces)
 	{
 		StaticBody body(Vec2f(20, 20));
 		auto polygon = makesptr<Polygon2D>();
@@ -261,6 +282,127 @@ inline void PhysicsTest()
 		results.clear();
 		Physics::PointInside(results, Vec2f(21.5f, 21.5f));
 		Check(results.empty(), "point in L-shape notch is outside");
+	}
+
+	//Shape counts and masses (audit note 20): a convex outline is one Box2D shape, a concave one a few convex
+	//pieces (not one per triangle), with the outline's area x density as mass
+	{
+		{
+			DynamicBody body(Vec2f(500, 500));
+			auto hexagon = makesptr<Polygon2D>(RegularPolygon(6, 1.f));
+			body.AddCollider(hexagon);
+			Check(hexagon->GetShapeCount() == 1, "convex 6-point Polygon2D is one shape");
+			Check(Approx(body.GetMass(), OutlineArea(RegularPolygon(6, 1.f)), 0.01f), "convex Polygon2D mass = area x density");
+		}
+		{
+			DynamicBody body(Vec2f(500, 500));
+			std::vector<Vec2f> clockwise = { {0, 0}, {0, 1}, {1, 1}, {1, 0}, {0, 0} }; //closed, clockwise
+			auto square = makesptr<Polygon2D>(clockwise);
+			body.AddCollider(square);
+			Check(square->GetShapeCount() == 1, "clockwise closed square Polygon2D is one shape");
+			Check(Approx(body.GetMass(), 1.f, 0.01f), "clockwise square mass");
+		}
+		{
+			DynamicBody body(Vec2f(500, 500));
+			auto twelve = makesptr<Polygon2D>(RegularPolygon(12, 2.f));
+			body.AddCollider(twelve);
+			Check(twelve->GetShapeCount() == 2, "convex 12-point Polygon2D is two shapes (Box2D takes 8 corners)");
+			Check(Approx(body.GetMass(), OutlineArea(RegularPolygon(12, 2.f)), 0.01f), "12-point Polygon2D keeps its area");
+		}
+		{
+			DynamicBody body(Vec2f(500, 500));
+			std::vector<Vec2f> l = { {0, 0}, {2, 0}, {2, 1}, {1, 1}, {1, 2}, {0, 2} };
+			auto polygon = makesptr<Polygon2D>(l);
+			body.AddCollider(polygon);
+			Check(polygon->GetShapeCount() == 2, "L-shaped Polygon2D is two shapes (was 4 triangles)");
+			Check(Approx(body.GetMass(), 3.f, 0.01f), "L-shaped Polygon2D mass = area x density");
+		}
+		{
+			DynamicBody body(Vec2f(500, 500));
+			std::vector<Vec2f> u = { {0, 0}, {3, 0}, {3, 3}, {2, 3}, {2, 1}, {1, 1}, {1, 3}, {0, 3} };
+			auto polygon = makesptr<Polygon2D>(u);
+			polygon->SetMaterial(2.f, 0.6f, 0.f);
+			body.AddCollider(polygon);
+			Check(polygon->GetShapeCount() == 3, "U-shaped Polygon2D is three shapes (was 6 triangles)");
+			Check(Approx(body.GetMass(), 14.f, 0.01f), "U-shaped Polygon2D mass = area x density 2");
+		}
+		{
+			DynamicBody body(Vec2f(500, 500));
+			std::vector<Vec2f> star;
+			for (int i = 0; i < 10; i++)
+				star.push_back(Math::AngleToVec(36.f * i) * (i % 2 ? 1.f : 3.f));
+			auto polygon = makesptr<Polygon2D>(star);
+			body.AddCollider(polygon);
+			Check(polygon->GetShapeCount() > 1 && polygon->GetShapeCount() < 8,
+				"5-point star Polygon2D is fewer shapes than its 8 triangles");
+			Check(Approx(body.GetMass(), OutlineArea(star), 0.01f), "star Polygon2D keeps its area");
+		}
+	}
+
+	//Hull2D: convex hulls from points, one shape each
+	{
+		{
+			DynamicBody body(Vec2f(500, 500));
+			//A 4x3 rectangle's corners, with points inside and on its edges (ignored)
+			std::vector<Vec2f> cloud = { {1, 1}, {0, 0}, {2, 2}, {4, 0}, {2, 0}, {4, 3}, {0, 1.5f}, {0, 3}, {3, 1} };
+			auto hull = makesptr<Hull2D>(cloud);
+			Check(hull->GetPieceCount() == 1, "Hull2D of a point cloud is one piece");
+			body.AddCollider(hull);
+			Check(hull->GetShapeCount() == 1, "Hull2D makes one shape");
+			Check(Approx(body.GetMass(), 12.f, 0.01f), "Hull2D mass = hull area x density");
+			Check(hull->PointInside(Vec2f(503.9f, 502.9f)), "Hull2D covers the hull's corner");
+			Check(!hull->PointInside(Vec2f(504.5f, 501.f)), "Hull2D stops at the hull");
+		}
+		{
+			DynamicBody body(Vec2f(500, 500));
+			//Compound: two hulls on one collider (what girlfriend's BurnCollider does by hand)
+			auto hull = makesptr<Hull2D>();
+			hull->AddHull({ {-3, 0}, {-1, 0}, {-1, 1}, {-3, 1} });
+			hull->AddHull({ {1, 0}, {3, 0}, {2, 2} });
+			body.AddCollider(hull);
+			Check(hull->GetShapeCount() == 2, "compound Hull2D makes one shape per hull");
+			Check(Approx(body.GetMass(), 4.f, 0.01f), "compound Hull2D mass is the sum of its hulls");
+		}
+		{
+			DynamicBody body(Vec2f(500, 500));
+			auto hull = makesptr<Hull2D>(RegularPolygon(20, 5.f));
+			body.AddCollider(hull);
+			Check(hull->GetShapeCount() == 3, "20-corner Hull2D is cut into 3 pieces of up to 8 corners");
+			Check(Approx(body.GetMass(), OutlineArea(RegularPolygon(20, 5.f)), 0.05f), "20-corner Hull2D keeps its area");
+		}
+		{
+			DynamicBody sharp(Vec2f(500, 500));
+			sharp.AddCollider(makesptr<Hull2D>(RegularPolygon(4, 1.f)));
+			DynamicBody round(Vec2f(600, 500));
+			round.AddCollider(makesptr<Hull2D>(RegularPolygon(4, 1.f), 0.25f));
+			Check(round.GetMass() > sharp.GetMass() + 0.5f, "Hull2D radius rounds and grows the shape");
+		}
+	}
+
+	//Offset colliders: compound bodies from boxes and circles placed in the body's frame
+	{
+		{
+			StaticBody body(Vec2f(40, 40));
+			body.AddCollider(makesptr<Box2D>(Vec2f(2, 1), Vec2f(3, 0), 90.f)); //turned: 1 wide, 2 tall at (43, 40)
+			b2AABB aabb = body.GetAABB();
+			Check(Approx(aabb.lowerBound.x, 42.5f) && Approx(aabb.upperBound.x, 43.5f)
+				&& Approx(aabb.lowerBound.y, 39.f) && Approx(aabb.upperBound.y, 41.f), "offset turned Box2D AABB");
+		}
+		{
+			StaticBody body(Vec2f(40, 40));
+			body.AddCollider(makesptr<Circle2D>(1.f, Vec2f(0, 2)));
+			b2AABB aabb = body.GetAABB();
+			Check(Approx(aabb.lowerBound.x, 39.f) && Approx(aabb.upperBound.x, 41.f)
+				&& Approx(aabb.lowerBound.y, 41.f) && Approx(aabb.upperBound.y, 43.f), "offset Circle2D AABB");
+		}
+		{
+			DynamicBody body(Vec2f(500, 500));
+			body.AddCollider(makesptr<Box2D>(Vec2f(1, 1), Vec2f(-1, 0)));
+			body.AddCollider(makesptr<Box2D>(Vec2f(1, 1), Vec2f(3, 0)));
+			Check(Approx(body.GetMass(), 2.f, 0.01f), "compound of offset boxes: mass is the sum");
+			b2Vec2 center = b2Body_GetLocalCenterOfMass(body.GetB2Body());
+			Check(Approx(Vec2f(center), Vec2f(1, 0), 0.01f), "compound of offset boxes: center of mass between them");
+		}
 	}
 
 	//Kinematic transform updates

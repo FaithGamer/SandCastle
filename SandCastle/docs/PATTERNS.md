@@ -45,6 +45,12 @@ them, push what they hit and wake what they leave; its first sync, a sync at tim
 (Box2D's own teleport doesn't: a sleeping body would hang at its new place); don't call `b2Body_SetTransform` on
 `GetB2Body()`, it skips the wake and the interpolation reset.
 
+Colliders and cost: a body's colliders are in its local frame; several on one Body (offset `Box2D` and `Circle2D`,
+`Hull2D` with several hulls) make a compound body. Contacts grow with shapes x shapes per touching pair, so a pile
+costs by its shape count: a convex outline is one Box2D shape (`Hull2D`, or a convex `Polygon2D`), a concave
+`Polygon2D` a few convex pieces of up to 8 corners (triangles merged back, not one shape per triangle), and each
+collider updates the body's mass once. `Collider::GetShapeCount()` says what one made.
+
 Then `Engine::Launch()` calls `Entity::WarmAll()` (every component storage, see [Threading](#threading)) and runs `Systems::Update()` until `Engine::Stop()`. The first `Update` closes the loading bar right after `IntegratePending` has started the systems pushed during init, before it polls any event (`LoadingScreen::End`, which drops the input given while loading and holds back the keys still held). Shutdown order:
 
 ```

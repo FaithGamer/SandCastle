@@ -51,8 +51,12 @@ namespace SandCastle
 	bool ShapeOverlapsPoint(b2ShapeId shapeId, Vec2f point);
 
 	/// @brief Interface class for colliders, need to be added to a Body.
-	/// Concrete shapes: Box2D, Circle2D, Polygon2D. Geometry is fixed once
-	/// the collider has been added to a Body.
+	/// Concrete shapes: Box2D, Circle2D (both with an optional local offset), Hull2D (convex hulls) and
+	/// Polygon2D (any simple outline). Geometry is fixed once the collider has been added to a Body.
+	/// Every collider is in the body's local frame: several colliders with offsets on one Body make a compound body.
+	/// Cost: contacts grow with shapes x shapes per touching pair, so fewer Box2D shapes per body is cheaper.
+	/// GetShapeCount() says how many a collider made. A subclass creates its shapes in CreateShapes; the body's mass is
+	/// computed once, after CreateShapes (the def it receives has updateBodyMass = false).
 	class Collider
 	{
 	public:
@@ -85,9 +89,15 @@ namespace SandCastle
 		{
 			return m_body;
 		}
+		/// @brief Number of Box2D shapes this collider created on its Body (0 before AddCollider).
+		size_t GetShapeCount() const
+		{
+			return m_shapes.size();
+		}
 	protected:
 		friend Body;
-		/// @brief Create the Box2D shapes on the body. Called once by Body::AddCollider.
+		/// @brief Create the Box2D shapes on the body (add their ids to m_shapes). Called once by Body::AddCollider.
+		/// `def` has the material and filter, and updateBodyMass = false: SetBody updates the mass once afterwards.
 		virtual void CreateShapes(const b2ShapeDef& def) = 0;
 		void SetBody(Body* body, const b2Filter& filter);
 		void SetFilter(const b2Filter& filter);
@@ -117,7 +127,7 @@ namespace SandCastle
 		sptr<WireRender> wire;
 	};
 
-	/// @brief Axis-aligned box collider (Box2D polygon under the hood).
+	/// @brief Box collider: one Box2D polygon. Centered on the body, or placed at a local offset and angle.
 	class Box2D : public Collider
 	{
 
@@ -126,6 +136,9 @@ namespace SandCastle
 		Box2D();
 		Box2D(Vec2f dimensions);
 		Box2D(float width, float height);
+		/// @brief A box of `dimensions` centered at `offset` in the body's frame, turned by `angleDegrees`
+		/// (counter-clockwise). For compound bodies: several offset colliders on one Body.
+		Box2D(Vec2f dimensions, Vec2f offset, float angleDegrees = 0.f);
 
 		void SetupRender(ColliderRender* render) override;
 
@@ -136,7 +149,7 @@ namespace SandCastle
 		b2Polygon m_polygon;
 	};
 
-	/// @brief Circle collider.
+	/// @brief Circle collider. Centered on the body, or at a local offset.
 	class Circle2D : public Collider
 	{
 
@@ -144,6 +157,8 @@ namespace SandCastle
 		/// @brief Create circle of radius 1
 		Circle2D();
 		Circle2D(float radius);
+		/// @brief A circle centered at `offset` in the body's frame (compound bodies).
+		Circle2D(float radius, Vec2f offset);
 
 		void SetupRender(ColliderRender* render) override;
 
@@ -155,8 +170,43 @@ namespace SandCastle
 
 	};
 
-	/// @brief Concave polygon collider. The outline is triangulated (earcut) into
-	/// convex Box2D polygons when the collider is added to a Body.
+	/// @brief Convex hull collider: the convex hull of each point set given, in the body's frame. The cheap way to a
+	/// body of any convex outline, or (several hulls) a compound body. One Box2D polygon per hull; a hull with more
+	/// than 8 corners (Box2D's B2_MAX_POLYGON_VERTICES) is cut into a few convex pieces. Points inside the hull are
+	/// ignored, so the order doesn't matter. Close points are welded and collinear ones dropped (b2ComputeHull):
+	/// a hull of fewer than 3 distinct, non-collinear points is skipped with an error.
+	class Hull2D : public Collider
+	{
+	public:
+		/// @brief No hull yet: AddHull before adding it to a Body.
+		Hull2D();
+		/// @brief One hull around `points`. `radius` rounds its corners (Box2D rounded polygon): the shape grows by it.
+		Hull2D(std::vector<Vec2f> points, float radius = 0.f);
+
+		/// @brief Add a hull around `points` (another convex piece of a compound body). Before AddCollider only.
+		void AddHull(const std::vector<Vec2f>& points);
+		/// @brief Add a hull already computed by b2ComputeHull. Before AddCollider only.
+		void AddHull(const b2Hull& hull);
+		/// @brief Round every piece's corners by `radius` (the shape grows by it). Before AddCollider only.
+		void SetRadius(float radius);
+		/// @brief Number of convex pieces (Box2D shapes it makes): one per hull, more for hulls over 8 corners.
+		size_t GetPieceCount() const;
+
+		void SetupRender(ColliderRender* render) override;
+
+	protected:
+		void CreateShapes(const b2ShapeDef& def) override;
+
+	private:
+		std::vector<b2Hull> m_pieces;
+		float m_radius = 0.f;
+	};
+
+	/// @brief Polygon collider from an outline (a simple polygon, concave or not, either winding, no holes).
+	/// Made when the collider is added to a Body: a convex outline becomes one Box2D polygon (cut in a few pieces
+	/// over 8 corners); a concave one is triangulated (earcut) and the triangles merged into as few convex pieces of
+	/// up to 8 corners as the merge finds (Hertel-Mehlhorn), one Box2D shape each. Same area, so same mass.
+	/// For a convex shape, Hull2D says so directly and costs nothing to build.
 	class Polygon2D : public Collider
 	{
 	public:
@@ -174,7 +224,6 @@ namespace SandCastle
 		void CreateShapes(const b2ShapeDef& def) override;
 
 	private:
-		std::vector<uint32_t> BakeTriangles();
 		std::vector<std::vector<Vec2f>> m_points;
 	};
 }
