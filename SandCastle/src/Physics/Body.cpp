@@ -32,10 +32,12 @@ namespace SandCastle
 			{
 				b2DestroyBody(m_bodyId);
 			}
-			//This instance stays where it is (on its entity, if any): keep its entity
+			//This instance stays where it is: on an entity, it keeps that entity;
+			//off the ECS, it takes the other body's (as before)
 			const EntityId entity = userData.entityId;
 			MoveFrom(std::move(body));
-			userData.entityId = entity;
+			if (m_onEntity)
+				userData.entityId = entity;
 		}
 		return *this;
 	}

@@ -27,19 +27,13 @@ namespace SandCastle
 
 	//The Body's entity, set when a Body is added to an entity: queries report it
 	template <typename BodyType>
-	static void SetBodyEntity(entt::registry& registry, EntityId entity)
+	void Physics::SetBodyEntity(entt::registry& registry, EntityId entity)
 	{
-		registry.get<BodyType>(entity).userData.entityId = entity;
+		BodyType& body = registry.get<BodyType>(entity);
+		body.userData.entityId = entity;
+		body.m_onEntity = true;
 	}
 
-	template <typename BodyType>
-	static void HookBodyEntity()
-	{
-		//Once, even if the singleton is ever made again
-		auto sink = Entity::registry.on_construct<BodyType>();
-		sink.template disconnect<&SetBodyEntity<BodyType>>();
-		sink.template connect<&SetBodyEntity<BodyType>>();
-	}
 
 	//Shapes created through Body/Collider carry the Body's UserData on their Box2D body.
 	static Collider::UserData* GetShapeUserData(b2ShapeId shapeId)
@@ -171,9 +165,13 @@ namespace SandCastle
 	Physics::Physics()
 	{
 		//Every Body added to an entity knows it (queries report it), on or off
-		HookBodyEntity<StaticBody>();
-		HookBodyEntity<KinematicBody>();
-		HookBodyEntity<DynamicBody>();
+		//Once, even if the singleton is ever made again
+		Entity::registry.on_construct<StaticBody>().disconnect<&Physics::SetBodyEntity<StaticBody>>();
+		Entity::registry.on_construct<StaticBody>().connect<&Physics::SetBodyEntity<StaticBody>>();
+		Entity::registry.on_construct<KinematicBody>().disconnect<&Physics::SetBodyEntity<KinematicBody>>();
+		Entity::registry.on_construct<KinematicBody>().connect<&Physics::SetBodyEntity<KinematicBody>>();
+		Entity::registry.on_construct<DynamicBody>().disconnect<&Physics::SetBodyEntity<DynamicBody>>();
+		Entity::registry.on_construct<DynamicBody>().connect<&Physics::SetBodyEntity<DynamicBody>>();
 		//Physics off: no world at all (no Box2D memory, nothing to step)
 		if (!s_enabled)
 			return;

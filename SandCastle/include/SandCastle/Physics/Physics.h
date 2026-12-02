@@ -142,6 +142,9 @@ namespace SandCastle
 		static void ReportOff(const char* call);
 		/// Make the world with the asked worker count (m_workersAsked), wired to Jobs.
 		void CreateWorld(b2Vec2 gravity);
+		/// EnTT on_construct hook (Physics.cpp): a body added to an entity takes its id.
+		template <typename BodyType>
+		static void SetBodyEntity(entt::registry& registry, EntityId entity);
 		/// Destroy and remake the world (no bodies in it), keeping gravity; false (and a warning
 		/// naming `call`) when it has bodies.
 		bool RemakeWorld(const char* call);

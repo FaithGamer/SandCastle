@@ -11,7 +11,7 @@ Independent small items. Do them together, or pick.
 
 ## 25A — Every game must set `body->userData.entityId` by hand, and the default is a real entity
 
-**Fixed (#29):** `on_construct` hooks for the three body types, connected in `Physics`'s constructor (`src/Physics/Physics.cpp`, `HookBodyEntity`); move assignment keeps the body's entity. Manual writes still work. The default stays `EntityId(0)` for bodies outside the ECS (changing it could change what a game compares against).
+**Fixed (#29):** `on_construct` hooks for the three body types, connected in `Physics`'s constructor (`src/Physics/Physics.cpp`, `HookBodyEntity`); move assignment keeps the body's entity when it is on one (a body off the ECS takes the other's, as before). Manual writes still work. The default stays `EntityId(0)` for bodies outside the ECS (changing it could change what a game compares against).
 
 Queries report `Collider::UserData::entityId` (`src/Physics/Physics.cpp:52-66`, `MakeRaycastResult`, and the overlap
 callbacks). Nothing in the engine sets it: `Body::CreateB2Body` only points Box2D at `&userData`

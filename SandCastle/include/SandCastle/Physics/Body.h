@@ -107,7 +107,7 @@ namespace SandCastle
 		/// @brief The entity owning this body, reported by Box2D queries. Set automatically when the
 		/// body is added to an entity (Entity::Add / AddGet of StaticBody, KinematicBody or DynamicBody);
 		/// writing it by hand still works. A body outside the ECS reports EntityId(0).
-		/// Move assignment keeps this body's entity.
+		/// Move assignment keeps this body's entity when it is on one (else it takes the other's).
 		Collider::UserData userData;
 
 		/// @brief For internal use: the Body whose `userData` this is (the Box2D body's user data), or nullptr.
@@ -116,6 +116,7 @@ namespace SandCastle
 	protected:
 
 		friend PhysicsSystem;
+		friend class Physics;
 		b2Filter GetB2Filter() const;
 		/// @brief Create the underlying Box2D body, bound to this instance. Called by subclasses.
 		void CreateB2Body(b2BodyType type, Vec2f position, Bitmask16 layer);
@@ -139,6 +140,8 @@ namespace SandCastle
 		float m_rotation;
 
 		bool m_YisZ;
+		/// Set when the body is added to an entity (Physics's on_construct hooks): its entity is its own
+		bool m_onEntity = false;
 	};
 	/// @brief Will not move with the transform
 	class StaticBody : public Body
