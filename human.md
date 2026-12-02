@@ -3,6 +3,7 @@
 Tasks for the user that aren't trying something (that's qa.md) and that Claude can't do: make an asset, get a key,
 OK a cleanup. Newest first, one "- " bullet each, from workers' notes. Only the planner writes this file.
 
+- #9: hand to girlfriend's planner: set `SC_ECS_CHECKS` in girlfriend's Debug and Release (after #16 lands).
 - #15: delete `C:/dev/stb-old-sandcastle` (the old 12 MB stb clone) once your next IDE build works.
 - #8: tell madman's planner (for M7): the engine now warms every component storage itself, so madman can drop
   `Workers::WarmPools()` and its list.

@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #9 S9. Brainstorm: the job pool and the dev-build ECS checks
+Designed with the user: `Jobs` API (in `brainstorms/jobs-and-ecs-checks.md`, "The API (settled)"), EcsReader jobs
+live until waited, opt-in `SC_ECS_CHECKS`, waiting runs queued jobs, pool `hardware_concurrency()-2` capped at 16
+(`job_threads` override), wait ledger + ImGui Jobs panel, rule D crash-only line. madman's move: notes only, later.
+Became #10 (S10a, the pool) and #16 (S10b, the checks). Report: `2026-12-02-1256-brainstorm-jobs-and-ecs-checks.md`.
+
 ## 2 Dec 2026 · #15 Fix the stray `stb` gitlink
 stb vendored into git (`stb_image.h`, `stb_image_write.h`, LICENSE), stray gitlink dropped, so worktrees compile the
 renderer. Root CLAUDE.md Worktrees line updated. The main checkout's old nested stb clone moved to
