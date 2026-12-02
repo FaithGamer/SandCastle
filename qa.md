@@ -2,14 +2,6 @@
 
 Newest first. Only the planner writes this file.
 
-## #27 Colliders
-- #27: `PhysicsTest();` only, Debug build: the log ends "--Physics tests: N passed, 0 failed--" (new: shape counts
-  convex 1, L 2, U 3, 12-gon 2; masses; Hull2D; offset boxes and circles).
-- #27: bench Polygon2D, Release, `PhysicsBenchRun(1000, PhysicsBenchShape::Polygon2D);`: now shapes=1443 and box2d
-  per sim-second close to Hulls (83.2 ms). Before: check out c0b78ed, same line: about 6,200 shapes and roughly 10x
-  the box2d ms. Then back to main.
-- #27: same bench with `PhysicsBenchShape::Hull2D`: should match `Hulls` (1443 shapes, ~83 ms).
-
 ## #26 Physics teleports
 - #26: `PhysicsBench();` fill the bucket, rotate it with A/D: the pile turns with the bucket, and small shapes no
   longer pass through the walls.

@@ -17,7 +17,7 @@ physics files overlap. Each measured before/after on the same benchmark.
 Baseline (the user, 2 Dec, main before #24, Release|x64, `PhysicsBenchRun(1000, PhysicsBenchShape::Hulls)`, dt 0.01,
 sub 4): box2d step avg 2.035 / p95 3.792 / peak 17.077 ms; engine fixed avg 2.093 ms/frame; snapshot 0.056 ms;
 transform sync 0.046 ms; per sim-second box2d 203.5 ms, engine path 328.4 ms; 3026 contacts, 1000 awake.
-After #24 (60 Hz default): box2d 109.0 ms per sim-second. After #25 (4 workers): 83.2 ms.
+After #24 (60 Hz default): box2d 109.0 ms per sim-second. After #25 (4 workers): 83.2 ms. After #27: Hulls 71 ms; Polygon2D 534 -> 73 ms.
 - #32 Why Box2D on Jobs gains only 1.3x (note 19's pool gained 1.7x) (from #25)
   Suspects: every multi-ticket ParallelFor wakes all 16 pool threads (notify_all), a condition-variable wake per
   task (~10-20 a step), one allocation per task. Waiting for the user's runs at physicsWorkers 1, 2, 8 (qa.md),

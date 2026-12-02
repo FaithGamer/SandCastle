@@ -3,6 +3,11 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #27 measured
+Release, 1000 objects, 60 Hz, box2d per sim-second: Polygon2D 534 ms (6,202 shapes, 24,145 contacts, slower than real
+time) -> 73 ms (1,443 shapes, 2,905 contacts), 7.3x. Hull2D 73 ms, Hulls 71 ms. PhysicsTest: 108 passed. Note:
+`2026-12-02-2212-worker-27.md`.
+
 ## 2 Dec 2026 · #27 Colliders: convex Polygon2D, Hull2D, offset shapes (note 20)
 Polygon2D made one Box2D shape per earcut triangle (12x step cost); now a convex outline is one shape, a concave one
 convex pieces (Hertel-Mehlhorn), same area and mass. New `Hull2D` (convex hulls, compound, corner radius),
