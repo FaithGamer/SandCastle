@@ -22,6 +22,11 @@ namespace SandCastle
 		void Init();
 		/// @brief Raw access to the underlying spdlog logger (advanced usage).
 		sptr<spdlog::logger> GetLogger();
+		/// @brief How many errors (LOG_ERROR, ASSERT_LOG_ERROR, spdlog error/critical) were
+		/// logged since launch, the game's own included. Debug and Release show it on screen in
+		/// red ("3 errors, see logfile.txt"), even with the F10 ImGui overlay hidden. Always 0
+		/// in Distrib (the count is compiled out).
+		static int ErrorCount();
 	private:
 		friend sptr<Log> Singleton<Log>::Instance();
 		friend void Singleton<Log>::Kill();

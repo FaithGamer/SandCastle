@@ -216,6 +216,8 @@ All macros use `fmt`-style. Compiled out when `SandCastle_NO_LOGGING` is defined
 
 `LOG_ERROR` and `LOG_WARN` flush immediately — `LOG_INFO`/`LOG_TRACE` don't. Errors bring the logger up to an `assert` via `ASSERT_LOG_ERROR`.
 
+Everything goes to the console and to `logfile.txt` (next to the exe). Errors can't be missed in Debug and Release: every error logged (the engine's missing sprite / texture / anim / shader, a JSON load error, the game's own `LOG_ERROR`) is counted, and the count shows in red in the window's top-right corner, "3 errors, see logfile.txt". It's drawn on ImGui's foreground list, so it stays even with the F10 overlay hidden. `Log::ErrorCount()` reads it. Compiled out of Distrib (and so of a game's Demo, which links the Distrib lib): no count, nothing on screen, `ErrorCount()` returns 0. Code: a counting spdlog sink in [src/Core/Log.cpp](../src/Core/Log.cpp), drawn by `DrawErrorCount` in [src/Render/Renderer2D.cpp](../src/Render/Renderer2D.cpp).
+
 ## Profiling
 
 Wrap a region:

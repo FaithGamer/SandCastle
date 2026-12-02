@@ -26,7 +26,7 @@ Foundation utilities used everywhere. Aggregate include: [Core.h](../include/San
 | [Hardware.h](../include/SandCastle/Core/Hardware.h) | `Hardware::IsSteamDeck` | Detects via DMI vendor/product strings. |
 | [Int128.h](../include/SandCastle/Core/Int128.h) | `Int128 = boost::int128_t` | Plus a `Math::FormatCompact(Int128)` overload. |
 | [LangSignal.h](../include/SandCastle/Core/LangSignal.h) | `LangSignal { lang }` | Emitted by `Assets::langSignal` on language change. |
-| [Log.h](../include/SandCastle/Core/Log.h) | `Log` (singleton), `LOG_INFO/WARN/ERROR/TRACE`, `ASSERT_LOG_ERROR`, `LogSDLError` | Wraps spdlog. Macros become no-ops if `SandCastle_NO_LOGGING` is defined. |
+| [Log.h](../include/SandCastle/Core/Log.h) | `Log` (singleton), `LOG_INFO/WARN/ERROR/TRACE`, `ASSERT_LOG_ERROR`, `LogSDLError` | Wraps spdlog. Macros become no-ops if `SandCastle_NO_LOGGING` is defined. `Log::ErrorCount()`: errors logged so far, shown in red on screen in Debug/Release (see [PATTERNS.md#logging](PATTERNS.md#logging)). |
 | [Math.h](../include/SandCastle/Core/Math.h) | `Math::Abs/Min/Max/Sin/Cos/Lerp/Clamp/Clamp01/Sign/Repeat`, `MoveTowards`, `MoveTowardsAngle`, `DeltaAngle`, `NearestMultiple`/`FloorMultiple`/`CeilMultiple`, `RoundPow2`/`FloorPow2`/`CeilPow2`, `FloorToEven`, `Radians`/`Degrees`, `AngleToVec`/`VecToAngle`, `ScaleRangeTo`, `FormatCompact(double, int=2)`, `ToString(double/float, precision)` | Engine works in degrees. `FormatCompact` supports `1.5k`, `2.34M`, `9.99B`, ..., scientific notation past `Q`. |
 | [Noise.h](../include/SandCastle/Core/Noise.h) | `Noise` (instance) + `Noise::Noise2D(x, y, freq)` static | Wraps `siv::PerlinNoise`. |
 | [Print.h](../include/SandCastle/Core/Print.h) | `Print::mat4` | Debug-pretty-prints a 4×4 matrix to the log. |

@@ -20,6 +20,9 @@
 #include "SandCastle/Core/Math.h"
 #include "SandCastle/Core/Time.h"
 #include "SandCastle/Internal/ImGuiLoader.h"
+#ifdef SC_IMGUI
+#include <imgui/imgui.h>
+#endif
 #include <stb/stb_image_write.h>
 #include <atomic>
 #include <cstring>
@@ -37,6 +40,24 @@
 
 namespace SandCastle
 {
+#ifdef SC_IMGUI
+	//Dev builds: the errors logged so far, in red in the window's top-right corner
+	//("3 errors, see logfile.txt"), so a broken asset name can't go unnoticed in the log.
+	//Drawn on ImGui's foreground list: above every ImGui window, and even with the F10
+	//overlay hidden.
+	static void DrawErrorCount(int errors)
+	{
+		char text[64];
+		snprintf(text, sizeof(text), errors == 1 ? "%d error, see logfile.txt" : "%d errors, see logfile.txt", errors);
+		ImDrawList* drawList = ImGui::GetForegroundDrawList();
+		const float pad = 4.f;
+		const ImVec2 size = ImGui::CalcTextSize(text);
+		const ImVec2 pos(ImGui::GetIO().DisplaySize.x - size.x - pad * 3.f, pad);
+		drawList->AddRectFilled(pos, ImVec2(pos.x + size.x + pad * 2.f, pos.y + size.y + pad * 2.f), IM_COL32(0, 0, 0, 200), 3.f);
+		drawList->AddText(ImVec2(pos.x + pad, pos.y + pad), IM_COL32(255, 60, 60, 255), text);
+	}
+#endif
+
 	//SaveScreenshot's requests and its count of files not written yet. File statics, not
 	//members: a writer thread may still be counting down while the process exits.
 	static std::mutex s_screenshotLock;
@@ -519,10 +540,15 @@ namespace SandCastle
 		CaptureScreenshots();
 
 #ifdef SC_IMGUI
-		if (ImGuiLoader::enabled)
+		const int errors = Log::ErrorCount();
+		const bool imGuiEnabled = ImGuiLoader::enabled;
+		if (imGuiEnabled || errors > 0)
 		{
 			ImGuiLoader::BeginImGui();
-			Systems::Instance()->ImGuiUpdates();
+			if (imGuiEnabled)
+				Systems::Instance()->ImGuiUpdates();
+			if (errors > 0)
+				DrawErrorCount(errors);
 			GPU_PROFILE(Stamp("wait", "imgui"));
 			ImGuiLoader::EndImGui(Window::GetSize());
 			GPU_PROFILE(Stamp("imgui"));

@@ -132,6 +132,7 @@ Shared by every game, at the repo root (`C:/dev/SandCastle`, one level up from t
 | Roaming/save folder paths | [Core/Roaming.h](include/SandCastle/Core/Roaming.h) |
 | Profiling clocks | [Core/Profiling.h](include/SandCastle/Core/Profiling.h), `START_PROFILING`/`STOP_PROFILING` macros (compiled out unless `SC_PROFILING` defined) |
 | Logging macros (`LOG_INFO`/`WARN`/`ERROR`/`TRACE`, `ASSERT_LOG_ERROR`) | [Core/Log.h](include/SandCastle/Core/Log.h) |
+| On-screen error count (Debug/Release: red "3 errors, see logfile.txt", `Log::ErrorCount()`; compiled out of Distrib) | [docs/PATTERNS.md#logging](docs/PATTERNS.md#logging) |
 
 ### Components added by `Entity::CreateSprite` / `CreateAnimatedSprite`
 
