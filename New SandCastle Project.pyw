@@ -47,8 +47,14 @@ class App:
             ttk.Label(f, text="CodeSpeak isn't found at %s." % np.CODESPEAK, foreground="gray").grid(
                 row=3, column=0, columnspan=3, sticky="w")
 
-        self.create_btn = ttk.Button(f, text="Create", command=self.create)
-        self.create_btn.grid(row=4, column=0, columnspan=3, sticky="e", pady=8)
+        btns = ttk.Frame(f)
+        btns.grid(row=4, column=0, columnspan=3, sticky="e", pady=8)
+        self.vs_btn = ttk.Button(btns, text="Open in Visual Studio", command=self.open_vs)
+        self.vs_btn.pack(side="left", padx=(0, 6))
+        self.vs_btn.state(["disabled"])
+        self.create_btn = ttk.Button(btns, text="Create", command=self.create)
+        self.create_btn.pack(side="left")
+        self.sln = None
         root.bind("<Return>", lambda _e: self.create())
 
         box = ttk.Frame(f)
@@ -67,6 +73,10 @@ class App:
         if d:
             self.dest.set(os.path.normpath(d))
 
+    def open_vs(self):
+        if self.sln:
+            self.say(np.open_in_vs(self.sln))
+
     def say(self, line):
         self.lines.put(line)
 
@@ -76,6 +86,8 @@ class App:
             if line is None:
                 self.busy = False
                 self.create_btn.state(["!disabled"])
+                if self.sln:
+                    self.vs_btn.state(["!disabled"])
                 continue
             self.out.configure(state="normal")
             self.out.insert("end", line + "\n")
@@ -95,6 +107,8 @@ class App:
             self.say(problem)
             return
         self.busy = True
+        self.sln = None
+        self.vs_btn.state(["disabled"])
         self.create_btn.state(["disabled"])
         threading.Thread(target=self.run, args=(name, dest, codespeak), daemon=True).start()
 
@@ -103,6 +117,7 @@ class App:
             target = np.create(name, dest, codespeak, say=self.say)
             self.say("")
             self.say("Done: %s" % target)
+            self.sln = os.path.join(target, name + ".slnx")
             for line in np.next_steps(name, target, codespeak):
                 self.say(line)
         except np.StepError as e:

@@ -200,6 +200,44 @@ def sandcastle_commit():
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# Open in Visual Studio (the latest one, whatever Windows' .slnx association says)
+
+VSWHERE = os.path.join(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"),
+                       "Microsoft Visual Studio", "Installer", "vswhere.exe")
+
+
+def find_devenv(vswhere=VSWHERE, run=subprocess.run):
+    """Returns (devenv path, None), or (None, problem) when vswhere or devenv isn't found."""
+    if not os.path.isfile(vswhere):
+        return None, "vswhere isn't found (%s): is Visual Studio installed?" % vswhere
+    try:
+        out = run([vswhere, "-latest", "-prerelease", "-products", "*", "-property", "productPath"],
+                  capture_output=True, text=True)
+    except OSError as e:
+        return None, "vswhere failed: %s" % e
+    paths = [p.strip() for p in (out.stdout or "").splitlines() if p.strip()]
+    if not paths:
+        return None, "vswhere found no Visual Studio."
+    if not os.path.isfile(paths[0]):
+        return None, "devenv.exe isn't found (%s)." % paths[0]
+    return paths[0], None
+
+
+def open_in_vs(sln, find=find_devenv, popen=subprocess.Popen):
+    """Opens `sln` in the latest Visual Studio. Returns a line for the box."""
+    devenv, problem = find()
+    if problem:
+        return "Can't open in Visual Studio: %s" % problem
+    if not os.path.isfile(sln):
+        return "Can't open in Visual Studio: %s isn't there." % sln
+    try:
+        popen([devenv, sln])
+    except OSError as e:
+        return "Can't open in Visual Studio: %s" % e
+    return "Opening %s in %s." % (sln, devenv)
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # All steps
 
 def create(name, dest, codespeak=True, say=print):

@@ -93,5 +93,60 @@ class CreateTest(unittest.TestCase):
                 np.create("tgame", d, codespeak=False, say=lambda _l: None)
 
 
+class DevenvTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.vswhere = os.path.join(self.tmp.name, "vswhere.exe")
+        self.devenv = os.path.join(self.tmp.name, "devenv.exe")
+        for p in (self.vswhere, self.devenv):
+            open(p, "w").close()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def fake(self, stdout):
+        calls = []
+
+        def run(args, **_kw):
+            calls.append(args)
+            return subprocess.CompletedProcess(args, 0, stdout=stdout, stderr="")
+        return run, calls
+
+    def test_found(self):
+        run, calls = self.fake(self.devenv + "\r\n")
+        self.assertEqual(np.find_devenv(self.vswhere, run), (self.devenv, None))
+        self.assertIn("-latest", calls[0])
+        self.assertEqual(calls[0][-2:], ["-property", "productPath"])
+
+    def test_no_vswhere(self):
+        path, problem = np.find_devenv(os.path.join(self.tmp.name, "nope.exe"), self.fake("")[0])
+        self.assertIsNone(path)
+        self.assertIn("vswhere", problem)
+
+    def test_no_vs(self):
+        path, problem = np.find_devenv(self.vswhere, self.fake("")[0])
+        self.assertIsNone(path)
+        self.assertIn("no Visual Studio", problem)
+
+    def test_devenv_missing(self):
+        path, problem = np.find_devenv(self.vswhere, self.fake(os.path.join(self.tmp.name, "x.exe"))[0])
+        self.assertIsNone(path)
+        self.assertIn("devenv", problem)
+
+    def test_open(self):
+        sln = os.path.join(self.tmp.name, "g.slnx")
+        open(sln, "w").close()
+        launched = []
+        line = np.open_in_vs(sln, find=lambda: (self.devenv, None), popen=launched.append)
+        self.assertEqual(launched, [[self.devenv, sln]])
+        self.assertIn("Opening", line)
+
+    def test_open_problem(self):
+        launched = []
+        line = np.open_in_vs("x.slnx", find=lambda: (None, "vswhere found no Visual Studio."), popen=launched.append)
+        self.assertEqual(launched, [])
+        self.assertIn("no Visual Studio", line)
+
+
 if __name__ == "__main__":
     unittest.main()
