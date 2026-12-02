@@ -3,9 +3,7 @@
 Tasks for the user that aren't trying something (that's qa.md) and that Claude can't do: make an asset, get a key,
 OK a cleanup. Newest first, one "- " bullet each, from workers' notes. Only the planner writes this file.
 
-- #15: OK moving the main checkout's `C:/dev/SandCastle/SandCastle/include/stb` folder aside (a nested git clone of
-  stb, 12 MB), so #15's branch can merge into main; the merge puts back the 3 files the engine uses. Answer in
-  #15's session.
+- #15: delete `C:/dev/stb-old-sandcastle` (the old 12 MB stb clone) once your next IDE build works.
 - #8: tell madman's planner (for M7): the engine now warms every component storage itself, so madman can drop
   `Workers::WarmPools()` and its list.
 - #3: hand to madman's planner (for M4): add `archlint.json` and run `archlint.py --init-baseline`. With the defaults

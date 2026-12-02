@@ -26,3 +26,5 @@
   is archived (if still there).
 - (2 Dec 2026) Leftover folder from #11: `.claude/worktrees/sweet-raman-23eb6e`; delete once 11-error-count
   is archived.
+- (2 Dec 2026) Leftover folder from #15: `.claude/worktrees/trusting-shirley-10206f`; delete once 15-stb-gitlink
+  is archived.

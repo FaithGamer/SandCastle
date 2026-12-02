@@ -3,6 +3,11 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #15 Fix the stray `stb` gitlink
+stb vendored into git (`stb_image.h`, `stb_image_write.h`, LICENSE), stray gitlink dropped, so worktrees compile the
+renderer. Root CLAUDE.md Worktrees line updated. The main checkout's old nested stb clone moved to
+`C:/dev/stb-old-sandcastle` (user OK'd). Note: `2026-12-02-1228-worker-15.md`.
+
 ## 2 Dec 2026 · #11 S11. Errors you can't miss in dev builds
 Debug and Release count every logged error (engine and game, through a counting spdlog sink) and draw the count in
 red in the top-right corner, even with the F10 ImGui overlay hidden; `Log::ErrorCount()` reads it. Compiled out of
