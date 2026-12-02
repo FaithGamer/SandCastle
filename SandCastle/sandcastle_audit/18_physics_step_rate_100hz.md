@@ -50,11 +50,33 @@ madman doesn't use physics but runs a lot of gameplay on FixedUpdate (`madman/sr
 `BeamSys.cpp:85`, ...) at the default 0.01. Changing `EngineSettings::fixedUpdateTimeStep` changes madman's game
 timing: against the two-games rule.
 
+## 30 Hz checked too (after the user suggested it)
+
+Over a longer run the pile settles at 60 Hz but never at 30 Hz, so 30 Hz isn't cheaper (bench2, 1000 hulls, 20 s,
+single thread):
+
+| step | avg ms/step | ms per sim-second | awake at the end |
+|---|---|---|---|
+| 60 Hz, 4 sub-steps | 0.87 | 52 | 527 of 1000 |
+| 30 Hz, 4 sub-steps | 1.69 | 51 | 997 |
+| 30 Hz, 8 sub-steps | 1.55 | 47 | 1000 |
+
+30 Hz wins only in the first ~10 s (58 against 79 ms per second), while the pile falls. It also adds up to 33 ms of
+visual latency through the interpolation (17 ms at 60 Hz).
+
+## Decision (user, 2026-12-02)
+
+Each game sets its own physics rate. The engine gives physics its own step, apart from `Systems`' fixed step. The
+engine default stays a proposal (60 Hz, from the numbers above); girlfriend picks its own rate (the user leans to
+30 Hz with interpolation; once the setting exists, trying both in the game is cheap).
+
 ## Proposed fix task
 
-Give physics its own step rate, decoupled from `Systems`' fixed step, default **1/60 s, 4 sub-steps**:
+Give physics its own step rate, decoupled from `Systems`' fixed step, settable by each game, default
+**1/60 s, 4 sub-steps**:
 - `Physics::SetStepRate(float hz)` / `GetStepRate()` (default 60) in `include/SandCastle/Physics/Physics.h`,
-  `src/Physics/Physics.cpp`; optional EngineSettings key `physics_step_hz`.
+  `src/Physics/Physics.cpp`, callable any time (a game may change it at runtime); `EngineSettings::physicsStepRate`
+  and the JSON key `physics_step_hz`, applied by `Engine::Init`. Sub-steps stay `Physics::SetSubStepCount`.
 - `PhysicsSystem` (`src/Physics/PhysicsSystem.cpp`) keeps its own accumulator: in `Update` (not FixedUpdate) add
   `Time::Delta()`, run `Physics::Step(1/rate)` while it holds a step (cap the steps per frame like Systems does, and
   log a warning once when the cap drops time), snapshot after each step, interpolate with its own alpha instead of
