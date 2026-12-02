@@ -9,3 +9,5 @@
   `.git/worktrees/compassionate-snyder-632b06`; delete, then `git worktree prune`, once 1-codespeak-setup is archived.
 - (2 Dec 2026) Leftover folder from #2: `.claude/worktrees/eager-driscoll-d4e215` (empty); delete once
   2-master-rules is archived.
+- (2 Dec 2026) Leftover folder from #4: `.claude/worktrees/eager-chaplygin-ce27fb`; delete once 4-compile-check
+  is archived.

@@ -11,7 +11,6 @@ worker's brief is its task's full text plus that file's Decisions section. Engin
 
 ## In progress
 - #3 S3. `archlint`, `tools/archlint/` (repo root) → session 3-archlint (autonomous)
-- #4 S4. `compile_check.py` and `worktree_setup.py`, `tools/` (repo root) → session 4-compile-check (autonomous)
 
 ## Next up
 - #5 S5. The scaffold moves into SandCastle, `scaffold/` (repo root)

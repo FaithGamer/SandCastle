@@ -3,6 +3,13 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #4 S4. `compile_check.py` and `worktree_setup.py`, `tools/`
+`tools/compile_check.py` compiles only the given .cpp/.h of a game's or the engine's .vcxproj (Debug|x64, MSBuild
+via vswhere, PCH first when missing or stale, a .h compiles its .cpp + up to 5 includers, file:line output, exit 1
+on error). `tools/worktree_setup.py` makes/removes the junctions in a project's `worktree.json`. Engine CLAUDE.md
+build rules updated (Decision 21). Times in a madman worktree: first run 12 s (PCH 7.8 s), then one file 4 s;
+engine PCH 2.4 s + one file 2.8 s. Note: `2026-12-02-1201-worker-4.md`.
+
 ## 2 Dec 2026 · #2 follow-up: tabs
 `rules/files.md` now says indent with tabs (the user's choice, matching madman), not "as the game's
 .editorconfig says". Note: `2026-12-02-1205-worker-2.md`.
