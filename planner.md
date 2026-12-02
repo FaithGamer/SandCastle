@@ -35,3 +35,5 @@
   delete once 1-codespeak-setup is archived.
 - (2 Dec 2026) Handed M1-M8 + workers' madman notes + sync_rules to madman's inbox
   (`2026-12-02-1353-brainstorm-sandcastle-handoff.md`). Until madman's planner has filed it.
+- (2 Dec 2026) Leftover folder from #19: `.claude/worktrees/xenodochial-gagarin-168947` (if left); delete once
+  19-tests-bigobj is archived.

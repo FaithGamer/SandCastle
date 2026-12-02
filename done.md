@@ -3,6 +3,10 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #19 The Tests project won't build: C1128, needs /bigobj
+`Tests.vcxproj` and `scaffold/{{PROJECT}}.vcxproj` get /bigobj in every configuration (`Tests/src/main.cpp` hit
+C1128 in Debug|x64, reproduced then fixed). The engine's biggest files don't need it. Note: `2026-12-02-1458-worker-19.md`.
+
 ## 2 Dec 2026 · C1 Requests between projects (done in codespeak)
 Planners now send each other `...-request-<from>-<topic>.md` files (first line a summary, `From: · Reply to:`,
 `## What` / `## Why`) and get `...-reply-<project>-<topic>.md` back once merged; live after the user restarts
