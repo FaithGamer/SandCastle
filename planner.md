@@ -16,3 +16,5 @@
   13-rules-archlint is archived.
 - (2 Dec 2026) Leftover folder from #5: `.claude/worktrees/magical-ishizaka-0d6bf4`; delete once 5-scaffold
   is archived.
+- (2 Dec 2026) Leftover folder from #6: `.claude/worktrees/nifty-goldberg-9fbb7d`; delete once 6-sync-rules
+  is archived.

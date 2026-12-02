@@ -2,6 +2,13 @@
 
 Newest first. Only the planner writes this file.
 
+## #6 sync_rules.py
+- #6: copy `scaffold/` somewhere, fill its placeholders, `git init`, run
+  `python C:/dev/SandCastle/tools/sync_rules.py <that folder>`, open Claude Code there and accept the trust dialog.
+  Check that `sandcastle.md` loads at start, that `systems.md` loads ("Loaded" line) when you open
+  `src/system/MainSys.cpp`, and that adding `Ui::Text("x");` to `MainSys.cpp` brings back archlint's
+  "Ui:: call outside a UI file" message.
+
 ## #5 The scaffold
 - #5: make a test copy of `C:/dev/SandCastle/scaffold`. Replace `{{PROJECT}}` in file names and contents with a name,
   `{{GUID}}` with a new GUID and `{{SANDCASTLE}}` with `C:/dev/SandCastle`. Open the .slnx in Visual Studio and build
