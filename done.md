@@ -3,6 +3,11 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · C1 Requests between projects (done in codespeak)
+Planners now send each other `...-request-<from>-<topic>.md` files (first line a summary, `From: · Reply to:`,
+`## What` / `## Why`) and get `...-reply-<project>-<topic>.md` back once merged; live after the user restarts
+CodeSpeak. Reply: `2026-12-02-1410-reply-codespeak-requests-between-projects.md`.
+
 ## 2 Dec 2026 · #18 "Open in Visual Studio" button in the new-project app
 Button enabled after a successful Create opens `<name>.slnx` in the latest VS's devenv.exe (vswhere -latest),
 whatever Windows' .slnx association says. `find_devenv`/`open_in_vs` in `tools/new_project.py`, unit-tested with a

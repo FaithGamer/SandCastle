@@ -35,5 +35,3 @@
   delete once 1-codespeak-setup is archived.
 - (2 Dec 2026) Handed M1-M8 + workers' madman notes + sync_rules to madman's inbox
   (`2026-12-02-1353-brainstorm-sandcastle-handoff.md`). Until madman's planner has filed it.
-- (2 Dec 2026) Handed C1 to codespeak's inbox (`2026-12-02-1354-brainstorm-requests-between-projects.md`).
-  Until codespeak's planner has filed it.
