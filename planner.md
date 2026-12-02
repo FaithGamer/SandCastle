@@ -1,5 +1,7 @@
 # SandCastle: planner notes
 
-- (2 Dec 2026) Leftover folder from the stopped #1 worker: worktree `SandCastle/.claude/worktrees/elegant-wilbur-611bb9`,
-  branch `claude/elegant-wilbur-611bb9` (no commits), session 1-codespeak-setup
-  (`local_1ae05e67-6a80-4626-ab83-adb9547aeef8`). Delete both once that session is archived. Until then.
+- (2 Dec 2026) Leftover folders git no longer tracks but Windows wouldn't delete (permission denied):
+  `SandCastle/.claude/worktrees/elegant-wilbur-611bb9` and `.git/worktrees/{box2d-v3,elegant-wilbur-611bb9,gamesys-scope,pixel-perfect-fix}`.
+  Branch deleted. Retry deleting once nothing holds them (after a restart). Until deleted.
+- (2 Dec 2026) Grind on: at most 2 workers, each at its item's Effort (user OK'd above mine). #1 was started
+  attended before the grind. Until the user stops the grind.
