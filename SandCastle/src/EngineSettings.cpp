@@ -42,6 +42,9 @@ namespace SandCastle
 		double stepHz = 0.0;
 		if (settings.TryGet<double>("physics_step_hz", stepHz))
 			physicsStepRate = (float)stepHz;
+		int64_t workers = 0;
+		if (settings.TryGet<int64_t>("physics_workers", workers))
+			physicsWorkers = workers > 0 ? (int)workers : 0;
 	}
 
 	Serialized EngineSettings::Serialize()
@@ -58,6 +61,7 @@ namespace SandCastle
 		s["job_threads"] = jobThreads;
 		s["physics"] = physics;
 		s["physics_step_hz"] = physicsStepRate;
+		s["physics_workers"] = physicsWorkers;
 
 		return s;
 	}

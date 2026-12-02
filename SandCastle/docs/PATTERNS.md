@@ -20,7 +20,8 @@ Log
             ├─ Audio::PostAssetInit
             ├─ Renderer2D::PostAssetInit  ← picks up default shaders/materials
             ├─ Renderer2D::AddLayer("DebugLayer")
-            ├─ Physics        ← Box2D world + step rate (EngineSettings physics_step_hz);
+            ├─ Physics        ← Box2D world + step rate (EngineSettings physics_step_hz)
+            │                   + Box2D workers on the job pool (physics_workers);
             │                   skipped when EngineSettings physics is false (no world)
             ├─ Inputs
             ├─ Ui
@@ -163,7 +164,7 @@ The threads in a typical run:
 |---|---|
 | Main | Game logic. `System::Start/Update/FixedUpdate/LateUpdate/OnEvent`, ECS, Audio API, Input dispatch, Ui creation. |
 | Render | OpenGL context. `Renderer2D::*Thread()` private functions, `System::OnImGui()`. |
-| Job pool | `Jobs::Run` / `Jobs::ParallelFor` work (see [Job pool](#job-pool)). |
+| Job pool | `Jobs::Run` / `Jobs::ParallelFor` work (see [Job pool](#job-pool)), and Box2D's solver while the world steps. |
 
 `WorkerThread` ([Core/Worker.h](../include/SandCastle/Core/Worker.h)) is a generic single-thread queue you can spawn for background tasks. Used internally by `RenderQueue`. Keep it for long-lived non-ECS threads; per-frame work and ECS reads go to the job pool.
 
@@ -191,6 +192,7 @@ One shared pool ([Core/Jobs.h](../include/SandCastle/Core/Jobs.h), [src/Core/Job
 - **`JobKind::EcsReader`** marks a job that reads the registry (rule D: it only reads; it writes its own output, which the main thread applies after the wait). A reader is *live* from `Run` until it is waited (its handle's `Wait` or `Jobs::WaitEcsReaders()`), not until it finishes, so a missing wait is caught every time. `Jobs::LiveEcsReaders()` / `FirstLiveEcsReader()` give the count and the oldest one (name, and where it was run in dev builds). `Jobs::WaitEcsReaders()` waits only readers; plain jobs keep running. Call it before structural changes (create, destroy, add, remove).
 - **Wait ledger** (dev builds, not `SANDCASTLE_DISTRIB`): `Jobs::SetWaitLedger(true)` times every wait per call site x job name (ms, and "blocks": waits over 2 microseconds). `Jobs::DrainWaits(rows)` adds the rows into yours and empties the ledger. `Jobs::ShowImGui()` (call from an `OnImGui`) is a "Jobs" window: pool size, live readers, a record switch and the waits slowest first; its totals are kept apart from `DrainWaits`. Distrib has no ledger code; the `source_location` arguments are unused there.
 - Jobs are `std::function`s: one allocation per job, fine at tens a frame. Use `ParallelFor`, not a job per element.
+- **Box2D uses the pool.** While `PhysicsSystem` steps the world (in its `Update`, on the main thread), Box2D's tasks run as plain `"Box2D"` jobs (never `EcsReader`: they touch no ECS): each is a `ParallelFor` in at most `Physics::GetWorkerCount()` chunks, and Box2D's finish is the job's `Wait` (it shows in the wait ledger under `Physics.cpp`). Worker count: `Physics::SetWorkerCount` / EngineSettings `physicsWorkers` / JSON `physics_workers`, 0 = automatic `min(4, pool threads + 1)`, 1 = all on the main thread; past 4 Box2D gains little. Box2D's solver workers spin-wait on each other for the whole solve, so they can hold up to `workers` pool threads during it: other jobs queued then wait behind them. A long job already on the pool only takes away the speedup (Box2D's worker 0 can do the whole solve on the main thread). No deadlock with any pool size. How the worker index is handed out, and why it's safe: the comment above `EnqueueBox2DTask` in [src/Physics/Physics.cpp](../src/Physics/Physics.cpp) (re-check it on a Box2D update).
 
 ### ECS checks (dev builds)
 

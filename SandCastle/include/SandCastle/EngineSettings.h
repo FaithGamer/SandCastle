@@ -44,6 +44,11 @@ namespace SandCastle
 		/// fixedUpdateTimeStep: changing one doesn't change the other. Same as
 		/// Physics::SetStepRate, which can also change it at runtime.
 		float physicsStepRate = 60.f;
+		/// Box2D workers (JSON "physics_workers"): threads that step the world, the main
+		/// thread included, the others taken from the job pool. 0 = automatic:
+		/// min(4, job pool threads + 1). 1 = Box2D on the main thread only. At most 64.
+		/// Same as Physics::SetWorkerCount. Unused while physics is off.
+		int physicsWorkers = 0;
 		/// Startup loading bar, up from right after Renderer2D::Init to the first frame.
 		/// Not read from the JSON settings.
 		LoadingScreenSettings loadingScreen;

@@ -76,6 +76,9 @@ namespace SandCastle
 			LOG_INFO("Initializing Physics ({0} Hz)...", settings.physicsStepRate);
 			Physics::SetEnabled(true);
 			Physics::SetStepRate(settings.physicsStepRate);
+			// After Jobs::Start: the automatic count reads the pool size
+			Physics::SetWorkerCount(settings.physicsWorkers);
+			LOG_INFO("Physics workers: {0}.", Physics::GetWorkerCount());
 		}
 		else
 		{

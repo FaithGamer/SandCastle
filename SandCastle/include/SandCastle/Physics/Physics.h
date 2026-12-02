@@ -13,6 +13,8 @@ namespace SandCastle
 	/// Stepping: the PhysicsSystem steps the world at its own rate (SetStepRate,
 	/// EngineSettings::physicsStepRate, default 60 Hz), apart from Systems' fixed
 	/// step, and interpolates the rendered Transforms between the last two steps.
+	/// Box2D runs each step on the job pool with SetWorkerCount workers (default
+	/// min(4, pool threads + 1)), the main thread one of them.
 	///
 	/// Physics off (EngineSettings::physics = false): no Box2D world and no
 	/// PhysicsSystem. Every call that needs the world (queries, Step, gravity,
@@ -62,6 +64,16 @@ namespace SandCastle
 		/// @brief Solver sub-steps per Step call (default 4). More = more accurate stacks/contacts, more CPU.
 		static void SetSubStepCount(int subSteps);
 		static int GetSubStepCount();
+		/// @brief Box2D workers: threads that step the world, the main thread included; the
+		/// others are borrowed from the job pool (Jobs) during Step. 0 = automatic:
+		/// min(4, Jobs::ThreadCount() + 1). 1 = Box2D on the main thread only. Clamped to [0, 64].
+		/// EngineSettings::physicsWorkers (JSON "physics_workers") sets it at Engine::Init.
+		/// The world is remade to apply it, so it only applies while the world has no bodies
+		/// (else a warning, and the count stays). Box2D gains little past 4 (one big island
+		/// stays partly serial).
+		static void SetWorkerCount(int workers);
+		/// @brief The world's Box2D workers (1 = main thread only). 0 while physics is off.
+		static int GetWorkerCount();
 
 		/// @brief Add a collision layer with a custom name
 		/// Generally call this method a bunch of time before launching the engine and creating Bodies
@@ -96,12 +108,16 @@ namespace SandCastle
 		/// The world, or false (and one error, the first time) while physics is off.
 		static bool World(b2WorldId& world, const char* call);
 		static void ReportOff(const char* call);
+		/// Make the world with the asked worker count (m_workersAsked), wired to Jobs.
+		void CreateWorld(b2Vec2 gravity);
 
 		inline static bool s_enabled = true;
 		inline static bool s_reportedOff = false;
 
 		b2WorldId m_world = b2_nullWorldId;
 		int m_subSteps = 4;
+		int m_workersAsked = 0; // SetWorkerCount's value, 0 = automatic
+		int m_workers = 0;      // the world's worker count (Box2D's userTaskContext points here)
 		float m_stepRate = 60.f;
 		Signal<float> m_stepSignal;
 		Filter16 m_layers;

@@ -2,6 +2,12 @@
 #include "SandCastle/Physics/Physics.h"
 #include "SandCastle/ECS/Systems.h"
 #include "SandCastle/Physics/ColliderRenderDebugSystem.h"
+#include "SandCastle/Core/Jobs.h"
+
+#include <algorithm>
+#include <atomic>
+#include <bit>
+#include <thread>
 
 namespace SandCastle
 {
@@ -24,14 +30,125 @@ namespace SandCastle
 		return (uint16_t)b2Shape_GetFilter(shapeId).categoryBits;
 	}
 
+	//
+	//
+	// Box2D on the job pool
+	//
+	//
+	// Box2D calls EnqueueTask with a range of items and FinishTask to wait for it, both on the
+	// stepping (main) thread. Each task is one Jobs::ParallelFor in at most `workers` chunks,
+	// so at most `workers` callbacks of one task run at once (the pool's threads plus the main
+	// thread, which helps in FinishTask). Each running chunk takes a free worker index in
+	// [0, workers) from its task's own bitmask.
+	//
+	// Indices are unique within a task, not across tasks. That is enough for Box2D 3.1.1
+	// (checked in vendor/box2d-3.1.1/src): only b2CollideTask, b2FinalizeBodiesTask and
+	// b2SensorTask read the index, each is finished before the next is enqueued, and the
+	// tasks that can overlap them (b2UpdateTreesTask, b2SplitIslandTask, b2SolverTask) ignore it.
+	// Re-check this on a Box2D update.
+	//
+	// No deadlock with any pool size: the solver enqueues one task per worker, and workers
+	// 1..n spin until worker 0 ends the solve; but worker 0 can do every block alone, and
+	// FinishTask on worker 0's task (Box2D finishes it first) runs it on the main thread if no
+	// pool thread has taken it. Box2D tasks touch no ECS: they are Plain jobs, never EcsReader.
+
+	namespace
+	{
+		struct Box2DTask
+		{
+			b2TaskCallback* fn = nullptr;
+			void* context = nullptr;
+			int workers = 1;
+			std::atomic<uint64_t> busy{ 0 }; // worker indices in use by this task's chunks
+			JobHandle handle;
+		};
+
+		uint32_t TakeWorkerIndex(Box2DTask& t)
+		{
+			const uint64_t all = t.workers >= 64 ? ~0ull : ((1ull << t.workers) - 1);
+			uint64_t busy = t.busy.load(std::memory_order_relaxed);
+			for (;;)
+			{
+				const uint64_t idle = ~busy & all;
+				if (idle == 0)
+				{
+					//Can't happen: a task has at most `workers` chunks
+					std::this_thread::yield();
+					busy = t.busy.load(std::memory_order_relaxed);
+					continue;
+				}
+				const int index = std::countr_zero(idle);
+				if (t.busy.compare_exchange_weak(busy, busy | (1ull << index), std::memory_order_acquire, std::memory_order_relaxed))
+					return (uint32_t)index;
+			}
+		}
+
+		void* EnqueueBox2DTask(b2TaskCallback* fn, int itemCount, int minRange, void* taskContext, void* userContext)
+		{
+			if (itemCount <= 0)
+				return nullptr;
+			const int workers = *static_cast<const int*>(userContext);
+			//Chunks of at least ceil(itemCount / workers): never more chunks than workers
+			const int perWorker = (itemCount + workers - 1) / workers;
+			const int chunk = std::max(std::max(minRange, 1), perWorker);
+			//A single chunk that Box2D finishes right away: run it here (nullptr = done).
+			//Single-item tasks (tree update, island split, solver workers) still go to the
+			//pool: Box2D overlaps them with other work.
+			if (itemCount > 1 && chunk >= itemCount)
+			{
+				fn(0, itemCount, 0, taskContext);
+				return nullptr;
+			}
+			auto* t = new Box2DTask();
+			t->fn = fn;
+			t->context = taskContext;
+			t->workers = workers;
+			t->handle = Jobs::ParallelFor("Box2D", (size_t)itemCount, (size_t)chunk, [t](size_t begin, size_t end)
+				{
+					const uint32_t index = TakeWorkerIndex(*t);
+					t->fn((int)begin, (int)end, index, t->context);
+					t->busy.fetch_and(~(1ull << index), std::memory_order_release);
+				});
+			return t;
+		}
+
+		void FinishBox2DTask(void* userTask, void* userContext)
+		{
+			(void)userContext;
+			auto* t = static_cast<Box2DTask*>(userTask);
+			t->handle.Wait();
+			delete t;
+		}
+
+		int AutoWorkerCount()
+		{
+			return std::min(4, Jobs::ThreadCount() + 1);
+		}
+	}
+
+	void Physics::CreateWorld(b2Vec2 gravity)
+	{
+		m_workers = m_workersAsked > 0 ? m_workersAsked : AutoWorkerCount();
+		m_workers = std::clamp(m_workers, 1, 64);
+		b2WorldDef def = b2DefaultWorldDef();
+		def.gravity = gravity;
+		//One worker: Box2D's own serial path, no pool
+		if (m_workers > 1)
+		{
+			def.workerCount = m_workers;
+			def.enqueueTask = EnqueueBox2DTask;
+			def.finishTask = FinishBox2DTask;
+			def.userTaskContext = &m_workers;
+		}
+		m_world = b2CreateWorld(&def);
+	}
+
 	Physics::Physics()
 	{
 		//Physics off: no world at all (no Box2D memory, nothing to step)
 		if (!s_enabled)
 			return;
-		b2WorldDef def = b2DefaultWorldDef();
-		def.gravity = b2Vec2{ 0, -9.81f };
-		m_world = b2CreateWorld(&def);
+		CreateWorld(b2Vec2{ 0, -9.81f });
 	}
 	Physics::~Physics()
 	{
@@ -57,13 +174,39 @@ namespace SandCastle
 			LOG_WARN("Physics turned off after its world was made (a Physics call before Engine::Init): destroying it.");
 			b2DestroyWorld(physics->m_world);
 			physics->m_world = b2_nullWorldId;
+			physics->m_workers = 0;
 		}
 		else if (enabled && B2_IS_NULL(physics->m_world))
 		{
-			b2WorldDef def = b2DefaultWorldDef();
-			def.gravity = b2Vec2{ 0, -9.81f };
-			physics->m_world = b2CreateWorld(&def);
+			physics->CreateWorld(b2Vec2{ 0, -9.81f });
 		}
+	}
+
+	void Physics::SetWorkerCount(int workers)
+	{
+		auto physics = Instance();
+		physics->m_workersAsked = std::clamp(workers, 0, 64);
+		if (B2_IS_NULL(physics->m_world))
+			return; //Off, or not made yet: applies when the world is made
+		const int wanted = std::clamp(physics->m_workersAsked > 0 ? physics->m_workersAsked : AutoWorkerCount(), 1, 64);
+		if (wanted == physics->m_workers)
+			return;
+		if (b2World_GetCounters(physics->m_world).bodyCount > 0)
+		{
+			LOG_WARN("Physics::SetWorkerCount({0}): the world already has bodies, keeping {1} workers. Set it before making bodies (EngineSettings::physicsWorkers).",
+				workers, physics->m_workers);
+			return;
+		}
+		//No bodies, so nothing holds the old world's ids: remake it, keeping gravity
+		const b2Vec2 gravity = b2World_GetGravity(physics->m_world);
+		b2DestroyWorld(physics->m_world);
+		physics->CreateWorld(gravity);
+	}
+
+	int Physics::GetWorkerCount()
+	{
+		auto physics = Instance();
+		return B2_IS_NULL(physics->m_world) ? 0 : physics->m_workers;
 	}
 
 	bool Physics::IsEnabled()
