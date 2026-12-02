@@ -34,3 +34,5 @@
   is archived.
 - (2 Dec 2026) Leftover folder from #17: `.claude/worktrees/objective-proskuriakova-f72081`; delete once
   17-latest-vs is archived.
+- (2 Dec 2026) Leftover folder from #18: `.claude/worktrees/suspicious-brattain-8c5305` (if left); delete once
+  18-open-in-vs is archived.

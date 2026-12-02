@@ -3,6 +3,11 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #18 "Open in Visual Studio" button in the new-project app
+Button enabled after a successful Create opens `<name>.slnx` in the latest VS's devenv.exe (vswhere -latest),
+whatever Windows' .slnx association says. `find_devenv`/`open_in_vs` in `tools/new_project.py`, unit-tested with a
+faked vswhere. Note: `2026-12-02-1338-worker-18.md`.
+
 ## 2 Dec 2026 · #17 Toolchain on the latest Visual Studio
 Engine's last v143 configs (Win32) moved to v145; VCProjectVersion 18.0 in the engine, Tests, scaffold, imgui,
 box2d, glad; root SandCastle.sln says Version 18; scaffold .slnx names VS 18 (OpenWith). New projects opened in VS

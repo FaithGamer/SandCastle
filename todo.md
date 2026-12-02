@@ -10,7 +10,6 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #18 "Open in Visual Studio" button in the new-project app → session 18-open-in-vs (autonomous)
 
 ## Next up
 - #12 S12. Retire `C:\dev\template`

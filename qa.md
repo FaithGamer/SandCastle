@@ -2,6 +2,9 @@
 
 Newest first. Only the planner writes this file.
 
+## #18 Open in Visual Studio button
+- #18: make a project with `New SandCastle Project.pyw`, click "Open in Visual Studio": it opens in VS 18.
+
 ## #17 Latest Visual Studio
 - #17: double-click `New SandCastle Project.pyw`, make a project, open its .slnx: it opens in the latest Visual
   Studio (after the association change in human.md) and builds Debug|x64.
