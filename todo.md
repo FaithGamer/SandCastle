@@ -10,17 +10,11 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
+- #24 Physics step rate per game, physics off → session 24-physics-rate (autonomous)
 
 ## Next up
 Physics fixes from #21's audit (`SandCastle/sandcastle_audit/18`-`25`; girlfriend's request). One at a time: the
 physics files overlap. Each measured before/after on the same benchmark.
-- #24 Physics step rate per game, and physics can be turned off (note 18; the user's answers in #21)
-  Each game sets its own physics rate: `Physics::SetStepRate` (runtime too), EngineSettings `physicsStepRate` / JSON
-  `physics_step_hz`; engine default 60 Hz, decoupled from Systems' fixed step so madman is untouched. The user:
-  "games should be able to set their own settings for physics rate". Also: `EngineSettings::physics` (JSON
-  `physics`, default true): when false, no Box2D world (`src/Engine.cpp:75`), no PhysicsSystem (`:92`), no physics
-  workers; `Physics::` calls log an error once instead of crashing. Done when madman can run with physics off and
-  girlfriend is unchanged. Effort: medium
 - #25 Box2D world on the Jobs pool: workerCount / enqueueTask / finishTask, a `Jobs::WorkerIndex()` (note 19).
   Physics threads settable per project (the user's words): EngineSettings `physicsWorkers` / JSON `physics_workers`,
   default min(4, Jobs threads + 1). Effort: high
