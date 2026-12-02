@@ -20,3 +20,5 @@
   is archived.
 - (2 Dec 2026) Leftover folder from #7: `.claude/worktrees/sweet-cori-de2c75`; delete once 7-new-project-app
   is archived.
+- (2 Dec 2026) Leftover folder from #8: `.claude/worktrees/charming-roentgen-7792ff`; delete once 8-pool-warming
+  is archived.

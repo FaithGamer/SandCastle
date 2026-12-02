@@ -3,6 +3,14 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 2 Dec 2026 · #8 S8. Threading A: automatic pool warming
+Every `Entity` template that reaches a storage lists its type at start (`StorageWarmer<T>`); `Engine::Launch()`
+calls `Entity::WarmAll()` on the main thread before the first frame; Debug logs an error when a task reads a
+storage that doesn't exist yet. Zero cost: Release `Entity::Get<T>()` is the same 38 instructions before and after
+(only a start-up initializer added). Also fixed `Entity::View` with `entt::exclude` (excluded types were required
+too; views were always empty). Test `Tests/src/PoolWarmTest.h`; PATTERNS.md, MODULES.md, engine CLAUDE.md,
+`threading.md` rule 7, `sandcastle.md` hard rule 7 updated. Note: `2026-12-02-1217-worker-8.md`.
+
 ## 2 Dec 2026 · #7 S7. The one-click new-project app
 `New SandCastle Project.pyw` at the repo root (tkinter, no console), steps in `tools/new_project.py` (also a CLI):
 copy and fill the scaffold, sync_rules, optional CodeSpeak `workflow.adopt` plus the Worktrees lines, git init and a

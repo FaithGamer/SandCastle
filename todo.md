@@ -10,9 +10,11 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #8 S8. Threading A: automatic pool warming (engine source) → session 8-pool-warming (autonomous)
 
 ## Next up
+- #14 Silence warning C4834 in `Entity::Add` (from #8)
+  `Entity::Add` discards `get_or_emplace`'s `[[nodiscard]]` result: C4834 in every file that includes `Entity.h`.
+  Add `(void)registry.get_or_emplace<...>`. One line, engine source. Effort: low
 - #9 S9. Brainstorm: the job pool and the dev-build ECS checks (B' and C)
   After: #8. A brainstorm with the user, not a worker.
 - #10 S10. Threading B' and C (engine source)

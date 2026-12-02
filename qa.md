@@ -2,6 +2,13 @@
 
 Newest first. Only the planner writes this file.
 
+## #8 Automatic pool warming
+- #8: build the Tests project (Debug|x64), uncomment `PoolWarmTest();` in `Tests/src/main.cpp` (comment out
+  `Benchmark2();`), run it: the log ends with "Pool warming: N passed, 0 failed", and shows exactly one expected
+  error about `PoolWarmTests::Cold` (the Debug check, tested on purpose). In Release, the same with no error.
+- #8: build madman (Debug and Release): it compiles unchanged, and its log shows "Component storages warmed: N types."
+  at startup.
+
 ## #7 The one-click new-project app
 - #7: double-click `C:/dev/SandCastle/New SandCastle Project.pyw`, make a throwaway (e.g. `scratchgame` in `C:/dev`,
   CodeSpeak ticked): the box lists 4 steps and the next steps. Open `scratchgame.slnx` in Visual Studio, build and run

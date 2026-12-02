@@ -2,6 +2,8 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (2 Dec 2026) A component type reached only through the raw `Entity::registry` (not an `Entity` template) isn't
+  warmed automatically; the rules say to go through `Entity` (#8's note)
 - (2 Dec 2026) #6's live Claude session check wasn't run (headless `claude -p` said "OAuth session expired"); the
   hook commands were run by hand and gave archlint's message (#6's note)
 - (2 Dec 2026) The scaffold's `.gitignore` ignores `art/`, so a worktree has no `art/icon.ico`: a full build there
