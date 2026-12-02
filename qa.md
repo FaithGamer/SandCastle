@@ -22,9 +22,6 @@ Newest first. Only the planner writes this file.
   at startup.
 
 ## #7 The one-click new-project app
-- #7: double-click `C:/dev/SandCastle/New SandCastle Project.pyw`, make a throwaway (e.g. `scratchgame` in `C:/dev`,
-  CodeSpeak ticked): the box lists 4 steps and the next steps. Open `scratchgame.slnx` in Visual Studio, build and run
-  Debug|x64: the empty scene shows. CodeSpeak sees it as a workflow project. Then delete the folder.
 - #7: try a bad name (`my game`) and a non-empty folder: it refuses with a short reason.
 
 ## #6 sync_rules.py
