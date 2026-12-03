@@ -27,7 +27,6 @@
 #include "PoolWarmTest.h"
 #include "JobsTest.h"
 #include "EcsChecksTest.h"
-#include "LayerCropTest.h"
 
 using namespace SandCastle;
 
@@ -47,7 +46,6 @@ int main()
 	//Signals();
 	//FontTest();
 	//LayerTest();
-	//LayerCropTest(); //letterbox crop on fixed-height and art layers (#37)
 	//PixPerfectGame();
 	//SubTexture();
 	//FrameTest();
