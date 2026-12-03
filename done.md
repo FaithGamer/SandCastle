@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 3 Dec 2026 · #40 "Session data" in the Data-scope rule (the user)
+A third sanctioned Data case: life follows an event (New game / Quit to menu, survives Menu -> Resume):
+CreateData/DeleteData in the event handler, never in Push* Enter/Exit, with a comment. In rules/systems.md, hard
+rule 8, PATTERNS.md (example) and archlint's README; archlint already let it through, now tested (SessionSys
+sample). girlfriend asked to run sync_rules (not madman). Note: `2026-12-03-1200-worker-40.md`.
+
 ## 3 Dec 2026 · #37 Letterbox crop right on fixed-height layers; AddArtLayer (girlfriend's request)
 Merged 91c7fcf. The scene UBO's winSize/targetSize follow the target drawn into (a fixed-height layer's own pixels),
 so uCropMask cuts the right rows on a layer shorter than the window (Steam Deck 16:10). No shader change: no game's
