@@ -69,6 +69,8 @@ every frame in every state, and never push it to a state machine as well.
   (before any system's Enter handlers) and deletes it on leaving it (after the Exit handlers); moving between two
   states of the scope keeps it. Leaving the scope resets everything. Never `CreateData()` in an Enter handler or
   `DeleteData()` in an Exit handler (archlint `data-scope`), and a scoped system never calls either itself.
+  madman predates this rule: its existing systems keep the manual pattern and are never migrated (archlint's
+  `data-scope` is off there; projects turn it on with `"data_scope": true` in `archlint.json`).
   Engine details: `SandCastle/docs/PATTERNS.md`, "Data scope".
 - **Another state** (a main-menu system): `SetScope(GameState::Menu)`.
 - **App-scoped** (settings, saves): `CreateData()` in `OnStart`, never deleted, with a comment saying why it's

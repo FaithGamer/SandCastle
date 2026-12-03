@@ -1,3 +1,4 @@
 {
-  "limits": { ".cpp": 1500, ".h": 400 }
+  "limits": { ".cpp": 1500, ".h": 400 },
+  "data_scope": true
 }

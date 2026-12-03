@@ -95,6 +95,17 @@ class Samples(unittest.TestCase):
         self.assertEqual([(p.check, p.line) for p in got], [("data-scope", 17)])
         self.assertIn("calls SetScope", got[0].msg)
 
+    def test_data_scope_off_by_default(self):
+        root = tempfile.mkdtemp(prefix="archlint_")
+        try:
+            shutil.copytree(os.path.join(SAMPLES, "src"), os.path.join(root, "src"))
+            with open(os.path.join(root, "archlint.json"), "w") as f:
+                f.write("{}")
+            self.assertEqual(found("src/system/BadScopeSys.cpp", root=root), [])
+            self.assertEqual(found("src/system/ScopedSys.cpp", root=root), [])
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
     def test_glsl_reserved(self):
         self.assertEqual(found("assets/shaders/good.frag"), [])
         got = problems("assets/shaders/bad.frag")

@@ -21,7 +21,7 @@ The other rule files load by themselves when you read or edit a matching file.
 7. Storages are warmed by the engine: reach components through `Entity`, never the raw `Entity::registry` (`threading.md`).
 8. A state-bound method is never named `Update`, `FixedUpdate` or `LateUpdate`.
    Data that lives with a state uses `SetScope(state)` in `LinkCallbacks`, never `CreateData`/`DeleteData` in Enter/Exit
-   handlers; manual only for app-wide Data, with a comment why (`systems.md`).
+   handlers; manual only for app-wide Data, with a comment why (`systems.md`). madman's existing systems stay manual.
 9. `Ui::` only in `*Ui.cpp`, `InitUI.cpp` and DevSys. Raw ImGui only in `DevSys::OnImGui()`.
 10. Tuning numbers live only in `assets/balance/*.json`. Variants are `int` indices in JSON array order.
 11. Shaders: nothing the GLSL spec leaves undefined, even if NVIDIA renders it (`shaders.md`).

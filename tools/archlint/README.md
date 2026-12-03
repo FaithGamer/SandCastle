@@ -34,7 +34,7 @@ Hook commands (S6 writes them into each game's `.claude/settings.json`):
 | `assets-get` | `src/**` | `Assets::Get` only inside `LoadAssets` or a `Load*` function (lambdas inside one count). `Assets::Get<Textual>` is allowed anywhere (`assets_get_types_allowed`: text follows the language). `Init*.cpp` is exempt by default. | systems.md |
 | `ui-call` | `src/**` | `Ui::` only in `*Ui.cpp`, `InitUI.cpp` and `DevSys*` (`ui_files`). | ui.md |
 | `update-name` | `src/**` | No method named `Update` / `FixedUpdate` / `LateUpdate` passed to a `Push*` state callback (it would override `System::Update`). | systems.md |
-| `data-scope` | `src/**` | No `CreateData()` / `DeleteData()` inside a method passed to a `Push*` state callback (`PushEnter(GameState::Run, &XSys::OnEnterRun)`, defined in the same file): state-bound Data uses `SetScope` in `LinkCallbacks`. In a file that calls `SetScope`, no `CreateData` / `DeleteData` at all. App-wide Data created in `OnStart` is fine. Calls hidden in a helper, or a handler defined in another file, aren't seen. | systems.md |
+| `data-scope` | `src/**`, only with `"data_scope": true` | No `CreateData()` / `DeleteData()` inside a method passed to a `Push*` state callback (`PushEnter(GameState::Run, &XSys::OnEnterRun)`, defined in the same file): state-bound Data uses `SetScope` in `LinkCallbacks`. In a file that calls `SetScope`, no `CreateData` / `DeleteData` at all. App-wide Data created in `OnStart` is fine. Calls hidden in a helper, or a handler defined in another file, aren't seen. | systems.md |
 | `glsl-reserved` | `assets/shaders/**` | No GLSL reserved word (`active`, `filter`, `input`, `sample`...) used as a name. | shaders.md |
 | `numbered-name` | `src/**` | No numbered file name (`XSys2.cpp`). Encoding / math names (`Utf8`, `Vec2`...) are allowed (`numbered_allow`). Never baselined. | files.md |
 | `size` | `src/**` | `.cpp` over 1,500 lines, `.h` over 400 (`limits`). A baseline file may grow by `max(50 lines, 2%)` (`baseline_margin`). | files.md |
@@ -60,6 +60,7 @@ Every key is optional; these are the defaults. Dictionaries merge with the defau
                      "Sha256*", "Base64*", "Float16*", "Crc32*"],
   "ignore": [],
   "exempt": { "assets-get": ["Init*.cpp"] },
+  "data_scope": false,
   "rules_master": null,
   "rules_copy_dir": ".claude/rules/sandcastle"
 }
@@ -68,6 +69,8 @@ Every key is optional; these are the defaults. Dictionaries merge with the defau
 - Globs match the path from the project root (`src/system/DevSys.cpp`); a glob without `/` also matches the file
   name alone.
 - `ignore`: files never checked. `exempt`: `{check id: [globs]}`, files one check skips.
+- `data_scope`: turns the `data-scope` check on. Off by default: madman predates the SetScope rule and keeps its
+  manual pattern. The scaffold (every new game) and girlfriend turn it on.
 - `rules_master`: the master rules folder; default `rules/` at the SandCastle repo root (next to `tools/`).
 
 ## archlint_baseline.json

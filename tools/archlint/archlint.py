@@ -35,6 +35,9 @@ DEFAULT_CONFIG = {
                        "Sha256*", "Base64*", "Float16*", "Crc32*"],
     "ignore": [],
     "exempt": {"assets-get": ["Init*.cpp"]},
+    # Opt-in: the SetScope rule came after madman's systems, and madman keeps its manual pattern (it never changes
+    # for this rule). New games (the scaffold) and girlfriend turn it on in their archlint.json.
+    "data_scope": False,
     "rules_master": None,
     "rules_copy_dir": ".claude/rules/sandcastle",
 }
@@ -486,6 +489,8 @@ def check_cpp(relpath, text, cfg):
                                 "name it On<State>%s" % (m.group(2), m.group(1), m.group(2), m.group(2))))
 
     # CreateData / DeleteData in a state callback (or next to SetScope): state-bound Data uses SetScope
+    if not cfg.get("data_scope"):
+        return problems
     handlers = {}
     for m in PUSH_HANDLER_RE.finditer(code):
         handlers.setdefault(m.group(2), "Push" + m.group(1))

@@ -182,6 +182,7 @@ The engine then owns `_d`'s lifetime: `CreateData()` runs when the machine enter
 - A system whose Data lives with a state (or a set of states) uses `SetScope`. Never `CreateData` in an Enter handler and `DeleteData` in an Exit handler: that is easy to get wrong when states are left and re-entered (a main menu, a restart), and every Enter handler of every system can rely on scoped data already being alive.
 - Manual `CreateData` / `DeleteData` only for app-wide Data (a settings system: created in `OnStart`, never deleted), with a comment saying why.
 - One scope per system, one enum type; a scoped system never calls `CreateData`/`DeleteData` itself.
+- madman predates the rule and keeps its manual systems as they are (the check is opt-in: `"data_scope": true` in a game's `archlint.json`; the scaffold sets it).
 
 Under the hood this is `StateMachine<T>::PushScope(states, onEnterScope, onExitScope)`, usable directly for non-data scope needs.
 
