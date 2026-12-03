@@ -83,6 +83,18 @@ class Samples(unittest.TestCase):
         self.assertEqual(found("src/system/BadUpdateSys.cpp"),
                          [("update-name", 6), ("update-name", 7), ("update-name", 9)])
 
+    def test_data_scope(self):
+        self.assertEqual(found("src/system/GoodSys.cpp"), [])
+        self.assertEqual(found("src/system/AppDataSys.cpp"), [])   # app-wide CreateData in OnStart is fine
+        got = problems("src/system/BadScopeSys.cpp")
+        self.assertEqual([(p.check, p.line) for p in got], [("data-scope", 13), ("data-scope", 19)])
+        self.assertIn("CreateData() in OnEnterRun(), a PushEnter state callback", got[0].msg)
+        self.assertIn("DeleteData() in OnExitRun(), a PushExit", got[1].msg)
+        self.assertIn("(systems.md)", got[0].text())
+        got = problems("src/system/ScopedSys.cpp")
+        self.assertEqual([(p.check, p.line) for p in got], [("data-scope", 17)])
+        self.assertIn("calls SetScope", got[0].msg)
+
     def test_glsl_reserved(self):
         self.assertEqual(found("assets/shaders/good.frag"), [])
         got = problems("assets/shaders/bad.frag")

@@ -47,6 +47,7 @@ void SettingSys::LinkCallbacks()
 
 void SettingSys::OnStart()
 {
+	// App-wide Data, not SetScope: settings live across every state and are needed before the first one.
 	CreateData();
 	_d->saveFilePath = Roaming("settings/settings.json");
 	LoadSettings();
