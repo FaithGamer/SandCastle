@@ -2,6 +2,13 @@
 
 Newest first. Only the planner writes this file.
 
+## #37 Layer crop and AddArtLayer
+- #37: in Tests/src/main.cpp add `#include "LayerCropTest.h"` and call `LayerCropTest();`. A 1280x800 window (bars
+  top and bottom). Space moves the green picture between the full, fixed (200 rows) and art layers: on each it fills
+  the area exactly from bar to bar; on the art layer all 4 corner markers show, sharp. S cycles window sizes
+  (1920x1080, 1366x768, 1280x720): the art layer keeps its corners sharp at each.
+- #37: madman looks exactly as before.
+
 ## #38 SetScope rule
 - #38: in a new project made from the scaffold, put `CreateData()` in a system's OnEnterRun: archlint flags it.
 

@@ -3,6 +3,13 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 3 Dec 2026 · #37 Letterbox crop right on fixed-height layers; AddArtLayer (girlfriend's request)
+Merged 91c7fcf. The scene UBO's winSize/targetSize follow the target drawn into (a fixed-height layer's own pixels),
+so uCropMask cuts the right rows on a layer shorter than the window (Steam Deck 16:10). No shader change: no game's
+shader copy needs one. New `Renderer2D::AddArtLayer`: height = window height * pxStep / render-area height,
+re-checked every frame (follows resizes). SetLayerHeight now resizes on the render thread. madman unaffected (no
+fixed-height layer, no crop). girlfriend told. Note: `2026-12-03-1205-worker-37.md`.
+
 ## 3 Dec 2026 · #39 dropped (the user: not a problem for now)
 States::Set safe while OnImGui reads scoped Data (girlfriend's request
 `2026-12-03-1215-request-girlfriend-state-change-render-sync.md`). girlfriend told.
