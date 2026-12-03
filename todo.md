@@ -10,6 +10,12 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
+- #37 Letterbox crop wrong on fixed-height layers; layer height that follows the window (girlfriend's request
+  `2026-12-02-2338-request-girlfriend-layer-crop-and-resize.md`)
+  Bug: default.frag's uCropMask compares gl_FragCoord in layer pixels with a pad in window pixels, so a fixed-height
+  layer crops the wrong rows when the window height isn't the render area's (Steam Deck, 16:10). Done when the crop
+  is right on a layer shorter than the window. Nice to have: an AddLayer option whose height follows window height /
+  art scale on resize. Reply to girlfriend. Effort: medium · full, with the resize option (the user) · started: [#37 Fixed-height layer crop and resize](#local_a5802851-305f-4c6c-8aeb-33cbba67e88e)
 
 ## Next up
 Physics fixes from #21's audit (`SandCastle/sandcastle_audit/18`-`25`; girlfriend's request). One at a time: the
@@ -19,12 +25,6 @@ sub 4): box2d step avg 2.035 / p95 3.792 / peak 17.077 ms; engine fixed avg 2.09
 transform sync 0.046 ms; per sim-second box2d 203.5 ms, engine path 328.4 ms; 3026 contacts, 1000 awake.
 After #24 (60 Hz default): box2d 109.0 ms per sim-second. After #25 (4 workers): 83.2 ms. After #27: Hulls 71 ms; Polygon2D 534 -> 73 ms.
 Requests from girlfriend (3 Dec). Engine-source items one at a time.
-- #37 Letterbox crop wrong on fixed-height layers; layer height that follows the window (girlfriend's request
-  `2026-12-02-2338-request-girlfriend-layer-crop-and-resize.md`)
-  Bug: default.frag's uCropMask compares gl_FragCoord in layer pixels with a pad in window pixels, so a fixed-height
-  layer crops the wrong rows when the window height isn't the render area's (Steam Deck, 16:10). Done when the crop
-  is right on a layer shorter than the window. Nice to have: an AddLayer option whose height follows window height /
-  art scale on resize. Reply to girlfriend. Effort: medium
 - #12 S12. Retire `C:\dev\template`
   After: #7 checked with the user: #17 fixed the one problem; waiting for the user to retry #7/#17 (qa.md).
   Effort: low
