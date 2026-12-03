@@ -86,6 +86,7 @@ class Samples(unittest.TestCase):
     def test_data_scope(self):
         self.assertEqual(found("src/system/GoodSys.cpp"), [])
         self.assertEqual(found("src/system/AppDataSys.cpp"), [])   # app-wide CreateData in OnStart is fine
+        self.assertEqual(found("src/system/SessionSys.cpp"), [])   # session data, created/deleted on events
         got = problems("src/system/BadScopeSys.cpp")
         self.assertEqual([(p.check, p.line) for p in got], [("data-scope", 13), ("data-scope", 19)])
         self.assertIn("CreateData() in OnEnterRun(), a PushEnter state callback", got[0].msg)

@@ -74,7 +74,13 @@ every frame in every state, and never push it to a state machine as well.
   Engine details: `SandCastle/docs/PATTERNS.md`, "Data scope".
 - **Another state** (a main-menu system): `SetScope(GameState::Menu)`.
 - **App-scoped** (settings, saves): `CreateData()` in `OnStart`, never deleted, with a comment saying why it's
-  app-wide (`// App-wide: settings live across every state.`). The only manual case.
+  app-wide (`// App-wide: settings live across every state.`).
+- **Session-scoped** (Data whose life follows an event, not a state: "from New game until Quit to menu", "while this
+  level is loaded"; it must survive Run -> Menu -> "Resume" -> Run): no `SetScope`; `CreateData()` / `DeleteData()`
+  in the event's handler (new game, quit to menu, level load / unload) or a method it calls, never in a `Push*`
+  Enter/Exit handler, with a comment saying why it's session-bound
+  (`// Session: lives from New game until Quit to menu, across Menu and Resume.`). Example: PATTERNS.md "Data scope".
+  App-scoped and session-scoped are the only manual cases.
 - A state change with a fade (`States::Set` is instant): one `FadeSys`, see PATTERNS.md "State change with a fade".
 
 Where `_d` is valid:

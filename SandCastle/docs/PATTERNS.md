@@ -180,7 +180,22 @@ The engine then owns `_d`'s lifetime: `CreateData()` runs when the machine enter
 
 **The rule for games** (`rules/systems.md`, checked by archlint's `data-scope`):
 - A system whose Data lives with a state (or a set of states) uses `SetScope`. Never `CreateData` in an Enter handler and `DeleteData` in an Exit handler: that is easy to get wrong when states are left and re-entered (a main menu, a restart), and every Enter handler of every system can rely on scoped data already being alive.
-- Manual `CreateData` / `DeleteData` only for app-wide Data (a settings system: created in `OnStart`, never deleted), with a comment saying why.
+- Manual `CreateData` / `DeleteData` only in two cases, each with a comment saying why:
+  - App-wide Data (a settings system: created in `OnStart`, never deleted).
+  - Session Data, whose life follows an event rather than a state: it must survive leaving a scope and coming back (Run -> Menu -> "Resume" -> Run), so `SetScope(Menu)` won't do (created before any run exists, and "New game" can't reset it) and app-wide won't either (never deleted). Created and deleted on the event itself (new game, quit to menu, level load/unload) or in a method it calls, never in a `Push*` Enter/Exit handler:
+
+    ```cpp
+    // Session: lives from New game until Quit to menu, across Menu and Resume.
+    void RunStatsSys::LinkCallbacks()
+    {
+        Listen(sys(MenuSys)->newGame, &RunStatsSys::OnNewGame);
+        Listen(sys(MenuSys)->quitToMenu, &RunStatsSys::OnQuitToMenu);
+    }
+    void RunStatsSys::OnNewGame()    { if (_d) DeleteData(); CreateData(); } // a fresh session
+    void RunStatsSys::OnQuitToMenu() { DeleteData(); }
+    ```
+
+    Readers outside the session (a menu showing "Resume") check `_d` first.
 - One scope per system, one enum type; a scoped system never calls `CreateData`/`DeleteData` itself.
 - madman predates the rule and keeps its manual systems as they are (the check is opt-in: `"data_scope": true` in a game's `archlint.json`; the scaffold sets it).
 
