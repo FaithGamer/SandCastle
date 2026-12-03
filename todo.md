@@ -10,6 +10,11 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
+- #40 A "session data" case in the Data-scope rule (the user, after #38)
+  A third sanctioned manual case: CreateData/DeleteData on an explicit event (new game, quit to menu, level load),
+  never in a Push* Enter/Exit handler, with a comment; for Data that survives leaving a scope and coming back. In
+  rules/systems.md, sandcastle.md hard rule 8, PATTERNS.md; archlint data-scope lets it through. madman untouched.
+  Effort: low · started: [#40 Session data in the Data-scope rule](#local_b91abf03-d4fd-4b6a-aac2-0fd586294004)
 
 ## Next up
 Physics fixes from #21's audit (`SandCastle/sandcastle_audit/18`-`25`; girlfriend's request). One at a time: the
