@@ -3,6 +3,14 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 3 Dec 2026 · Replies from madman and girlfriend
+- madman #488 turns engine physics off (`settings.physics = false;`, f2a5501e); the "Physics off" log line is in
+  madman's qa.md (our #24 request).
+- girlfriend #7, #12, #13 use #29's API: no manual userData.entityId, b2SetLengthUnitsPerMeter or
+  b2World_SetMaximumLinearSpeed; BurnCollider replaced by Hull2D; sleep threshold set (our physics-api request).
+- girlfriend #8: physics settings in assets/balance/physics.json (30 Hz for now, 4 workers); the burn tab switches
+  30/60 Hz live; the final rate is the user's pick (our physics-step-rate request).
+
 ## 2 Dec 2026 · #34 The Box2D world is destroyed at shutdown (audit 25G)
 Engine::Launch's shutdown calls Physics::Kill() right after Jobs::Stop(), so ~Physics runs b2DestroyWorld once (no
 world when physics is off). Bodies left on entities are freed later with the registry and skip Box2D (stale ids).
