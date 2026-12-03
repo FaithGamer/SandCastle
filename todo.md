@@ -19,14 +19,6 @@ sub 4): box2d step avg 2.035 / p95 3.792 / peak 17.077 ms; engine fixed avg 2.09
 transform sync 0.046 ms; per sim-second box2d 203.5 ms, engine path 328.4 ms; 3026 contacts, 1000 awake.
 After #24 (60 Hz default): box2d 109.0 ms per sim-second. After #25 (4 workers): 83.2 ms. After #27: Hulls 71 ms; Polygon2D 534 -> 73 ms.
 Requests from girlfriend (3 Dec). Engine-source items one at a time.
-- #39 States::Set safe while OnImGui reads scoped Data (girlfriend's request
-  `2026-12-03-1215-request-girlfriend-state-change-render-sync.md`)
-  OnImGui runs on the render thread with no sync to state changes: a dev panel reading a scoped Data (GetFirst) can
-  read freed or half-built memory while `States::Set` deletes or creates it. girlfriend works around it with
-  `Renderer2D::Instance()->Wait()` before each Set. Suggestion: SetState (or the scope's create/delete) waits for the
-  render thread or holds the ImGui mutex when a scope changes. Done when a game can switch states from anywhere and
-  no OnImGui overlaps scoped Data being created or deleted. Must not make madman change. Reply to girlfriend.
-  Effort: high
 - #37 Letterbox crop wrong on fixed-height layers; layer height that follows the window (girlfriend's request
   `2026-12-02-2338-request-girlfriend-layer-crop-and-resize.md`)
   Bug: default.frag's uCropMask compares gl_FragCoord in layer pixels with a pad in window pixels, so a fixed-height

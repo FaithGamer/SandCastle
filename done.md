@@ -3,6 +3,10 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 3 Dec 2026 · #39 dropped (the user: not a problem for now)
+States::Set safe while OnImGui reads scoped Data (girlfriend's request
+`2026-12-03-1215-request-girlfriend-state-change-render-sync.md`). girlfriend told.
+
 ## 3 Dec 2026 · #38 SetScope is the rule for state-bound Data (girlfriend's request)
 rules/systems.md and sandcastle.md (hard rule 8): Data that lives with a state uses `SetScope`; manual
 CreateData/DeleteData only for app-wide Data, with a comment why. madman's existing systems stay manual (the user:
