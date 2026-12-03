@@ -44,11 +44,11 @@ main loop:    Update / FixedUpdate / LateUpdate / OnEvent / OnImGui
 | Hook | What goes there |
 |---|---|
 | `LoadAssets()` | `CreateAssets()`, then every `_a->field = Assets::Get<...>(...)` and every JSON template. |
-| `LinkCallbacks()` | `PushEnter` / `PushExit` / `PushUpdate` / `PushFixedUpdate` / `PushLateUpdate`, signal and input subscriptions. No object creation, no `_d`. |
-| `OnStart()` | App-scoped init that needs no other system. |
+| `LinkCallbacks()` | `SetScope(...)` (see "Data scopes"), `PushEnter` / `PushExit` / `PushUpdate` / `PushFixedUpdate` / `PushLateUpdate`, signal and input subscriptions. No object creation, no `_d`. |
+| `OnStart()` | App-scoped init that needs no other system (an app-wide system's `CreateData()`, with its comment). |
 | `PostStart()` | First state transition (`States::Set(GameState::Run)` in MainSys). |
-| `OnEnter<State>` | `CreateData()`, build UI, state-scoped listeners. |
-| `OnExit<State>` | `Entity::DestroyAll<X>()` for what the system spawned, `Ui::Destroy` the roots, `StopListen`, `DeleteData()`. |
+| `OnEnter<State>` | Build UI, state-scoped listeners. `_d` is already alive (the scope created it). |
+| `OnExit<State>` | `Entity::DestroyAll<X>()` for what the system spawned, `Ui::Destroy` the roots, `StopListen`. `_d` is still alive; the scope deletes it after. |
 
 `PushEnter(GameState::Run, ...)` routes to `States::Fetch<GameState>()`: the state machine must be pushed in
 `InitStates.cpp` first.
@@ -63,14 +63,21 @@ every frame in every state, and never push it to a state machine as well.
 
 ## Data scopes
 
-`_d` exists between `CreateData()` and `DeleteData()`; the system decides when.
-- **State-scoped** (the default): created in `OnEnterRun`, deleted in `OnExitRun`. Leaving Run resets everything.
-- **App-scoped** (settings, saves, the title menu): created in `OnStart`, never deleted.
-- **Another state** (a main-menu system): the state-scoped pattern on that state.
+`_d` exists between `CreateData()` and `DeleteData()`.
+- **State-scoped** (the default, and the rule): `SetScope(GameState::Run)` in `LinkCallbacks()`, or
+  `SetScope({GameState::Run, GameState::Pause})` for a set of states. The engine creates `_d` on entering the scope
+  (before any system's Enter handlers) and deletes it on leaving it (after the Exit handlers); moving between two
+  states of the scope keeps it. Leaving the scope resets everything. Never `CreateData()` in an Enter handler or
+  `DeleteData()` in an Exit handler (archlint `data-scope`), and a scoped system never calls either itself.
+  Engine details: `SandCastle/docs/PATTERNS.md`, "Data scope".
+- **Another state** (a main-menu system): `SetScope(GameState::Menu)`.
+- **App-scoped** (settings, saves): `CreateData()` in `OnStart`, never deleted, with a comment saying why it's
+  app-wide (`// App-wide: settings live across every state.`). The only manual case.
+- A state change with a fade (`States::Set` is instant): one `FadeSys`, see PATTERNS.md "State change with a fade".
 
 Where `_d` is valid:
-- `LoadAssets`, `LinkCallbacks`, `OnStart`, `PostStart`: no (unless the system called `CreateData()` there). `_a` is
-  valid from `LoadAssets` on.
+- `LoadAssets`, `LinkCallbacks`, `OnStart`, `PostStart`: no (unless the system is app-scoped). `_a` is valid from
+  `LoadAssets` on.
 - Inside the state (enter, its update hooks, exit): yes.
 - Signal or input handlers subscribed in `LinkCallbacks`: maybe. Start them with `if (!_d) return;`.
 - When unsure, guard.

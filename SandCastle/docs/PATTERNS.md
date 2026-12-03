@@ -178,9 +178,21 @@ void XSys::LinkCallbacks()
 
 The engine then owns `_d`'s lifetime: `CreateData()` runs when the machine enters the scope (before that state's Enter callbacks, so every Enter handler — of any system — can rely on scoped data being alive), and `DeleteData()` runs when it leaves the scope (after the state's Exit callbacks, so Exit handlers can still read `_d`). Transitions between two states of the same scope keep the data alive. If the machine is already in a scope state when `SetScope` is called, the data is created immediately.
 
-Rules: one scope per system, one enum type; a scoped system must not call `CreateData`/`DeleteData` manually. Systems without a scope keep the manual pattern (`CreateData` in an Enter handler or `OnStart`, `DeleteData` in an Exit handler) — nothing changes for them.
+**The rule for games** (`rules/systems.md`, checked by archlint's `data-scope`):
+- A system whose Data lives with a state (or a set of states) uses `SetScope`. Never `CreateData` in an Enter handler and `DeleteData` in an Exit handler: that is easy to get wrong when states are left and re-entered (a main menu, a restart), and every Enter handler of every system can rely on scoped data already being alive.
+- Manual `CreateData` / `DeleteData` only for app-wide Data (a settings system: created in `OnStart`, never deleted), with a comment saying why.
+- One scope per system, one enum type; a scoped system never calls `CreateData`/`DeleteData` itself.
 
 Under the hood this is `StateMachine<T>::PushScope(states, onEnterScope, onExitScope)`, usable directly for non-data scope needs.
+
+### State change with a fade
+
+`States::Set` is instant: Exit, scope changes and Enter all run in that call. For a fade, don't add an in-between state per game; one state-agnostic system does it:
+- `FadeSys` (bare `System`, or a `GameSys` with app-wide Data) draws a full-screen black quad or UI image above everything (its own top layer or canvas) and keeps a phase (`Idle`, `Out`, `In`), a timer and the pending target state.
+- `FadeSys::FadeTo(GameState next)`: if not idle, ignore (or replace the target); else phase `Out`, timer 0, remember `next`.
+- In its `Update` (every frame, every state): `Out` raises the alpha with an easing curve (`Core/Easing.h`) over the fade time using `Time::UnscaledDelta()` (so a paused game still fades); at 1, call `States::Set(next)` on that fully black frame (the heavy Exit/Enter work hides there), then phase `In`, which lowers the alpha back to 0, then `Idle`.
+- Game code calls `sys(FadeSys)->FadeTo(GameState::Menu)` instead of `States::Set`. Input that must not act mid-fade checks `sys(FadeSys)->Busy()`.
+- Scoped Data follows the states as usual: the old state's Data stays alive through the fade-out and is deleted in the `Set`, the new one is created there, before the fade-in shows it.
 
 ## Threading
 

@@ -4,6 +4,7 @@
 
 void MainSys::LinkCallbacks()
 {
+	SetScope(GameState::Run);
 }
 
 void MainSys::PostStart()

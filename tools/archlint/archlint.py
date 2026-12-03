@@ -48,6 +48,7 @@ RULE_FILE = {
     "assets-get": "systems.md",
     "ui-call": "ui.md",
     "update-name": "systems.md",
+    "data-scope": "systems.md",
     "glsl-reserved": "shaders.md",
     "numbered-name": "files.md",
     "size": "files.md",
@@ -56,7 +57,7 @@ RULE_FILE = {
 }
 
 # Checks whose existing violations the baseline counts per file.
-COUNTED_CHECKS = ["gamesys-member", "assets-get", "ui-call", "update-name", "glsl-reserved"]
+COUNTED_CHECKS = ["gamesys-member", "assets-get", "ui-call", "update-name", "data-scope", "glsl-reserved"]
 
 # GLSL 3.30 "reserved for future use" words, plus words later versions made keywords.
 # NVIDIA accepts most of them as names; Mesa (Steam Deck) refuses the shader.
@@ -424,6 +425,10 @@ UI_RE = re.compile(r"(?<![\w])Ui\s*::\s*\w")
 PUSH_RE = re.compile(r"\bPush(Enter|Exit|Update|FixedUpdate|LateUpdate)\s*\(\s*[^;]*?,\s*&\s*(?:[\w:]*::)?"
                      r"(Update|FixedUpdate|LateUpdate)\s*\)")
 LOAD_NAME_RE = re.compile(r"^Load(?:[A-Z0-9_]|$)")
+PUSH_HANDLER_RE = re.compile(r"\bPush(Enter|Exit|Update|FixedUpdate|LateUpdate)\s*\(\s*[^;]*?,\s*&\s*(?:[\w:]*::)?"
+                             r"(\w+)\s*\)")
+DATA_CALL_RE = re.compile(r"(?<![\w.>:])(?:this\s*->\s*)?(CreateData|DeleteData)\s*\(")
+SET_SCOPE_RE = re.compile(r"(?<![\w.>:])SetScope\s*\(")
 
 
 def check_cpp(relpath, text, cfg):
@@ -479,6 +484,25 @@ def check_cpp(relpath, text, cfg):
         problems.append(Problem(relpath, lines.line(m.start()), "update-name",
                                 "state-bound method named %s passed to Push%s: it overrides System::%s; "
                                 "name it On<State>%s" % (m.group(2), m.group(1), m.group(2), m.group(2))))
+
+    # CreateData / DeleteData in a state callback (or next to SetScope): state-bound Data uses SetScope
+    handlers = {}
+    for m in PUSH_HANDLER_RE.finditer(code):
+        handlers.setdefault(m.group(2), "Push" + m.group(1))
+    scoped = SET_SCOPE_RE.search(code) is not None
+    for m in DATA_CALL_RE.finditer(structure):
+        fn = enclosing_function(blocks, m.start())
+        call = m.group(1)
+        if scoped:
+            msg = ("%s() in a system that calls SetScope: the engine owns its Data's lifetime, drop the manual "
+                   "call" % call)
+        elif fn in handlers:
+            msg = ("%s() in %s(), a %s state callback: Data that lives with a state uses SetScope(state) in "
+                   "LinkCallbacks (manual CreateData/DeleteData only for app-wide Data, with a comment why)"
+                   % (call, fn, handlers[fn]))
+        else:
+            continue
+        problems.append(Problem(relpath, lines.line(m.start()), "data-scope", msg))
     return problems
 
 
