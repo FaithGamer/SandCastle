@@ -4,6 +4,7 @@
 using namespace SandCastle;
 
 //Letterbox crop on layers whose pixels aren't the window's (#37), and AddArtLayer.
+//Run it: in main.cpp, #include "LayerCropTest.h" and call LayerCropTest().
 //
 //A 16:9 pixel-art camera (pxStep 360, crop on) in a 1280x800 window (Steam Deck):
 //the render area is 1280x720, with 40-pixel black bars above and below. 360.png is
