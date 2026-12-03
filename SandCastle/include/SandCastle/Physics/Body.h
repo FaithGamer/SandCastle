@@ -228,6 +228,18 @@ namespace SandCastle
 		/// settle; 0 keeps the body from sleeping only while it moves at all.
 		void SetSleepThreshold(float unitsPerSecond);
 		float GetSleepThreshold() const;
+		/// @brief Wake the body (true) or put it to sleep (false), now (b2Body_SetAwake). A sleeping
+		/// body isn't simulated until something wakes it: a touch, a force, SetVelocity, a teleport.
+		/// Box2D sleeps and wakes a whole island: false puts every body touching this one to sleep
+		/// too, and true wakes them. Its Transform stays where the last step left it.
+		void SetAwake(bool awake);
+		/// @brief True while the body is simulated, false asleep.
+		bool IsAwake() const;
+		/// @brief Velocity of a point fixed to the body, in units per second
+		/// (b2Body_GetWorldPointVelocity): the body's velocity plus its spin's at that point.
+		/// The point is in world units, in Box2D's plane like GetPosition (x and z with SetYisZ).
+		/// The spin is the body's, so a point off its center moves even when GetVelocity is 0.
+		Vec2f GetPointVelocity(Vec2f worldPoint) const;
 
 	protected:
 		friend PhysicsSystem;

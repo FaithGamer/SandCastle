@@ -7,6 +7,35 @@
 
 namespace SandCastle
 {
+	/// @brief What the physics world did, from Physics::GetStats. Times are in milliseconds of
+	/// real (wall-clock) time, counts are the world's now.
+	struct PhysicsStats
+	{
+		/// The last world step's time, the whole of b2World_Step (b2Profile::step): its
+		/// collide and solve phases and the rest. 0 before the first step.
+		float stepMs = 0.f;
+		/// The last step's contact update (b2Profile::collide), part of stepMs.
+		float collideMs = 0.f;
+		/// The last step's solver (b2Profile::solve), part of stepMs.
+		float solveMs = 0.f;
+		/// World steps taken since the start (every Physics::Step). Physics steps at its own rate,
+		/// so a frame takes 0, 1 or more: diff this between two frames for the frame's count.
+		long long steps = 0;
+		/// Sum of every step's stepMs since the start: diff it between two frames (with `steps`)
+		/// for the frame's physics time, or the average step.
+		double totalStepMs = 0.0;
+		/// Bodies in the world, static ones included (b2Counters::bodyCount).
+		int bodies = 0;
+		/// Bodies awake now: the ones the next step simulates (b2World_GetAwakeBodyCount).
+		int awakeBodies = 0;
+		/// Shapes (colliders' Box2D shapes) in the world.
+		int shapes = 0;
+		/// Contacts: pairs of shapes whose bounds touch, touching or not.
+		int contacts = 0;
+		/// Islands: groups of bodies touching or jointed, which sleep and wake together.
+		int islands = 0;
+	};
+
 	/// @brief Everything for collision and physics.
 	/// Currently doesn't take into consideration different worlds.
 	///
@@ -20,7 +49,7 @@ namespace SandCastle
 	/// PhysicsSystem. Every call that needs the world (queries, Step, gravity,
 	/// GetB2World, DrawColliders, creating a Body) does nothing and logs one error,
 	/// the first time. Settings that don't need the world (step rate, sub-steps,
-	/// layers) still work.
+	/// layers) still work, and GetStats returns zeros without an error.
 	class Physics : public Singleton<Physics>
 	{
 	public:
@@ -37,6 +66,15 @@ namespace SandCastle
 		static void PointInside(std::vector<OverlapResult>& results, Vec2f pos, Bitmask16 mask = 65535);
 		static void BodyOverlap(std::vector<OverlapResult>& results, Body* body, Bitmask16 mask = 65535);
 		static int GetBodyCount();
+		/// @brief Box2D's figures: the last world step's time (b2World_GetProfile), the world's
+		/// bodies, awake bodies, shapes, contacts and islands (b2World_GetCounters,
+		/// b2World_GetAwakeBodyCount), and steps taken so far. The times describe the last
+		/// Physics::Step, which is the last step the PhysicsSystem took: physics steps at its own
+		/// rate (SetStepRate), so a frame may take none (the figures are then an earlier frame's)
+		/// or several (only the last one is in stepMs; `steps` and `totalStepMs` count them all).
+		/// Main thread only, like the rest of Physics: never from a job or a Box2D worker. Fine in
+		/// GetStepSignal's listeners (the step just taken is in it). Physics off: all zeros, no error.
+		static PhysicsStats GetStats();
 
 		/// @brief Advance the simulation by deltaTime seconds (moves DynamicBody
 		/// instances), then send GetStepSignal(). Called automatically by the
@@ -55,7 +93,7 @@ namespace SandCastle
 		static float GetStepTime();
 		/// @brief Sent after every world step (Step, so every step the PhysicsSystem
 		/// takes), with the step's simulated seconds. Box2D's per-step results
-		/// (b2World_GetContactEvents, b2World_GetProfile, ...) are only valid until
+		/// (b2World_GetContactEvents, GetStats' times, ...) are only valid until
 		/// the next step: read them here. Forces applied between two steps add up
 		/// until the next one; per-step forces go here too.
 		/// Not sent while physics is off.
@@ -161,6 +199,8 @@ namespace SandCastle
 		float m_sleepThreshold = 0.f; // SetDefaultSleepThreshold's value, 0 = Box2D's
 		float m_worldUnits = 1.f;     // length units the world was made with
 		Signal<float> m_stepSignal;
+		long long m_steps = 0;       // world steps taken (Step), for GetStats
+		double m_totalStepMs = 0.0;  // sum of their b2Profile::step
 		Filter16 m_layers;
 	};
 }

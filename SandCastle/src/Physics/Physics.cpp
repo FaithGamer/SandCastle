@@ -614,7 +614,32 @@ namespace SandCastle
 			return;
 		auto physics = Instance();
 		b2World_Step(world, deltaTime, physics->m_subSteps);
+		physics->m_steps++;
+		physics->m_totalStepMs += b2World_GetProfile(world).step;
 		physics->m_stepSignal.Send(deltaTime);
+	}
+
+	PhysicsStats Physics::GetStats()
+	{
+		PhysicsStats stats;
+		auto physics = Instance();
+		stats.steps = physics->m_steps;
+		stats.totalStepMs = physics->m_totalStepMs;
+		//Physics off: zeros, without World()'s error (a debug panel polls this)
+		if (!s_enabled || B2_IS_NULL(physics->m_world) || !b2World_IsValid(physics->m_world))
+			return stats;
+		b2WorldId world = physics->m_world;
+		b2Profile profile = b2World_GetProfile(world);
+		stats.stepMs = profile.step;
+		stats.collideMs = profile.collide;
+		stats.solveMs = profile.solve;
+		b2Counters counters = b2World_GetCounters(world);
+		stats.bodies = counters.bodyCount;
+		stats.shapes = counters.shapeCount;
+		stats.contacts = counters.contactCount;
+		stats.islands = counters.islandCount;
+		stats.awakeBodies = b2World_GetAwakeBodyCount(world);
+		return stats;
 	}
 
 	void Physics::SetStepRate(float hz)

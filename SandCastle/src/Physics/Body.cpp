@@ -490,4 +490,27 @@ namespace SandCastle
 			return 0.f;
 		return b2Body_GetSleepThreshold(m_bodyId);
 	}
+
+	void DynamicBody::SetAwake(bool awake)
+	{
+		if (B2_IS_NULL(m_bodyId))
+			return;
+		//Asleep: no move events, so PhysicsSystem writes its last state and
+		//drops it from the sync list on its own
+		b2Body_SetAwake(m_bodyId, awake);
+	}
+
+	bool DynamicBody::IsAwake() const
+	{
+		if (B2_IS_NULL(m_bodyId))
+			return false;
+		return b2Body_IsAwake(m_bodyId);
+	}
+
+	Vec2f DynamicBody::GetPointVelocity(Vec2f worldPoint) const
+	{
+		if (B2_IS_NULL(m_bodyId))
+			return Vec2f(0, 0);
+		return b2Body_GetWorldPointVelocity(m_bodyId, worldPoint);
+	}
 }

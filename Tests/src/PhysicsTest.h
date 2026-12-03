@@ -867,6 +867,58 @@ inline void PhysicsTest()
 				&& defaults.physicsSleepThreshold == 0.f, "unset physics settings stay unset");
 		}
 
+		//Stats: the last step's time, the world's counts, steps taken
+		{
+			const PhysicsStats before = Physics::GetStats();
+			StaticBody ground(Vec2f(800.f, 0.f));
+			ground.AddCollider(makesptr<Box2D>(20.f, 1.f));
+			DynamicBody resting(Vec2f(800.f, 1.f)); //touches the ground
+			resting.AddCollider(makesptr<Box2D>(1.f, 1.f));
+			DynamicBody floater(Vec2f(900.f, 50.f));
+			floater.AddCollider(makesptr<Circle2D>(0.5f));
+			Physics::Step(1.f / 60.f);
+			const PhysicsStats stats = Physics::GetStats();
+			Check(stats.steps == before.steps + 1, "stats count the steps taken");
+			Check(stats.stepMs >= 0.f && stats.collideMs >= 0.f && stats.solveMs >= 0.f
+				&& stats.collideMs <= stats.stepMs + 0.001f && stats.solveMs <= stats.stepMs + 0.001f,
+				"stats step time, its collide and solve parts within it");
+			Check(std::abs(stats.totalStepMs - (before.totalStepMs + stats.stepMs)) < 0.001,
+				"stats total time adds the step's time");
+			Check(stats.bodies == before.bodies + 3 && stats.bodies == Physics::GetBodyCount(), "stats count the bodies");
+			Check(stats.shapes == before.shapes + 3, "stats count the shapes");
+			Check(stats.awakeBodies == 2, "stats count the awake bodies (not the static one)");
+			Check(stats.contacts >= 1, "stats count the contact on the ground");
+			Check(stats.islands >= 2, "stats count the islands");
+
+			//SetAwake: a body put to sleep stays put under gravity, woken it falls
+			Check(floater.IsAwake(), "a new body is awake");
+			floater.SetAwake(false);
+			Check(!floater.IsAwake() && Physics::GetStats().awakeBodies == 1, "SetAwake(false) puts the body to sleep");
+			const Vec2f asleepAt = floater.GetPosition();
+			for (int i = 0; i < 10; i++) Physics::Step(1.f / 60.f);
+			Check(Approx(floater.GetPosition(), asleepAt, 0.0001f), "a sleeping body doesn't fall");
+			Check(Physics::GetStats().steps == before.steps + 11, "stats count every step");
+			floater.SetAwake(true);
+			Check(floater.IsAwake(), "SetAwake(true) wakes the body");
+			for (int i = 0; i < 10; i++) Physics::Step(1.f / 60.f);
+			Check(floater.GetPosition().y < asleepAt.y - 0.01f, "a woken body falls");
+		}
+
+		//GetPointVelocity: the body's velocity plus its spin's at the point
+		{
+			DynamicBody spinner(Vec2f(1000.f, 0.f));
+			spinner.AddCollider(makesptr<Box2D>(2.f, 2.f));
+			spinner.SetGravityScale(0.f);
+			spinner.SetVelocity(Vec2f(1.f, 0.f));
+			spinner.SetAngularVelocity(90.f); //CCW
+			Check(Approx(spinner.GetPointVelocity(Vec2f(1000.f, 0.f)), Vec2f(1.f, 0.f), 0.001f),
+				"point velocity at the center is the body's");
+			Check(Approx(spinner.GetPointVelocity(Vec2f(1001.f, 0.f)), Vec2f(1.f, Math::Radians(90.f)), 0.001f),
+				"point velocity to the right of a CCW spin goes up");
+			Check(Approx(spinner.GetPointVelocity(Vec2f(1000.f, 1.f)), Vec2f(1.f - Math::Radians(90.f), 0.f), 0.001f),
+				"point velocity above a CCW spin goes left");
+		}
+
 		//Collider debug draw: Box2D's draw becomes lines
 		{
 			StaticBody box(Vec2f(700.f, 0.f));
