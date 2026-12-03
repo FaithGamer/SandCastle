@@ -3,6 +3,20 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 3 Dec 2026 · #38 SetScope is the rule for state-bound Data (girlfriend's request)
+rules/systems.md and sandcastle.md (hard rule 8): Data that lives with a state uses `SetScope`; manual
+CreateData/DeleteData only for app-wide Data, with a comment why. madman's existing systems stay manual (the user:
+close to shipping, never changes for this rule). PATTERNS.md "Data scope" says the same, plus a "State change with a
+fade" recipe. archlint `data-scope` (tested), opt-in with `"data_scope": true` in archlint.json: the scaffold turns
+it on; off for madman (0 findings, unchanged). Scaffold: MainSys uses SetScope(GameState::Run); SettingSys's
+CreateData says why it's app-wide. girlfriend told. Note: `2026-12-03-1147-worker-38.md`.
+
+## 3 Dec 2026 · #35 Physics stats and two DynamicBody calls (girlfriend's request)
+Merged 0a3e18b. Physics::GetStats (PhysicsStats: last step's ms with collide/solve, steps taken and their summed ms,
+bodies, awake bodies, shapes, contacts, islands; main thread; zeros when physics is off) and
+DynamicBody::SetAwake/IsAwake/GetPointVelocity. 17 new PhysicsTest checks (177). girlfriend told. Note:
+`2026-12-03-1147-worker-35.md`.
+
 ## 3 Dec 2026 · #36 dropped (the user)
 An exact physics-step callback, or a documented guarantee about creating bodies in `Physics::GetStepSignal()`
 listeners (girlfriend's request `2026-12-02-2332-request-girlfriend-exact-step-callback.md`). girlfriend told.

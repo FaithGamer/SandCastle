@@ -2,6 +2,13 @@
 
 Newest first. Only the planner writes this file.
 
+## #38 SetScope rule
+- #38: in a new project made from the scaffold, put `CreateData()` in a system's OnEnterRun: archlint flags it.
+
+## #35 Physics stats
+- #35: build Tests and run PhysicsTest: "177 passed, 0 failed" (new checks "stats ...", "SetAwake ...", "point
+  velocity ..."). Replaces #29's 160.
+
 ## #34 Box2D world destroyed at shutdown
 - #34: run madman and girlfriend (Debug) and quit normally: no crash or assert on exit.
 

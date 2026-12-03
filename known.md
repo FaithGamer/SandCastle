@@ -2,6 +2,10 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (3 Dec 2026) archlint `data-scope` only sees handlers defined in the same file as their `Push*` call, and calls
+  made directly in the handler (not through a helper) (#38's note)
+- (3 Dec 2026) No engine helper for a state change with a fade (a stock FadeSys or `States::FadeTo`): PATTERNS.md
+  has the recipe; worth it if a second game wants one (#38's note)
 - (2 Dec 2026) Collider debug lines show where the last physics step left a body; a DynamicBody's interpolated
   sprite can trail its outline by up to one step (#29's note)
 - (2 Dec 2026) Rounded hull corners (Hull2D radius) are drawn sharp in the collider debug view (#29's note)
