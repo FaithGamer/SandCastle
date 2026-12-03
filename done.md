@@ -3,6 +3,10 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 3 Dec 2026 · #36 dropped (the user)
+An exact physics-step callback, or a documented guarantee about creating bodies in `Physics::GetStepSignal()`
+listeners (girlfriend's request `2026-12-02-2332-request-girlfriend-exact-step-callback.md`). girlfriend told.
+
 ## 3 Dec 2026 · Replies from madman and girlfriend
 - madman #488 turns engine physics off (`settings.physics = false;`, f2a5501e); the "Physics off" log line is in
   madman's qa.md (our #24 request).
