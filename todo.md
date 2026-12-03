@@ -33,10 +33,6 @@ sub 4): box2d step avg 2.035 / p95 3.792 / peak 17.077 ms; engine fixed avg 2.09
 transform sync 0.046 ms; per sim-second box2d 203.5 ms, engine path 328.4 ms; 3026 contacts, 1000 awake.
 After #24 (60 Hz default): box2d 109.0 ms per sim-second. After #25 (4 workers): 83.2 ms. After #27: Hulls 71 ms; Polygon2D 534 -> 73 ms.
 Requests from girlfriend (3 Dec). Engine-source items one at a time.
-- #36 An exact physics-step callback (girlfriend's request `2026-12-02-2332-request-girlfriend-exact-step-callback.md`)
-  Say whether creating bodies inside `Physics::GetStepSignal()` listeners is safe (and document it in the header), or
-  add a callback that runs at an exact physics step before the next one, so girlfriend #14's deterministic testbed
-  spawns on exact step counts. Done when the brief or header says which. Reply to girlfriend. Effort: medium
 - #37 Letterbox crop wrong on fixed-height layers; layer height that follows the window (girlfriend's request
   `2026-12-02-2338-request-girlfriend-layer-crop-and-resize.md`)
   Bug: default.frag's uCropMask compares gl_FragCoord in layer pixels with a pad in window pixels, so a fixed-height
