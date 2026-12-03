@@ -21,8 +21,8 @@ worker's brief is its task's full text plus that file's Decisions section. Engin
   `rules/systems.md`: a system whose Data lives with a state uses `SetScope`; manual CreateData/DeleteData only for
   app-wide Data, with a comment saying why. PATTERNS.md "Data scope" says the same (not "an option"). An archlint
   check if it fits (CreateData/DeleteData inside a Push* state callback handler). The scaffold's example systems use
-  SetScope. Check madman with the new archlint check and list what it finds under Follow-up tasks (the planner sends
-  madman a request). Nice to have: a documented recipe for a state transition with a visual fade. Reply to
+  SetScope. madman never changes for it (the user, 3 Dec: close to shipping, no architectural
+  changes): the check must not flag madman's existing code, and no request goes to madman. Nice to have: a documented recipe for a state transition with a visual fade. Reply to
   girlfriend. Effort: medium · started: [#38 SetScope as the rule](#local_6e14c7b1-9908-47bc-8348-b2d7afe03e5a)
 
 ## Next up

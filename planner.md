@@ -50,3 +50,5 @@
 - (2 Dec 2026) Leftover folder: #29 `.claude/worktrees/relaxed-grothendieck-d359b1`; delete once 29-physics-small is archived.
 - (2 Dec 2026) Leftover folder: #33 `.claude/worktrees/objective-goldwasser-dffd6e`; delete once 33-pile-sleep is archived.
 - (2 Dec 2026) Leftover folder: #28 `.claude/worktrees/jovial-golick-e1d785`; delete once 28-moved-bodies is archived.
+- (3 Dec 2026) madman is close to shipping: no architectural changes there (the user). Engine/rules changes must never
+  make madman change; new rules and checks exempt its existing code, and no such request goes to madman.
