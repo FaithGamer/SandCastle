@@ -56,6 +56,8 @@ namespace SandCastle
 		Material* material = nullptr;
 		sptr<VertexArray> vertexArray;
 		unsigned int height = 0;
+		//AddArtLayer: the height follows the camera's art resolution (set each Begin).
+		bool followArt = false;
 		//Something was drawn into the layer this frame (it gets composited).
 		bool active = false;
 		//The target holds nothing: cleared and not drawn into since. Layers are cleared
@@ -239,6 +241,16 @@ namespace SandCastle
 		/// @param name A friendly identifier.
 		/// @return The identifier to use when refering to this layer.
 		static LayerID AddLayer(std::string name, unsigned int height, Material* material = nullptr);
+		/// @brief Add a layer at the camera's art resolution: one layer pixel is one art pixel.
+		/// Its height is `window height * pxStep / render-area height` (Camera::main's
+		/// constraints and GetTargetSize), its width keeps the window's aspect ratio, and
+		/// both follow every resize, fullscreen toggle and constraint change on their own
+		/// (checked each frame by the renderer). 1080p: 360 rows; Steam Deck 1280x800: 400.
+		/// Without pxStep constraints it is window-sized. Art pixels match at camera zoom 1.
+		/// Otherwise a fixed-height layer (SetLayerHeight makes it a plain fixed one again).
+		/// @param name A friendly identifier.
+		/// @return The identifier to use when refering to this layer.
+		static LayerID AddArtLayer(std::string name, Material* material = nullptr);
 		/// @brief Set true to draw sprites on this layer sorted by Z position.
 		/// Set to true if you want to ensure coherent drawing of overlapping sprites.
 		/// Set to false (default) if you want maximum speed.
@@ -294,7 +306,8 @@ namespace SandCastle
 		/// apply to them. No effect when no post chain is set. Only meaningful for top
 		/// layers (UI/HUD), since excluded layers are lifted above the rest.
 		static void SetLayerExcludeFromPost(LayerID layer, bool exclude);
-		/// @brief Set the layer height (width will be calculated to fit the aspect ratio of the window)
+		/// @brief Set the layer height (width will be calculated to fit the aspect ratio of the window).
+		/// On an AddArtLayer layer it stops following the art resolution: the height stays fixed.
 		static void SetLayerHeight(LayerID layer, unsigned int height);
 
 		/// @brief remove all batches.
@@ -360,7 +373,16 @@ namespace SandCastle
 		//yet, so it only uses scissored clears.
 		void LoadingFrameThread(Vec2i windowSize, float progress, Vec4f background, Vec4f bar);
 		void OnWindowResizeThread();
-		void AddLayerThread(std::string name, unsigned int height, Material* material = nullptr);
+		void AddLayerThread(std::string name, unsigned int height, Material* material = nullptr, bool followArt = false);
+		//AddLayer / AddArtLayer, after the layer is made: its quad batch per material.
+		LayerID RegisterLayerBatches();
+		//Resize a fixed-height layer's target to `height` rows at the window's aspect ratio.
+		void SetLayerHeightThread(LayerID layer, unsigned int height, bool followArt);
+		//Point the scene UBO's winSize / targetSize at the pixels of the target about to be
+		//drawn into (a fixed-height layer's own, else the window's), so the quad shaders'
+		//letterbox crop compares like with like. Uploads only when they change.
+		void SetSceneSpace(const RenderLayer& layer);
+		void SetSceneSpace(Vec2u size);
 		void AddOffscreenLayerThread(std::string name, uint32_t sampler2DIndex, Material* material = nullptr);
 		void CreateSubTextureThread(const Texture* source, Rect region);
 		void Begin();
@@ -440,6 +462,10 @@ namespace SandCastle
 		GLuint m_sceneUniformBinding = 0;
 		sptr<UniformBuffer> m_sceneUniformBuffer;
 		SceneBufferData m_sceneUniform;
+		//Window-space values of the frame (Begin), and the pixel size the UBO holds now.
+		Vec2u m_sceneWinPx = { 0, 0 };
+		Vec2f m_sceneTargetPx = { 0.f, 0.f };
+		Vec2u m_sceneSpace = { 0, 0 };
 
 
 		//Layers

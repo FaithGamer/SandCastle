@@ -46,6 +46,7 @@
     <ClInclude Include="src\Launch.h" />
     <ClInclude Include="src\BasicInputs.h" />
     <ClInclude Include="src\LayerTest.h" />
+    <ClInclude Include="src\LayerCropTest.h" />
     <ClInclude Include="src\MaskTest.h" />
     <ClInclude Include="src\PhysicsBench.h" />
     <ClInclude Include="src\PhysicsPlayground.h" />
@@ -66,6 +67,8 @@
     <ClInclude Include="src\WindowEvents.h" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="assets\shaders\crop.frag" />
+    <None Include="assets\shaders\crop.vert" />
     <None Include="assets\shaders\default.frag" />
     <None Include="assets\shaders\default.vert" />
     <None Include="assets\shaders\default_layer.frag" />

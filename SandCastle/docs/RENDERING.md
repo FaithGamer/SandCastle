@@ -55,12 +55,13 @@ Defined in [Render/Renderer2D.h](../include/SandCastle/Render/Renderer2D.h). Eve
 |---|---|
 | `Renderer2D::AddLayer(name)` | Visible layer, full screen, default layer material. |
 | `Renderer2D::AddLayer(name, height)` | Visible layer with fixed pixel height (preserves aspect ratio). |
+| `Renderer2D::AddArtLayer(name, [material])` | Fixed-height layer at the camera's art resolution: one layer pixel per art pixel. Height = window height * `pxStep` / render-area height (1080p: 360; Steam Deck 1280x800: 400), re-checked by the renderer every frame (`Begin`), so it follows resizes, fullscreen toggles and constraint changes with no resize hook. Window-sized without `pxStep`. |
 | `Renderer2D::AddLayer(name, material)` | Visible layer with custom layer material (composited at end). |
 | `Renderer2D::AddOffscreenLayer(name, samplerIndex, [material])` | Doesn't display. Becomes available as `sampler2D` at `samplerIndex` (1..15) in another layer's shader. |
 | `Renderer2D::SetLayerSortZ(id, true)` | Z-sort quads on this layer. Off by default. |
 | `Renderer2D::SetLayerScreenSpace(id, vec4Verts)` | Constrain layer to a normalized screen quad (split screen, picture-in-picture). |
 | `Renderer2D::SetLayerMaterial(id, material)` | Swap the layer's compositing material at runtime. |
-| `Renderer2D::SetLayerHeight(id, height)` | Resize a fixed-height layer. |
+| `Renderer2D::SetLayerHeight(id, height)` | Resize a fixed-height layer (on the render thread; an art layer stops following). |
 
 **Layer order is push order.** Layers cannot be removed once added.
 
@@ -112,6 +113,8 @@ Quad/sprite shaders read from a shared scene UBO (`SceneBufferData`):
 - `vec2 winSize`, `targetSize`
 - `int cropMask`
 - `float reduction`
+
+`winSize` and `targetSize` are in the pixels of the target being drawn into. For the window and full-size layers that's the even-floored window and the camera's render area (`GetTargetSize`). A fixed-height layer (`AddLayer(name, height)`, `AddArtLayer`) is stretched over the whole window when composited, so while one is drawn into (`BindLayerTarget` -> `SetSceneSpace`) `winSize` is its own size and `targetSize` the render area scaled by layer pixels per window pixel; the UBO is re-uploaded only when that changes, and set back to the window's before the composites. That's what keeps the quad shaders' letterbox crop (`uCropMask`, comparing `gl_FragCoord` with `0.5 * (uWinSize - uTargetSize)`) on the right rows of a layer shorter than the window (Steam Deck, 16:10). The crop itself is only an early-out: the window's letterbox scissor (`Window::SetLetterbox`) is what cuts the bars.
 
 UBO binding is owned by `Renderer2D` (`m_sceneUniformBinding`). Custom shaders that want this data should call `Shader::BindUniformBlock("Scene", binding)`.
 

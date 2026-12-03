@@ -73,6 +73,29 @@ namespace SandCastle
 		return Vec2u((unsigned int)Math::FloorToEven(size.x), (unsigned int)Math::FloorToEven(size.y));
 	}
 
+	//A fixed-height layer's target: `height` rows at the window's aspect ratio.
+	static Vec2u FixedLayerSize(Vec2i windowSize, unsigned int height)
+	{
+		unsigned int width = (unsigned int)round((float)windowSize.x / (float)windowSize.y * (float)height);
+		return EvenSize(Vec2i(width, height));
+	}
+
+	//AddArtLayer's height: one layer pixel per art pixel, i.e. the window's even-floored
+	//height * pxStep / the render area's height. Window-sized without pxStep.
+	static unsigned int ArtLayerHeight(Vec2i windowSize)
+	{
+		unsigned int winH = (unsigned int)Math::FloorToEven(windowSize.y);
+		Camera* camera = Camera::main;
+		if (!camera)
+			return winH;
+		unsigned int pxStep = camera->GetConstraints().pxStep;
+		unsigned int targetH = camera->GetTargetSize().y;
+		if (pxStep == 0 || targetH == 0)
+			return winH;
+		unsigned int h = (unsigned int)std::lround((double)winH * (double)pxStep / (double)targetH);
+		return std::max(2u, h);
+	}
+
 	Renderer2D::Renderer2D()
 	{
 
@@ -259,13 +282,28 @@ namespace SandCastle
 		//no use for. First come, first served against the one real limit instead; the
 		//matching total check now sits in AddOffscreenLayerThread.
 		ASSERT_LOG_ERROR((ins->m_layers.size() < MAX_LAYERS), "{0} layer, is over the max layer count: {1}.", name, MAX_LAYERS);
-		ins->m_queue.thread.Queue(&Renderer2D::AddLayerThread, ins.get(), name, height, material);
+		ins->m_queue.thread.Queue(&Renderer2D::AddLayerThread, ins.get(), name, height, material, false);
 		ins->Wait();
+		return ins->RegisterLayerBatches();
+	}
+
+	LayerID Renderer2D::AddArtLayer(std::string name, Material* material)
+	{
+		auto ins = Instance();
+		ASSERT_LOG_ERROR((ins->m_layers.size() < MAX_LAYERS), "{0} layer, is over the max layer count: {1}.", name, MAX_LAYERS);
+		ins->m_queue.thread.Queue(&Renderer2D::AddLayerThread, ins.get(), name, ArtLayerHeight(Window::GetSize()), material, true);
+		ins->Wait();
+		return ins->RegisterLayerBatches();
+	}
+
+	LayerID Renderer2D::RegisterLayerBatches()
+	{
+		auto ins = this;
 		auto& layer = ins->m_layers[(size_t)ins->m_lastLayerAdded];
 		for (auto& mat : ins->m_materials)
 		{
 			if (!mat->IsLayer())
-				ins->m_queue.thread.Queue(&Renderer2D::CreateQuadBatchThread, ins.get(), layer, mat);
+				ins->m_queue.thread.Queue(&Renderer2D::CreateQuadBatchThread, ins, layer, mat);
 		}
 		ins->Wait();
 		//ins->m_layerMax++;
@@ -431,11 +469,24 @@ namespace SandCastle
 	void Renderer2D::SetLayerHeight(LayerID layer, unsigned int height)
 	{
 		auto ins = Instance();
-		ins->m_layers[layer].height = height;
-		auto windowSize = Window::GetSize();
-		unsigned int width = (unsigned int)round((float)windowSize.x / (float)windowSize.y * (float)height);
-		ins->m_layers[layer].target->SetSize(EvenSize(Vec2i(width, height)));
-		ins->m_layers[layer].cleared = false;
+		if (layer == 0 || layer >= (LayerID)ins->m_layers.size() || ins->m_layers[layer].offscreen)
+			return;
+		//The target is a GL object: resized on the render thread, like AddLayer's.
+		ins->m_queue.thread.Queue(&Renderer2D::SetLayerHeightThread, ins.get(), layer, height, false);
+		ins->Wait();
+	}
+
+	void Renderer2D::SetLayerHeightThread(LayerID id, unsigned int height, bool followArt)
+	{
+		RenderLayer& layer = m_layers[id];
+		layer.followArt = followArt;
+		layer.height = height;
+		if (height == 0)
+			layer.target->SetSize(EvenSize(Window::GetSize()));
+		else
+			layer.target->SetSize(FixedLayerSize(Window::GetSize(), height));
+		//Reallocated: its content is undefined until the next clear.
+		layer.cleared = false;
 	}
 
 	void Renderer2D::SetupMaterialThread(Material* material)
@@ -656,9 +707,11 @@ namespace SandCastle
 			else
 			{
 				//The layer has it's own size, but fit the window's aspect ratio
-
-				unsigned int width = (unsigned int)round((float)windowSize.x / (float)windowSize.y * (float)layer.height);
-				layer.target->SetSize(EvenSize(Vec2i(width, layer.height)));
+				//(an art layer's height is updated too, though Begin re-checks it every
+				//frame, against the camera's render area of that frame)
+				if (layer.followArt)
+					layer.height = ArtLayerHeight(windowSize);
+				layer.target->SetSize(FixedLayerSize(windowSize, layer.height));
 			}
 			//Reallocated: its content is undefined until the next clear.
 			layer.cleared = false;
@@ -668,7 +721,7 @@ namespace SandCastle
 		if (m_postTargetB)
 			m_postTargetB->SetSize(EvenSize(windowSize));
 	}
-	void Renderer2D::AddLayerThread(std::string name, unsigned int height, Material* material)
+	void Renderer2D::AddLayerThread(std::string name, unsigned int height, Material* material, bool followArt)
 	{
 		if (material == nullptr)
 			material = m_defaultLayerMaterial;
@@ -685,11 +738,10 @@ namespace SandCastle
 		}
 		else
 		{
-			unsigned int width = (unsigned int)round((float)windowSize.x / (float)windowSize.y * (float)height);
-			layer = makesptr<RenderTexture>(EvenSize(Vec2i(width, height)));
+			layer = makesptr<RenderTexture>(FixedLayerSize(windowSize, height));
 		}
 		m_layers.push_back(RenderLayer{ .name = name, .index = index, .target = layer, .material = material,
-			.vertexArray = layerVertexArray, .height = height });
+			.vertexArray = layerVertexArray, .height = height, .followArt = followArt && height != 0 });
 		m_renderLayers.push_back(&m_layers.back());
 
 		m_lastLayerAdded = index;
@@ -774,6 +826,23 @@ namespace SandCastle
 		auto contraints = camera->GetConstraints();
 		m_sceneUniform.winSize = (Vec2f)winPx;
 		m_sceneUniform.targetSize = (Vec2f)tgt;
+		//Window space; BindLayerTarget moves it to a fixed-height layer's own pixels
+		//(SetSceneSpace) and RenderLayers moves it back for the composites.
+		m_sceneWinPx = Vec2u((unsigned int)winPx.x, (unsigned int)winPx.y);
+		m_sceneTargetPx = (Vec2f)tgt;
+		m_sceneSpace = m_sceneWinPx;
+
+		//Art layers follow the camera's render area: a resize, a fullscreen toggle or
+		//a constraint change moves it, so it's checked here, once a frame, before any
+		//draw into them (a resize is a reallocation, so only when the height changes).
+		for (auto& layer : m_layers)
+		{
+			if (!layer.followArt)
+				continue;
+			unsigned int h = ArtLayerHeight(Window::GetSize());
+			if (h != layer.height)
+				SetLayerHeightThread(layer.index, h, true);
+		}
 		m_sceneUniform.reduction = camera->GetReduction();
 		m_sceneUniform.cropMask = 0;
 		if (contraints.cropH)
@@ -976,6 +1045,31 @@ namespace SandCastle
 			layer.cleared = false;
 		}
 		layer.target->Bind();
+		SetSceneSpace(layer);
+	}
+
+	void Renderer2D::SetSceneSpace(const RenderLayer& layer)
+	{
+		//Window-sized: the window, full-size and offscreen layers.
+		if (layer.index == 0 || layer.offscreen || layer.height == 0)
+			SetSceneSpace(m_sceneWinPx);
+		else
+			SetSceneSpace(FixedLayerSize(Window::GetSize(), layer.height));
+	}
+
+	void Renderer2D::SetSceneSpace(Vec2u size)
+	{
+		if (size == m_sceneSpace || m_sceneWinPx.x == 0 || m_sceneWinPx.y == 0)
+			return;
+		m_sceneSpace = size;
+		//A fixed-height layer is stretched over the whole window when composited, so
+		//the render area covers the same fraction of its pixels as of the window's:
+		//scale it by layer pixels per window pixel, per axis. The shaders' crop then
+		//compares gl_FragCoord (layer pixels) with a pad in layer pixels.
+		Vec2f scale = { (float)size.x / (float)m_sceneWinPx.x, (float)size.y / (float)m_sceneWinPx.y };
+		m_sceneUniform.winSize = (Vec2f)size;
+		m_sceneUniform.targetSize = { m_sceneTargetPx.x * scale.x, m_sceneTargetPx.y * scale.y };
+		m_sceneUniformBuffer->SetData(&m_sceneUniform, sizeof(SceneBufferData), 0);
 	}
 
 	void Renderer2D::ClearUnusedSampledLayers()
@@ -998,6 +1092,8 @@ namespace SandCastle
 
 	void Renderer2D::RenderLayers()
 	{
+		//Composites and post passes draw into window-sized targets.
+		SetSceneSpace(m_sceneWinPx);
 		ClearUnusedSampledLayers();
 		GPU_PROFILE(Stamp("clear"));
 		//Premultiplied alpha for nice blending between layers

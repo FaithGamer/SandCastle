@@ -74,6 +74,9 @@
     <ClInclude Include="src\FontTest.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\LayerCropTest.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\LayerTest.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -109,6 +112,8 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <None Include="assets\shaders\crop.frag" />
+    <None Include="assets\shaders\crop.vert" />
     <None Include="assets\shaders\default.frag" />
     <None Include="assets\shaders\default.vert" />
     <None Include="assets\shaders\default_layer.frag" />

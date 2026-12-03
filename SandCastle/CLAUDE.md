@@ -146,7 +146,7 @@ After client-side `Init()` returns, the engine pushes (in this order): `SpriteRe
 
 ### Render layers (concept)
 
-`Layer = unsigned char`. Created by name with `Renderer2D::AddLayer(name, [material])`. Two more flavors: fixed-height layers preserve aspect ratio; offscreen layers (`AddOffscreenLayer`) don't display but feed sampler slots in another layer's shader (e.g. mask, normal map). Engine adds a `DebugLayer` automatically. Full table in [docs/RENDERING.md#layers](docs/RENDERING.md#layers).
+`Layer = unsigned char`. Created by name with `Renderer2D::AddLayer(name, [material])`. Two more flavors: fixed-height layers preserve aspect ratio (`AddArtLayer`: one whose height follows the camera's art resolution, one layer pixel per art pixel); offscreen layers (`AddOffscreenLayer`) don't display but feed sampler slots in another layer's shader (e.g. mask, normal map). Engine adds a `DebugLayer` automatically. Full table in [docs/RENDERING.md#layers](docs/RENDERING.md#layers).
 
 ### Asset types recognised by `Assets`
 
