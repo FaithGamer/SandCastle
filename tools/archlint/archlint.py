@@ -4,7 +4,7 @@
 Modes (see README.md):
   --hook             PostToolUse hook (Edit|Write): reads the hook JSON on stdin, checks that one file.
   --changed          Stop hook: reads the hook JSON on stdin, checks the files git sees as changed or new,
-                     the .vcxproj listing and the shared rule copies.
+                     the .vcxproj listing and the shared rule copies, and runs the game's own check scripts.
   --init-baseline    writes archlint_baseline.json from the whole project.
   --update-baseline  rewrites archlint_baseline.json, only ever lowering its numbers.
   <files...>         checks the given files (manual run).
@@ -40,7 +40,12 @@ DEFAULT_CONFIG = {
     "data_scope": False,
     "rules_master": None,
     "rules_copy_dir": ".claude/rules/sandcastle",
+    # The game's own check scripts (see README, "A game's own checks"): run in --changed and manual mode.
+    "checks": [],
 }
+
+GAME_CHECK_TIMEOUT = 60        # seconds, per run of a game's check script (overridable per entry)
+GAME_CHECK_MAX_CMDLINE = 24000  # characters of file arguments per run (Windows caps a command line at 32767)
 
 CPP_EXTS = {".cpp", ".h", ".hpp", ".inl", ".cc", ".cxx"}
 SHADER_EXTS = {".vert", ".frag", ".geom", ".glsl", ".comp", ".tesc", ".tese"}
@@ -729,6 +734,96 @@ def check_rules_copies(root, cfg):
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# A game's own checks
+
+def game_check_entries(cfg):
+    """[(script, args, timeout)] from archlint.json's "checks", plus warnings for entries archlint can't read."""
+    raw = cfg.get("checks") or []
+    if not isinstance(raw, list):
+        return [], ["warning: %s \"checks\" must be a list; no game check ran" % CONFIG_NAME]
+    out, warn = [], []
+    for e in raw:
+        if isinstance(e, str):
+            e = {"script": e}
+        if not isinstance(e, dict) or not isinstance(e.get("script"), str) or not e["script"]:
+            warn.append("warning: %s \"checks\" entry %s isn't a script path or {\"script\": ...}; skipped"
+                        % (CONFIG_NAME, json.dumps(e)))
+            continue
+        args = e.get("args") or []
+        if not isinstance(args, list):
+            args = [args]
+        try:
+            timeout = float(e.get("timeout") or GAME_CHECK_TIMEOUT)
+        except (TypeError, ValueError):
+            timeout = GAME_CHECK_TIMEOUT
+        out.append((e["script"], [str(a) for a in args], timeout))
+    return out, warn
+
+
+def chunk_files(files):
+    """Split the file list so no run's command line passes GAME_CHECK_MAX_CMDLINE characters."""
+    chunks, cur, size = [], [], 0
+    for f in files:
+        if cur and size + len(f) + 3 > GAME_CHECK_MAX_CMDLINE:
+            chunks.append(cur)
+            cur, size = [], 0
+        cur.append(f)
+        size += len(f) + 3
+    if cur:
+        chunks.append(cur)
+    return chunks
+
+
+def game_check_failed(script, why):
+    return ("warning: the game check %s could not run (%s), so what it checks wasn't checked; fix it or its "
+            "path in %s (not your task's fault, carry on)" % (script, why, CONFIG_NAME))
+
+
+def run_game_check(root, script, args, timeout, files):
+    """Runs one game check script on `files` (root-relative). Returns (problem lines, warnings).
+    Exit 0: fine (output ignored). Exit 2: each non-empty output line is a problem. Anything else (missing script,
+    crash, timeout, other exit code): one non-blocking warning, never a problem."""
+    path = script if os.path.isabs(script) else os.path.join(root, script)
+    if not os.path.isfile(path):
+        return [], [game_check_failed(script, "not found")]
+    cmd = [sys.executable, path] if path.lower().endswith((".py", ".pyw")) else [path]
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", ARCHLINT_ROOT=root)
+    lines = []
+    for chunk in chunk_files(files):
+        try:
+            res = subprocess.run(cmd + args + ["--changed"] + chunk, cwd=root, env=env, capture_output=True,
+                                 timeout=timeout, stdin=subprocess.DEVNULL)
+        except subprocess.TimeoutExpired:
+            return [], [game_check_failed(script, "timed out after %gs" % timeout)]
+        except OSError as e:
+            return [], [game_check_failed(script, "couldn't start: %s" % (e.strerror or e))]
+        out = (res.stdout or b"").decode("utf-8", "replace") + "\n" + (res.stderr or b"").decode("utf-8", "replace")
+        out_lines = [l.rstrip() for l in out.replace("\r\n", "\n").split("\n") if l.strip()]
+        if res.returncode == 0:
+            continue
+        if res.returncode == 2:
+            lines += out_lines or ["%s: reported problems but printed none" % script]
+            continue
+        last = out_lines[-1] if out_lines else "no output"
+        return [], [game_check_failed(script, "exit %d: %s" % (res.returncode, last[:200]))]
+    return lines, []
+
+
+def run_game_checks(root, cfg, files):
+    """Every script in archlint.json's "checks", on the given root-relative files (none: nothing runs)."""
+    entries, warn = game_check_entries(cfg)
+    files = [f for f in files if not glob_match(f, cfg["ignore"])]
+    lines = []
+    if not files:
+        return lines, warn
+    for script, args, timeout in entries:
+        l, w = run_game_check(root, script, args, timeout, files)
+        lines += l
+        warn += w
+    return lines, warn
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # Baseline writing
 
 def all_files(root, cfg):
@@ -800,9 +895,10 @@ def read_stdin_json():
         return {}
 
 
-def report(problems, warnings=()):
-    if problems:
-        lines = [p.text() for p in problems] + list(warnings)
+def report(problems, warnings=(), game_lines=()):
+    """Problems (and a game check's problem lines) block: stderr, exit 2. Warnings alone don't."""
+    if problems or game_lines:
+        lines = [p.text() for p in problems] + list(game_lines) + list(warnings)
         sys.stderr.write("archlint:\n" + "\n".join(lines) + "\n")
         return 2
     if warnings:
@@ -811,15 +907,24 @@ def report(problems, warnings=()):
     return 0
 
 
-def run_files(paths, root=None):
+def run_files(paths, root=None, game_checks=True):
     problems = []
+    by_root = {}
     for path in paths:
         r = root or find_root(path)
         if not r:
             continue
         cfg = load_config(r)
         problems += file_problems(r, rel(r, path), cfg, load_baseline(r))
-    return report(problems)
+        by_root.setdefault(r, (cfg, []))[1].append(rel(r, path))
+    if not game_checks:
+        return report(problems)
+    game_lines, warnings = [], []
+    for r, (cfg, rels) in by_root.items():
+        l, w = run_game_checks(r, cfg, rels)
+        game_lines += l
+        warnings += w
+    return report(problems, warnings, game_lines)
 
 
 def run_hook(data):
@@ -831,7 +936,7 @@ def run_hook(data):
         path = os.path.join(data.get("cwd") or os.getcwd(), path)
     if not os.path.isfile(path):
         return 0
-    return run_files([path])
+    return run_files([path], game_checks=False)  # per edit: built-in checks only (scripts run at Stop)
 
 
 def run_changed(data, root=None):
@@ -847,7 +952,8 @@ def run_changed(data, root=None):
     for r in changed:
         problems += file_problems(root, r, cfg, baseline)
     problems += check_vcxproj(root, changed, cfg)
-    return report(problems, check_rules_copies(root, cfg))
+    game_lines, game_warn = run_game_checks(root, cfg, changed)
+    return report(problems, check_rules_copies(root, cfg) + game_warn, game_lines)
 
 
 def main(argv):
