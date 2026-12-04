@@ -33,6 +33,10 @@ transform sync 0.046 ms; per sim-second box2d 203.5 ms, engine path 328.4 ms; 30
 After #24 (60 Hz default): box2d 109.0 ms per sim-second. After #25 (4 workers): 83.2 ms. After #27: Hulls 71 ms; Polygon2D 534 -> 73 ms.
 Requests from girlfriend (3 Dec). Engine-source items one at a time.
 Requests from girlfriend (3-4 Dec). Engine-source items one at a time; madman must never need a change (the user).
+- #46 GPU particles ride a wind texture (`2026-12-04-1615-request-girlfriend-wind-texture.md`)
+  A GPU particle pool takes a 2D velocity texture (world rect + texture, RG = velocity, times a per-pool factor) the
+  game updates each air tick. Done when a constant rightward texture drifts particles right and a zero one changes
+  nothing. Effort: medium · first after #41 (the user: more important)
 - #42 ImGui input capture (`2026-12-03-1935-request-girlfriend-imgui-input-capture.md`)
   InputMap::SetPassThroughImGui is never read: maps without pass-through skip mouse presses when ImGui wants the mouse
   and key presses when it wants the keyboard (releases go through). Done when a game needs no gate of its own. Dev
@@ -44,10 +48,6 @@ Requests from girlfriend (3-4 Dec). Engine-source items one at a time; madman mu
 - #45 A compositor can read the layers below it (`2026-12-03-1711-request-girlfriend-compositor-reads-below.md`)
   An art layer's compositor samples the frame composited so far (like BindLayerDepth), for a heat haze. Not urgent.
   Effort: medium
-- #46 GPU particles ride a wind texture (`2026-12-04-1615-request-girlfriend-wind-texture.md`)
-  A GPU particle pool takes a 2D velocity texture (world rect + texture, RG = velocity, times a per-pool factor) the
-  game updates each air tick. Done when a constant rightward texture drifts particles right and a zero one changes
-  nothing. Effort: medium
 - #12 S12. Retire `C:\dev\template`
   After: #7 checked with the user: #17 fixed the one problem; waiting for the user to retry #7/#17 (qa.md).
   Effort: low
