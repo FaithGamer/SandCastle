@@ -3,6 +3,20 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 4 Dec 2026 · #41 Four small engine bugs (girlfriend's requests)
+Material::Bind uploads float (and int) array uniforms, sized to the shader's count; Renderer2D's white texture is a
+real 1x1 white texture (was GL id 0: tinted quads drew black); Systems::Get finds pending systems, else logs and
+returns nullptr; HasSystem checks m_allSystems; SpriteExport keeps an existing .texture's KeepData. madman unaffected.
+New windowed test Tests/src/SmallFixesTest.h, not wired into main.cpp. girlfriend told (4 replies). Note:
+`2026-12-04-1620-worker-41.md`.
+
+## 4 Dec 2026 · #44 archlint runs a game's own checks (girlfriend's request)
+A game's archlint.json `"checks"` names its own scripts; archlint runs them with `--changed <files>` at Stop (and
+manual runs). Exit 2 lines report and block like archlint's own; a missing, crashing or slow script is one
+non-blocking warning. Contract in tools/archlint/README.md; 14 new tests. Without the key (madman) nothing changes.
+girlfriend told (and that palette_lint.py should check only the files after --changed). Note:
+`2026-12-04-1617-worker-44.md`.
+
 ## 4 Dec 2026 · Reply from girlfriend
 girlfriend ran sync_rules.py (SetScope #38, session data #40); its copies are committed and archlint's data-scope check
 is on there.

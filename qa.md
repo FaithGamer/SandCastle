@@ -2,6 +2,13 @@
 
 Newest first. Only the planner writes this file.
 
+## #41 Small engine bugs
+- #41: in Tests main.cpp add `#include "SmallFixesTest.h"` and call `SmallFixesTest();`, build Debug, run: a red
+  square (left) and a green square (right), the window closes itself after ~2 s, logfile.txt shows "14 passed, 0
+  failed" (plus 2 expected "Systems::Get: no system" errors).
+- #41: sprite export tool: set "KeepData": true in an exported .texture, re-export the same sprite over it: still
+  true.
+
 ## #37 Layer crop and AddArtLayer
 - #37: in Tests/src/main.cpp add `#include "LayerCropTest.h"` and call `LayerCropTest();`. A 1280x800 window (bars
   top and bottom). Space moves the green picture between the full, fixed (200 rows) and art layers: on each it fills
