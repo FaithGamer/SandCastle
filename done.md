@@ -3,6 +3,10 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 4 Dec 2026 · Reply from girlfriend
+girlfriend ran sync_rules.py (SetScope #38, session data #40); its copies are committed and archlint's data-scope check
+is on there.
+
 ## 3 Dec 2026 · #40 "Session data" in the Data-scope rule (the user)
 A third sanctioned Data case: life follows an event (New game / Quit to menu, survives Menu -> Resume):
 CreateData/DeleteData in the event handler, never in Push* Enter/Exit, with a comment. In rules/systems.md, hard
