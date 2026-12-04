@@ -191,7 +191,9 @@ namespace SandCastle
 		//Camera uniform buffer
 		m_sceneUniformBuffer = makesptr<UniformBuffer>(sizeof(SceneBufferData), m_sceneUniformBinding);
 
-		m_whiteTexture = new Texture();
+		//A real 1x1 white RGBA texture (GL id != 0), so quads tinted on it draw their colour.
+		//We're on the render thread here: it owns the GL context.
+		m_whiteTexture = new Texture("white");
 		m_whiteTextureID = m_whiteTexture->GetId();
 
 		auto window = Window::Instance();

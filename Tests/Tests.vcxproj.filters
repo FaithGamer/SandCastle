@@ -32,6 +32,9 @@
     <ClInclude Include="src\PoolWarmTest.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\SmallFixesTest.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\PhysicsTest.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -118,6 +121,8 @@
     <None Include="assets\shaders\default.vert" />
     <None Include="assets\shaders\default_layer.frag" />
     <None Include="assets\shaders\default_layer.vert" />
+    <None Include="assets\shaders\float_array.frag" />
+    <None Include="assets\shaders\float_array.vert" />
     <None Include="assets\shaders\line.frag" />
     <None Include="assets\shaders\line.geom" />
     <None Include="assets\shaders\line.vert" />

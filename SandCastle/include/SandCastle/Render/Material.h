@@ -26,6 +26,8 @@ namespace SandCastle
 	{
 		GLint location;
 		GLenum type;
+		/// @brief Element count the shader declares; Bind uploads at most this many.
+		GLsizei size = 0;
 
 		std::vector<int> i;
 		std::vector<float> f;
@@ -43,7 +45,9 @@ namespace SandCastle
 		bool SetVec2f(String name, Vec2f value);
 		bool SetVec3f(String name, Vec3f value);
 		bool SetVec4f(String name, Vec4f value);
+		/// @brief Set a `uniform float name[N]` array (uploaded on Bind; values past N are dropped).
 		bool SetFloatArray(String name, const std::vector<float>& value);
+		/// @brief Set a `uniform int name[N]` array (uploaded on Bind; values past N are dropped).
 		bool SetIntArray(String name, const std::vector<int>& value);
 
 		/// @brief Read a uniform value. Returns the fallback if no such uniform

@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "SandCastle/Render/Material.h"
+#include <algorithm>
 #include "SandCastle/Core/Log.h"
 #include "SandCastle/Render/RenderOptions.h"
 
@@ -41,12 +42,21 @@ namespace SandCastle
 		{
 			switch (prop_kvp.second.type)
 			{
+			// Upload no more than the shader declares (extra values are dropped).
 			case GL_INT:
-				m_shader->SetUniformArray(prop_kvp.second.location, &prop_kvp.second.i[0], (GLsizei)prop_kvp.second.i.size());
+			{
+				GLsizei count = (std::min)((GLsizei)prop_kvp.second.i.size(), prop_kvp.second.size);
+				if (count > 0)
+					m_shader->SetUniformArray(prop_kvp.second.location, prop_kvp.second.i.data(), count);
 				break;
-			case GL_FLOAT_VEC3:
-				m_shader->SetUniformArray(prop_kvp.second.location, &prop_kvp.second.f[0], (GLsizei)prop_kvp.second.f.size());
+			}
+			case GL_FLOAT:
+			{
+				GLsizei count = (std::min)((GLsizei)prop_kvp.second.f.size(), prop_kvp.second.size);
+				if (count > 0)
+					m_shader->SetUniformArray(prop_kvp.second.location, prop_kvp.second.f.data(), count);
 				break;
+			}
 			}
 		}
 		m_shader->Bind();
@@ -162,21 +172,15 @@ namespace SandCastle
 		case GL_INT:
 			property.type = GL_INT;
 			property.location = location;
-			property.i.reserve(size);
-			for (int i = 0; i < (int)size; i++)
-			{
-				property.i[i] = 0;
-			}
+			property.size = size;
+			property.i.assign(size, 0);
 			m_arrayProperties.insert(std::make_pair(name, property));
 			break;
 		case GL_FLOAT:
 			property.type = GL_FLOAT;
 			property.location = location;
-			property.f.reserve(size);
-			for (int i = 0; i < (int)size; i++)
-			{
-				property.f[i] = 0.f;
-			}
+			property.size = size;
+			property.f.assign(size, 0.f);
 			m_arrayProperties.insert(std::make_pair(name, property));
 			break;
 		case GL_SAMPLER_2D:

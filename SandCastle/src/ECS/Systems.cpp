@@ -301,6 +301,9 @@ namespace SandCastle
 				RemovePending(m_eventSystems, typeId, toDelete);
 				RemovePending(m_imGuiSystems, typeId, toDelete);
 				RemovePending(m_lateUpdateSystems, typeId, toDelete);
+				//A system with no hooks is in none of the lists: delete it too (toDelete is keyed by type).
+				System* system = m_allSystems[typeId];
+				toDelete.insert(SystemIdPriority(system, typeId, system->GetPriority()));
 				m_allSystems.erase(typeId);
 			}
 			else
@@ -327,14 +330,23 @@ namespace SandCastle
 
 	bool Systems::HasSystem(int32_t typeId)
 	{
-		if (Container::Contains(m_updateSystems, typeId) ||
-			Container::Contains(m_fixedUpdateSystems, typeId) ||
-			Container::Contains(m_eventSystems, typeId) ||
-			Container::Contains(m_imGuiSystems, typeId) ||
-			Container::Contains(m_lateUpdateSystems, typeId))
-			return true;
+		//m_allSystems holds every integrated system, those with no hooks (GetUsedMethod() == 0) too.
+		return m_allSystems.find(typeId) != m_allSystems.end();
+	}
 
-		return false;
+	System* Systems::Find(int32_t typeId)
+	{
+		auto it = m_allSystems.find(typeId);
+		if (it != m_allSystems.end())
+			return it->second;
+		//Pushed but not integrated yet: the first pending one is the one IntegratePending keeps.
+		for (auto& pending : m_pendingSystemIn)
+		{
+			if (pending.typeId == typeId)
+				return pending.system;
+		}
+		LOG_ERROR("Systems::Get: no system of this type was pushed (or it was removed).");
+		return nullptr;
 	}
 
 	void Systems::ImGuiUpdates()

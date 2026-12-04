@@ -53,6 +53,7 @@
     <ClInclude Include="src\EcsChecksTest.h" />
     <ClInclude Include="src\JobsTest.h" />
     <ClInclude Include="src\PoolWarmTest.h" />
+    <ClInclude Include="src\SmallFixesTest.h" />
     <ClInclude Include="src\PhysicsTest.h" />
     <ClInclude Include="src\PixPerfectGame.h" />
     <ClInclude Include="src\RateTest.h" />
@@ -73,6 +74,8 @@
     <None Include="assets\shaders\default.vert" />
     <None Include="assets\shaders\default_layer.frag" />
     <None Include="assets\shaders\default_layer.vert" />
+    <None Include="assets\shaders\float_array.frag" />
+    <None Include="assets\shaders\float_array.vert" />
     <None Include="assets\shaders\line.frag" />
     <None Include="assets\shaders\line.geom" />
     <None Include="assets\shaders\line.vert" />

@@ -93,15 +93,13 @@ namespace SandCastle
 			Systems::Instance()->m_pendingSystemIn.push_back(SystemIdPriority(system, TypeId::GetId<SystemType>(), system->GetPriority()));
 			return system;
 		}
-		/// @brief Retrieve a previously pushed system by type. Errors if the system is not present.
+		/// @brief Retrieve a pushed system by type. Finds one still pending too (pushed but not yet
+		/// integrated, before the next frame; its Start hasn't run yet). Logs an error and returns
+		/// nullptr if no system of this type was pushed (or it has been removed).
 		template <typename SystemType>
 		static SystemType* Get()
 		{
-			auto ins = Instance();
-			int32_t typeId = TypeId::GetId<SystemType>();
-			auto system = ins->m_allSystems.find(typeId);
-			ASSERT_LOG_ERROR((system != ins->m_allSystems.end()), "System doesn't exists!");
-			return static_cast<SystemType*>(system->second);
+			return static_cast<SystemType*>(Instance()->Find(TypeId::GetId<SystemType>()));
 		}
 		/// @brief Queue a system for removal at the next safe point in the loop.
 		template <typename SystemType>
@@ -109,7 +107,8 @@ namespace SandCastle
 		{
 			Systems::Instance()->m_pendingSystemOut.push_back(TypeId::GetId<SystemType>());
 		}
-		/// @brief True if the scheduler currently holds a system of this type.
+		/// @brief True if the scheduler currently holds a system of this type (any system, one with no
+		/// hooks too). A system still pending (pushed this frame) isn't held yet: false.
 		template <typename SystemType>
 		static bool HasSystem()
 		{
@@ -158,6 +157,7 @@ namespace SandCastle
 		void RemovePending();
 		void RemovePending(std::vector<SystemIdPriority>& systems, int32_t system, std::set<SystemIdPriority, CompareSystemId>& toDelete);
 		bool HasSystem(int32_t typeId);
+		System* Find(int32_t typeId);
 		SystemProfile& ProfileFor(const SystemIdPriority& system);
 
 		bool m_profilingEnabled = false;

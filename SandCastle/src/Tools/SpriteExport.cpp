@@ -352,13 +352,29 @@ namespace SandCastle
 		                      int frameW, int frameH, int padding,
 		                      float originX, float originY)
 		{
+			//Re-exporting over an existing .texture keeps its KeepData (a game may have set it true,
+			//e.g. to read the pixels on the CPU); a new file gets false.
+			bool keepData = false;
+			{
+				std::ifstream existing(path);
+				if (existing.is_open())
+				{
+					Json old = Json::parse(existing, nullptr, false);
+					if (!old.is_discarded() && old.is_object() && old.contains("ImportSettings"))
+					{
+						const Json& settings = old["ImportSettings"];
+						if (settings.is_object() && settings.contains("KeepData") && settings["KeepData"].is_boolean())
+							keepData = settings["KeepData"].get<bool>();
+					}
+				}
+			}
 			Json j;
 			j["ImportSettings"] = {
 				{"Filtering",    "Nearest"},
 				{"Wrapping",     "Clamp"},
 				{"PixelPerUnit", 1.0f},
 				{"Mipmaps",      false},
-				{"KeepData",     false},
+				{"KeepData",     keepData},
 			};
 			j["Spritesheet"] = {
 				{"Width",   frameW},
