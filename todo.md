@@ -10,6 +10,10 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
+- #46 GPU particles ride a wind texture (`2026-12-04-1615-request-girlfriend-wind-texture.md`)
+  A GPU particle pool takes a 2D velocity texture (world rect + texture, RG = velocity, times a per-pool factor) the
+  game updates each air tick. Done when a constant rightward texture drifts particles right and a zero one changes
+  nothing. Effort: medium · first after #41 (the user: more important) · started: [#46 GPU particles ride a wind texture](#local_862683bd-79d4-4450-9f11-5233836af9c6)
 
 ## Next up
 Physics fixes from #21's audit (`SandCastle/sandcastle_audit/18`-`25`; girlfriend's request). One at a time: the
@@ -20,10 +24,6 @@ transform sync 0.046 ms; per sim-second box2d 203.5 ms, engine path 328.4 ms; 30
 After #24 (60 Hz default): box2d 109.0 ms per sim-second. After #25 (4 workers): 83.2 ms. After #27: Hulls 71 ms; Polygon2D 534 -> 73 ms.
 Requests from girlfriend (3 Dec). Engine-source items one at a time.
 Requests from girlfriend (3-4 Dec). Engine-source items one at a time; madman must never need a change (the user).
-- #46 GPU particles ride a wind texture (`2026-12-04-1615-request-girlfriend-wind-texture.md`)
-  A GPU particle pool takes a 2D velocity texture (world rect + texture, RG = velocity, times a per-pool factor) the
-  game updates each air tick. Done when a constant rightward texture drifts particles right and a zero one changes
-  nothing. Effort: medium · first after #41 (the user: more important)
 - #42 ImGui input capture (`2026-12-03-1935-request-girlfriend-imgui-input-capture.md`)
   InputMap::SetPassThroughImGui is never read: maps without pass-through skip mouse presses when ImGui wants the mouse
   and key presses when it wants the keyboard (releases go through). Done when a game needs no gate of its own. Dev
