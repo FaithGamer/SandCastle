@@ -220,6 +220,17 @@ namespace SandCastle
 		static void SetGpuParticleBlend(GpuParticleSystemId id, GpuParticleBlend blend);
 		static void SetGpuParticleSizeEase(GpuParticleSystemId id, GpuParticleSizeEase ease);
 		static void SetGpuParticleJitter(GpuParticleSystemId id, float amplitude, float frequency);
+		/// @brief Give a GPU pool a wind texture, or replace it (main thread, e.g. each air
+		/// tick): `velocities` is width*height RG float pairs (world units/s), bottom row
+		/// first, covering `worldRect`. Particles inside the rect are carried by it (times
+		/// the pool's wind factor) on top of their own velocity; outside it they get none.
+		/// Copied at once, uploaded by the render thread at the next drawn frame. Null
+		/// `velocities` or a zero size clears it. Full rules: GpuParticleSystem::SetWind.
+		static void SetGpuParticleWind(GpuParticleSystemId id, const Rect& worldRect, const float* velocities, uint32_t width, uint32_t height);
+		/// @brief Remove a GPU pool's wind texture: it moves exactly as a pool that never had one.
+		static void ClearGpuParticleWind(GpuParticleSystemId id);
+		/// @brief Scale a GPU pool's wind (desc.windFactor at creation, 1 by default; 0 stops it).
+		static void SetGpuParticleWindFactor(GpuParticleSystemId id, float factor);
 
 		/// @brief Line and wire on the same layer as quad/sprites aren't guaranteed to respect Z ordering
 		/// even with depth test enabled.

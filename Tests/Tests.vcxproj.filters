@@ -35,6 +35,9 @@
     <ClInclude Include="src\SmallFixesTest.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\WindTest.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\PhysicsTest.h">
       <Filter>Header Files</Filter>
     </ClInclude>

@@ -29,6 +29,11 @@ layout(location = 4) in vec4 iRot;
 uniform float uDt;
 uniform vec2  uGravity;
 uniform float uDrag;
+#ifdef SC_WIND
+uniform sampler2D uWind;     // RG = velocity, world units/s
+uniform vec4  uWindRect;     // (left, bottom, 1/width, 1/height) of the world rect it covers
+uniform float uWindFactor;
+#endif
 
 out vec4 oPosAge;
 out vec4 oVelLifeSize;
@@ -51,7 +56,15 @@ void main()
         age += uDt;
         vel += uGravity * uDt;
         vel *= max(0.0, 1.0 - uDrag * uDt);
-        pos.xy += vel * uDt;
+        vec2 move = vel;
+#ifdef SC_WIND
+        // Wind carries the particle (added to this step's motion, not to its
+        // velocity). Outside the rect: no wind.
+        vec2 uv = (pos.xy - uWindRect.xy) * uWindRect.zw;
+        if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0))))
+            move += textureLod(uWind, uv, 0.0).rg * uWindFactor;
+#endif
+        pos.xy += move * uDt;
         rotation += iRot.y * uDt;
     }
 
@@ -240,6 +253,25 @@ void main()
 		return s;
 	}
 
+	void GpuParticleSystem::CompileWindShader(GpuParticleShaders& s)
+	{
+		if (s.updateWind)
+			return;
+		//The same source with SC_WIND defined right after the #version line, so pools
+		//without wind keep the program they always had.
+		std::string vs = kUpdateVS;
+		const size_t eol = vs.find('\n');
+		vs.insert(eol + 1, "#define SC_WIND\n");
+		s.updateWind = new Shader(vs, kUpdateFS,
+			{ "oPosAge", "oVelLifeSize", "oColorStart", "oColorEnd", "oRot" }, true, "gpu_particle_update_wind");
+		s.wDt = s.updateWind->GetUniformLocation("uDt");
+		s.wGravity = s.updateWind->GetUniformLocation("uGravity");
+		s.wDrag = s.updateWind->GetUniformLocation("uDrag");
+		s.wTexture = s.updateWind->GetUniformLocation("uWind");
+		s.wRect = s.updateWind->GetUniformLocation("uWindRect");
+		s.wFactor = s.updateWind->GetUniformLocation("uWindFactor");
+	}
+
 	GpuParticleSystem::GpuParticleSystem(const GpuParticleSystemDesc& desc)
 	{
 		m_capacity = desc.capacity ? desc.capacity : 1;
@@ -250,6 +282,7 @@ void main()
 		m_sizeEase = desc.sizeEase;
 		m_jitterAmp = desc.jitterAmplitude;
 		m_jitterFreq = desc.jitterFrequency;
+		m_windFactor = desc.windFactor;
 		if (desc.sprite)
 		{
 			m_atlas = desc.sprite->GetUVs();
@@ -279,6 +312,34 @@ void main()
 	void GpuParticleSystem::SwapSpawns()
 	{
 		m_spawnCurrent.store(m_spawnCurrent.load() ^ 1);
+		//The render thread is idle here. Swapping (not copying) keeps both vectors'
+		//storage, so a wind updated every tick stops allocating once warm.
+		if (m_windBack.pending)
+		{
+			std::swap(m_windBack, m_windFront);
+			m_windBack.pending = false;
+		}
+	}
+
+	void GpuParticleSystem::SetWind(const Rect& worldRect, const float* velocities, uint32_t width, uint32_t height)
+	{
+		if (!velocities || width == 0 || height == 0 || worldRect.width <= 0.f || worldRect.height <= 0.f)
+		{
+			ClearWind();
+			return;
+		}
+		m_windBack.pending = true;
+		m_windBack.on = true;
+		m_windBack.rect = worldRect;
+		m_windBack.width = width;
+		m_windBack.height = height;
+		m_windBack.velocities.assign(velocities, velocities + (size_t)width * height * 2);
+	}
+
+	void GpuParticleSystem::ClearWind()
+	{
+		m_windBack.pending = true;
+		m_windBack.on = false;
 	}
 
 	void GpuParticleSystem::DropSpawns()
@@ -324,6 +385,48 @@ void main()
 
 	void GpuParticleSystem::ApplySpawns()
 	{
+		if (m_windFront.pending)
+		{
+			m_windFront.pending = false;
+			if (!m_windFront.on)
+			{
+				m_windOn = false;
+				if (m_windTexture)
+					glDeleteTextures(1, &m_windTexture);
+				m_windTexture = 0;
+				m_windTexW = m_windTexH = 0;
+			}
+			else
+			{
+				//RG16F: half floats keep ~3 significant digits, plenty for cosmetic wind,
+				//at half RG32F's memory and fetch size, and are filterable everywhere.
+				//Linear filtering so particles glide across cells instead of stepping.
+				const WindData& w = m_windFront;
+				glActiveTexture(GL_TEXTURE0);
+				if (!m_windTexture)
+				{
+					glGenTextures(1, &m_windTexture);
+					glBindTexture(GL_TEXTURE_2D, m_windTexture);
+					glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+					glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+					glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+					glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+				}
+				else
+					glBindTexture(GL_TEXTURE_2D, m_windTexture);
+				//Rows of RG floats are 8-byte multiples: the default unpack alignment fits.
+				if (w.width == m_windTexW && w.height == m_windTexH)
+					glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, (GLsizei)w.width, (GLsizei)w.height, GL_RG, GL_FLOAT, w.velocities.data());
+				else
+					glTexImage2D(GL_TEXTURE_2D, 0, GL_RG16F, (GLsizei)w.width, (GLsizei)w.height, 0, GL_RG, GL_FLOAT, w.velocities.data());
+				glBindTexture(GL_TEXTURE_2D, 0);
+				m_windTexW = w.width;
+				m_windTexH = w.height;
+				m_windRect = Vec4f{ w.rect.left, w.rect.Bottom(), 1.f / w.rect.width, 1.f / w.rect.height };
+				m_windOn = true;
+			}
+		}
+
 		int front = m_spawnCurrent.load();
 		auto& spawns = m_spawns[front];
 		if (spawns.empty())
@@ -377,10 +480,26 @@ void main()
 
 		int back = m_front ^ 1;
 
-		shaders.update->Bind();
-		shaders.update->SetUniform(shaders.uDt, (GLfloat)dt);
-		shaders.update->SetUniform(shaders.uGravity, m_gravity);
-		shaders.update->SetUniform(shaders.uDrag, (GLfloat)m_drag);
+		if (m_windOn && shaders.updateWind)
+		{
+			Shader* prog = shaders.updateWind;
+			prog->Bind();
+			prog->SetUniform(shaders.wDt, (GLfloat)dt);
+			prog->SetUniform(shaders.wGravity, m_gravity);
+			prog->SetUniform(shaders.wDrag, (GLfloat)m_drag);
+			prog->SetUniform(shaders.wTexture, (int)0);
+			prog->SetUniform(shaders.wRect, m_windRect);
+			prog->SetUniform(shaders.wFactor, (GLfloat)m_windFactor);
+			glActiveTexture(GL_TEXTURE0);
+			glBindTexture(GL_TEXTURE_2D, m_windTexture);
+		}
+		else
+		{
+			shaders.update->Bind();
+			shaders.update->SetUniform(shaders.uDt, (GLfloat)dt);
+			shaders.update->SetUniform(shaders.uGravity, m_gravity);
+			shaders.update->SetUniform(shaders.uDrag, (GLfloat)m_drag);
+		}
 
 		glEnable(GL_RASTERIZER_DISCARD);
 		glBindVertexArray(m_vao[m_front]);
@@ -460,6 +579,11 @@ void main()
 		glDeleteBuffers(2, m_vbo);
 		m_vao[0] = m_vao[1] = 0;
 		m_vbo[0] = m_vbo[1] = 0;
+		if (m_windTexture)
+			glDeleteTextures(1, &m_windTexture);
+		m_windTexture = 0;
+		m_windTexW = m_windTexH = 0;
+		m_windOn = false;
 		m_glReady = false;
 	}
 }

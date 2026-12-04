@@ -1709,6 +1709,27 @@ namespace SandCastle
 			ins->m_gpuSystems[id]->SetJitter(amplitude, frequency);
 	}
 
+	void Renderer2D::SetGpuParticleWind(GpuParticleSystemId id, const Rect& worldRect, const float* velocities, uint32_t width, uint32_t height)
+	{
+		auto ins = Instance();
+		if (id < (GpuParticleSystemId)ins->m_gpuSystems.size() && ins->m_gpuSystems[id])
+			ins->m_gpuSystems[id]->SetWind(worldRect, velocities, width, height);
+	}
+
+	void Renderer2D::ClearGpuParticleWind(GpuParticleSystemId id)
+	{
+		auto ins = Instance();
+		if (id < (GpuParticleSystemId)ins->m_gpuSystems.size() && ins->m_gpuSystems[id])
+			ins->m_gpuSystems[id]->ClearWind();
+	}
+
+	void Renderer2D::SetGpuParticleWindFactor(GpuParticleSystemId id, float factor)
+	{
+		auto ins = Instance();
+		if (id < (GpuParticleSystemId)ins->m_gpuSystems.size() && ins->m_gpuSystems[id])
+			ins->m_gpuSystems[id]->SetWindFactor(factor);
+	}
+
 	void Renderer2D::EnsureGpuParticleShaders()
 	{
 		if (m_gpuShaders.ready)
@@ -1756,6 +1777,8 @@ namespace SandCastle
 			}
 			LayerID lid = sys->GetLayer();
 			BindLayerTarget(lid);
+			if (sys->HasWind())
+				GpuParticleSystem::CompileWindShader(m_gpuShaders); //once, the first time a pool has wind
 			sys->Update(m_gpuShaders, m_gpuFrameDelta); // transform-feedback sim
 			sys->Render(m_gpuShaders);                  // draw into the bound layer
 			GPU_PROFILE(Stamp("particles", m_layers[lid].name));

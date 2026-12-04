@@ -54,6 +54,7 @@
     <ClInclude Include="src\JobsTest.h" />
     <ClInclude Include="src\PoolWarmTest.h" />
     <ClInclude Include="src\SmallFixesTest.h" />
+    <ClInclude Include="src\WindTest.h" />
     <ClInclude Include="src\PhysicsTest.h" />
     <ClInclude Include="src\PixPerfectGame.h" />
     <ClInclude Include="src\RateTest.h" />

@@ -7,6 +7,7 @@
 #include "SandCastle/Core/Vec.h"
 #include "SandCastle/Render/Color.h"
 #include "SandCastle/Render/Layer.h"
+#include "SandCastle/Render/Rect.h"
 #include "SandCastle/Render/RenderTarget.h"
 
 namespace SandCastle
@@ -67,6 +68,7 @@ namespace SandCastle
 		GpuParticleSizeEase sizeEase = GpuParticleSizeEase::Linear; // easing for the sizeStart->sizeEnd lerp
 		float jitterAmplitude = 0.f;    // world units of perpendicular wobble (0 = none)
 		float jitterFrequency = 0.f;    // wobble speed in radians/second
+		float windFactor = 1.f;         // multiplies the wind texture's velocity (see GpuParticleSystem::SetWind)
 	};
 
 	/// @brief The two GLSL programs shared by every GpuParticleSystem. Compiled once,
@@ -79,6 +81,11 @@ namespace SandCastle
 		GLint uDt = -1, uGravity = -1, uDrag = -1;            // update-program uniforms
 		GLint uAtlas = -1, uTexture = -1;                     // render-program uniforms
 		GLint uSizeEase = -1, uJitterAmp = -1, uJitterFreq = -1; // render-program uniforms
+		// The update program with wind sampling, used only by pools that have a wind
+		// texture. Compiled lazily (CompileWindShader) the first time one draws.
+		Shader* updateWind = nullptr;
+		GLint wDt = -1, wGravity = -1, wDrag = -1;             // its copies of the update uniforms
+		GLint wTexture = -1, wRect = -1, wFactor = -1;         // wind sampler, rect, factor
 		bool ready = false;
 	};
 
@@ -100,6 +107,12 @@ namespace SandCastle
 	/// time passes (dt 0, the game paused) skips the update pass, which would only
 	/// copy every slot.
 	///
+	/// Wind (optional, SetWind): a 2D velocity texture over a world-space rect. Each
+	/// update step a particle inside the rect moves by the texture's velocity there
+	/// times the pool's wind factor, on top of its own velocity (advection: the wind
+	/// carries it, it doesn't change its velocity). Outside the rect it gets no wind.
+	/// A pool with no wind texture runs the exact same program as before wind existed.
+	///
 	/// Created and owned by Renderer2D. Every GL method runs on the render thread;
 	/// Emit()/SwapSpawns()/DropSpawns() are the only main-thread entry points and use a
 	/// double-buffered spawn queue drained on the render thread (same pattern as the
@@ -112,6 +125,9 @@ namespace SandCastle
 		/// @brief Compile the shared update/render programs (render thread). Returns a
 		/// fully-populated GpuParticleShaders (uniform locations cached, scene UBO bound).
 		static GpuParticleShaders CompileShaders(GLuint sceneUniformBinding);
+		/// @brief Compile the wind variant of the update program into `shaders` (render
+		/// thread), if it isn't yet. Called the first time a pool with wind updates.
+		static void CompileWindShader(GpuParticleShaders& shaders);
 
 		// ---- main thread ----
 		/// @brief Queue a particle for the next frame. Cheap; thread-safe vs the render thread.
@@ -131,10 +147,26 @@ namespace SandCastle
 		void SetBlend(GpuParticleBlend blend) { m_blend = blend; }
 		void SetSizeEase(GpuParticleSizeEase ease) { m_sizeEase = ease; }
 		void SetJitter(float amplitude, float frequency) { m_jitterAmp = amplitude; m_jitterFreq = frequency; }
+		void SetWindFactor(float factor) { m_windFactor = factor; }
+
+		/// @brief Give the pool a wind texture, or replace it (main thread; any rate, e.g.
+		/// each air tick). `velocities` is width*height RG pairs of floats, the velocity in
+		/// world units/s, row by row from the BOTTOM row (lowest Y) up, left to right:
+		/// texel (x, y) at velocities[2 * (y * width + x)]. It is copied, so the caller's
+		/// buffer can change right after. The grid covers `worldRect` (Y+ up: top is its
+		/// larger Y): texel (x, y) is the velocity at the centre of cell (x, y) of the rect
+		/// cut into width x height cells, sampled with linear filtering between centres
+		/// (and the edge cell's value in the half cell along the rect's edges). Uploaded by
+		/// the render thread at the next drawn frame: the latest call before it wins.
+		/// A null `velocities` or a zero size clears the wind (ClearWind).
+		void SetWind(const Rect& worldRect, const float* velocities, uint32_t width, uint32_t height);
+		/// @brief Remove the pool's wind texture (main thread): it moves as it did without one.
+		void ClearWind();
 
 		// ---- render thread ----
 		void InitGL();                                                 // allocate buffers/VAOs (zeroed => all slots dead)
-		void ApplySpawns();                                            // upload drained spawns into the current state buffer
+		void ApplySpawns();                                            // upload drained spawns (and a new wind texture) into the current state
+		bool HasWind() const { return m_windOn; }                      // a wind texture is uploaded (render thread)
 		void Update(const GpuParticleShaders& shaders, float dt);      // transform-feedback simulation step
 		bool HasLiveParticles() const;                                 // false once every particle spawned so far is dead
 		void Render(const GpuParticleShaders& shaders);                // draw into the bound framebuffer (Renderer2D binds the layer)
@@ -162,6 +194,7 @@ namespace SandCastle
 		GpuParticleSizeEase m_sizeEase = GpuParticleSizeEase::Linear;
 		float m_jitterAmp = 0.f;
 		float m_jitterFreq = 0.f;
+		float m_windFactor = 1.f;
 
 		GLuint m_vbo[2] = { 0, 0 };
 		GLuint m_vao[2] = { 0, 0 };
@@ -178,5 +211,23 @@ namespace SandCastle
 		// DropSpawns() empties the back for a frame that isn't drawn.
 		std::vector<GpuParticle> m_spawns[2];
 		std::atomic<int> m_spawnCurrent{ 0 };
+
+		// Wind: SetWind/ClearWind fill m_windBack (main thread); SwapSpawns, while the
+		// render thread is idle, swaps a pending one into m_windFront; ApplySpawns
+		// uploads it (render thread). A frame that isn't drawn keeps the pending wind.
+		struct WindData
+		{
+			bool pending = false;     // set since the last swap / upload
+			bool on = false;          // false: clear the wind
+			Rect rect;
+			uint32_t width = 0, height = 0;
+			std::vector<float> velocities; // RG pairs, bottom row first
+		};
+		WindData m_windBack;
+		WindData m_windFront;
+		GLuint m_windTexture = 0;
+		uint32_t m_windTexW = 0, m_windTexH = 0;
+		Vec4f m_windRect = { 0.f, 0.f, 1.f, 1.f }; // (left, bottom, 1/width, 1/height)
+		bool m_windOn = false;
 	};
 }
