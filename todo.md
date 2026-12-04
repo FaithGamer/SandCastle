@@ -10,10 +10,6 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #46 GPU particles ride a wind texture (`2026-12-04-1615-request-girlfriend-wind-texture.md`)
-  A GPU particle pool takes a 2D velocity texture (world rect + texture, RG = velocity, times a per-pool factor) the
-  game updates each air tick. Done when a constant rightward texture drifts particles right and a zero one changes
-  nothing. Effort: medium · first after #41 (the user: more important) · started: [#46 GPU particles ride a wind texture](#local_862683bd-79d4-4450-9f11-5233836af9c6)
 
 ## Next up
 Physics fixes from #21's audit (`SandCastle/sandcastle_audit/18`-`25`; girlfriend's request). One at a time: the

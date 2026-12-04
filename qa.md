@@ -2,6 +2,12 @@
 
 Newest first. Only the planner writes this file.
 
+## #46 Wind texture
+- #46: in Tests main.cpp `#include "WindTest.h"` and call `WindTest();`, build, run: five rows of particles; only red
+  and yellow streak right, green/blue/white stay dots; closes after ~2 s; logfile.txt "Wind test suite: 7 passed, 0
+  failed". The first run is the GLSL wind shader's real check (it compiles at runtime).
+- #46: madman's fire, blood and beam particles look exactly as before.
+
 ## #41 Small engine bugs
 - #41: in Tests main.cpp add `#include "SmallFixesTest.h"` and call `SmallFixesTest();`, build Debug, run: a red
   square (left) and a green square (right), the window closes itself after ~2 s, logfile.txt shows "14 passed, 0

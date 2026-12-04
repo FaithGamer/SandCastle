@@ -2,6 +2,8 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (4 Dec 2026) Each GPU particle pool holds its own copy of the wind texture: several pools on one grid upload it
+  once each per tick (a few KB each, fine for a coarse grid) (#46's note)
 - (3 Dec 2026) archlint `data-scope` only sees handlers defined in the same file as their `Push*` call, and calls
   made directly in the handler (not through a helper) (#38's note)
 - (3 Dec 2026) No engine helper for a state change with a fade (a stock FadeSys or `States::FadeTo`): PATTERNS.md

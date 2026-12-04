@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 4 Dec 2026 · #46 GPU particles ride a wind texture (girlfriend's request)
+Renderer2D::SetGpuParticleWind / ClearGpuParticleWind / SetGpuParticleWindFactor (+ GpuParticleSystemDesc::windFactor):
+a world-rect RG16F velocity texture per GPU pool, copied on the main thread, uploaded on the render thread, linear
+filtered; particles inside the rect are carried by it, outside get none. Pools without wind run the original program
+unchanged. New windowed Tests/src/WindTest.h. girlfriend told. Note: `2026-12-04-1627-worker-46.md`.
+
 ## 4 Dec 2026 · #41 Four small engine bugs (girlfriend's requests)
 Material::Bind uploads float (and int) array uniforms, sized to the shader's count; Renderer2D's white texture is a
 real 1x1 white texture (was GL id 0: tinted quads drew black); Systems::Get finds pending systems, else logs and
