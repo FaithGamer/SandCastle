@@ -9,8 +9,8 @@ nearest one above the file wins); the engine's own sources never are.
 | Command | What it does |
 |---|---|
 | `python archlint.py --hook` | PostToolUse hook (`Edit\|Write`): reads the hook JSON on stdin, checks that one file. |
-| `python archlint.py --changed` | Stop hook: reads the hook JSON on stdin, checks the files git sees as changed or new, the `.vcxproj` listing and the shared rule copies. Exits 0 at once when `stop_hook_active` is true. |
-| `python archlint.py <files...>` | Checks the given files (a manual run). |
+| `python archlint.py --changed` | Stop hook: reads the hook JSON on stdin, checks the files git sees as changed or new, the `.vcxproj` listing and the shared rule copies, and runs the game's own check scripts on the changed files. Exits 0 at once when `stop_hook_active` is true. |
+| `python archlint.py <files...>` | Checks the given files (a manual run), the game's own check scripts too. |
 | `python archlint.py --init-baseline [--root <dir>]` | Writes `archlint_baseline.json` from the whole project. |
 | `python archlint.py --update-baseline [--root <dir>]` | Rewrites the baseline, only ever lowering its numbers (and dropping what's fixed). |
 
@@ -62,7 +62,8 @@ Every key is optional; these are the defaults. Dictionaries merge with the defau
   "exempt": { "assets-get": ["Init*.cpp"] },
   "data_scope": false,
   "rules_master": null,
-  "rules_copy_dir": ".claude/rules/sandcastle"
+  "rules_copy_dir": ".claude/rules/sandcastle",
+  "checks": []
 }
 ```
 
@@ -72,6 +73,63 @@ Every key is optional; these are the defaults. Dictionaries merge with the defau
 - `data_scope`: turns the `data-scope` check on. Off by default: madman predates the SetScope rule and keeps its
   manual pattern. The scaffold (every new game) and girlfriend turn it on.
 - `rules_master`: the master rules folder; default `rules/` at the SandCastle repo root (next to `tools/`).
+- `checks`: the game's own check scripts, see below. Empty by default: nothing extra runs.
+
+## A game's own checks
+
+A game can add checks of its own (girlfriend's palette colours, say) by naming scripts in `archlint.json`. They run
+through the shared Stop hook, so the game's `.claude/settings.json` needs nothing more.
+
+```json
+{
+  "checks": [
+    "tools/palette_lint.py",
+    { "script": "tools/level_lint.py", "args": ["--strict"], "timeout": 30 }
+  ]
+}
+```
+
+An entry is the script's path (from the project root, or absolute), or `{"script", "args", "timeout"}`: `args` go
+before `--changed`, `timeout` is in seconds (default 60).
+
+**When it runs:** in `--changed` mode (the Stop hook) and in a manual run, once per script, when at least one file
+is changed (or given). Not in `--hook` (per edit: too often for a script that may be slow). Files matching `ignore`
+aren't passed; the baseline doesn't apply (a script keeps its own exemptions).
+
+**The contract:**
+
+- **Run as** `python <script> [args...] --changed <file> <file>...` (a `.py` / `.pyw` with archlint's own Python;
+  any other file is run directly), with the working folder at the project root, and `ARCHLINT_ROOT` set to it.
+- **Files**: every changed or new file git sees (not only `src/`): root-relative, forward slashes. The script checks
+  the ones it cares about and skips the rest. A very long list is split over several runs.
+- **Exit 0**: nothing found (any output is ignored).
+- **Exit 2**: problems. Every non-empty line it prints (stdout or stderr) is reported as is, with archlint's own, and
+  blocks the same way (exit 2, Claude fixes it in the turn). Write them like archlint's:
+  `file:line: what's wrong (rule file)`.
+- **Anything else** (the script is missing, can't start, crashes, takes longer than its timeout, exits 1 or 3...):
+  never blocks. archlint adds one warning line for that script, with why (`not found`, `exit 1: <last line it
+  printed>`, `timed out after 60s`), shown to the user like the rule-copy warning (and listed with the problems when
+  there are some), and carries on with its other checks. So a bad path or a broken script can't stop every session;
+  it's said once per Stop, until someone fixes it. A malformed `checks` entry is a warning too.
+
+A minimal script:
+
+```python
+import sys
+
+files = sys.argv[sys.argv.index("--changed") + 1:]
+bad = []
+for path in files:
+    if not path.startswith("src/"):
+        continue
+    with open(path, encoding="utf-8") as f:
+        for n, line in enumerate(f, 1):
+            if "Color::White" in line:
+                bad.append("%s:%d: use a palette slot, not Color::White (palette.md)" % (path, n))
+if bad:
+    print("\n".join(bad), file=sys.stderr)
+sys.exit(2 if bad else 0)
+```
 
 ## archlint_baseline.json
 
@@ -86,5 +144,5 @@ may keep up to that many breaks of a check; one more and archlint reports the br
 python tools/archlint/tests/test_archlint.py
 ```
 
-Sample files for each check (pass and fail) are in `tests/samples/`; size, baseline, hook and Stop-mode tests build
-throwaway projects (and git repos) in the temp folder.
+Sample files for each check (pass and fail) are in `tests/samples/`; size, baseline, hook, Stop-mode and game-check
+tests build throwaway projects (and git repos) in the temp folder.

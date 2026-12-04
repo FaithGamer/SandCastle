@@ -311,5 +311,152 @@ class ChangedMode(TempProject):
         self.assertIn("gone.md: its master is gone", msg)
 
 
+# A game check script following the contract (README, "A game's own checks"): flags any changed file holding
+# "BAD", and writes the arguments it got to args.json so the tests can see them.
+GAME_CHECK = """import json, os, sys
+args = sys.argv[1:]
+with open("args.json", "w") as f:
+    json.dump({"args": args, "cwd": os.getcwd(), "root": os.environ.get("ARCHLINT_ROOT")}, f)
+files = args[args.index("--changed") + 1:]
+bad = []
+for r in files:
+    with open(r, encoding="utf-8") as f:
+        for n, line in enumerate(f, 1):
+            if "BAD" in line:
+                bad.append("%s:%d: BAD is not allowed (palette.md)" % (r, n))
+for b in bad:
+    print(b, file=sys.stderr)
+sys.exit(2 if bad else 0)
+"""
+
+
+class GameChecks(TempProject):
+    def setUp(self):
+        super().setUp()
+        self.write("game.vcxproj", VCXPROJ.replace("ASys", "XSys"))
+        self.write("tools/game_lint.py", GAME_CHECK)
+        self.write("archlint.json", json.dumps({"checks": ["tools/game_lint.py"]}))
+        self.git_init()
+
+    def changed(self):
+        return run(["--changed"], {"hook_event_name": "Stop", "cwd": self.root, "stop_hook_active": False})
+
+    def ran_with(self):
+        with open(os.path.join(self.root, "args.json")) as f:
+            return json.load(f)
+
+    def test_clean_runs_with_changed_files(self):
+        self.write("src/system/XSys.cpp", "void f();\n")
+        r = self.changed()
+        self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", ""))
+        got = self.ran_with()
+        self.assertEqual(got["args"], ["--changed", "src/system/XSys.cpp"])
+        self.assertEqual(os.path.normcase(got["cwd"]), os.path.normcase(self.root))
+        self.assertEqual(os.path.normcase(got["root"]), os.path.normcase(self.root))
+
+    def test_problems_reported_like_its_own(self):
+        self.write("src/system/XSys.cpp", "void f();\n// BAD\n")
+        self.write("assets/levels/a.json", "{}\n")
+        r = self.changed()
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("src/system/XSys.cpp:2: BAD is not allowed (palette.md)", r.stderr)
+        self.assertTrue(r.stderr.startswith("archlint:\n"))
+        # Every changed file goes to the script, not only the ones archlint checks itself.
+        self.assertIn("assets/levels/a.json", self.ran_with()["args"])
+
+    def test_alongside_builtin_problems(self):
+        self.write("src/system/XSys.cpp", UI_FILE + "// BAD\n")
+        r = self.changed()
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("(ui.md)", r.stderr)
+        self.assertIn("BAD is not allowed", r.stderr)
+
+    def test_nothing_changed_nothing_runs(self):
+        r = self.changed()
+        self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", ""))
+        self.assertFalse(os.path.exists(os.path.join(self.root, "args.json")))
+
+    def test_args_and_ignore(self):
+        self.write("archlint.json", json.dumps({"checks": [{"script": "tools/game_lint.py", "args": ["--quick"]}],
+                                                "ignore": ["assets/**"]}))
+        git(self.root, "commit", "-qam", "cfg")
+        self.write("src/system/XSys.cpp", "void f();\n")
+        self.write("assets/levels/a.json", "BAD\n")
+        r = self.changed()
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+        self.assertEqual(self.ran_with()["args"], ["--quick", "--changed", "src/system/XSys.cpp"])
+
+    def assert_warns_only(self, r, *parts):
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+        msg = json.loads(r.stdout)["systemMessage"]
+        self.assertEqual(msg.count("could not run"), 1)
+        for part in parts:
+            self.assertIn(part, msg)
+        return msg
+
+    def test_missing_script_warns_never_blocks(self):
+        self.write("archlint.json", json.dumps({"checks": ["tools/nope.py"]}))
+        self.write("src/system/XSys.cpp", "void f();\n")
+        self.assert_warns_only(self.changed(), "tools/nope.py", "not found")
+
+    def test_crash_warns_never_blocks(self):
+        self.write("tools/game_lint.py", "import sys\nraise RuntimeError('boom')\n")
+        self.write("src/system/XSys.cpp", "// BAD\n")
+        self.assert_warns_only(self.changed(), "exit 1", "RuntimeError: boom")
+
+    def test_crash_keeps_builtin_problems(self):
+        self.write("tools/game_lint.py", "import sys\nsys.exit(3)\n")
+        self.write("src/system/XSys.cpp", UI_FILE)
+        r = self.changed()
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("(ui.md)", r.stderr)
+        self.assertIn("could not run (exit 3: no output)", r.stderr)
+
+    def test_timeout_warns(self):
+        self.write("tools/game_lint.py", "import time\ntime.sleep(10)\n")
+        self.write("archlint.json", json.dumps({"checks": [{"script": "tools/game_lint.py", "timeout": 1}]}))
+        self.write("src/system/XSys.cpp", "void f();\n")
+        self.assert_warns_only(self.changed(), "timed out after 1s")
+
+    def test_bad_entry_warns(self):
+        self.write("archlint.json", json.dumps({"checks": [42, "tools/game_lint.py"]}))
+        self.write("src/system/XSys.cpp", "// BAD\n")
+        r = self.changed()
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("BAD is not allowed", r.stderr)
+        self.assertIn("isn't a script path", r.stderr)
+
+    def test_exit_2_without_output(self):
+        self.write("tools/game_lint.py", "import sys\nsys.exit(2)\n")
+        self.write("src/system/XSys.cpp", "void f();\n")
+        r = self.changed()
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("tools/game_lint.py: reported problems but printed none", r.stderr)
+
+    def test_manual_run_and_hook(self):
+        path = self.write("src/system/XSys.cpp", "// BAD\n")
+        r = run([path])
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("src/system/XSys.cpp:1: BAD", r.stderr)
+        # The per-edit hook runs only the built-in checks: the scripts run at Stop.
+        r = run(["--hook"], {"tool_input": {"file_path": path}})
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+
+    def test_no_checks_entry_never_runs_anything(self):
+        self.write("archlint.json", "{}")
+        self.write("src/system/XSys.cpp", "// BAD\n")
+        r = self.changed()
+        self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", ""))
+        self.assertFalse(os.path.exists(os.path.join(self.root, "args.json")))
+
+    def test_chunks_long_file_lists(self):
+        old = archlint.GAME_CHECK_MAX_CMDLINE
+        archlint.GAME_CHECK_MAX_CMDLINE = 40
+        try:
+            self.assertEqual(archlint.chunk_files(["a" * 15, "b" * 15, "c" * 15]), [["a" * 15, "b" * 15], ["c" * 15]])
+        finally:
+            archlint.GAME_CHECK_MAX_CMDLINE = old
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
