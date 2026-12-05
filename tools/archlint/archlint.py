@@ -79,6 +79,19 @@ iimageBuffer uimageBuffer sizeof cast namespace using row_major
 sample patch subroutine buffer shared coherent restrict readonly writeonly precise resource
 """.split())
 
+# The GLSL version that made a reserved word a keyword (a qualifier or a type, not a name). In a shader whose
+# #version is at least that, the word is the language, not a name, and isn't flagged.
+GLSL_KEYWORD_SINCE = {}
+for _w in "double dvec2 dvec3 dvec4 patch sample subroutine precise".split():
+    GLSL_KEYWORD_SINCE[_w] = 400
+for _w in ("coherent volatile restrict readonly writeonly image1D image2D image3D imageCube iimage1D iimage2D "
+           "iimage3D iimageCube uimage1D uimage2D uimage3D uimageCube image1DArray image2DArray iimage1DArray "
+           "iimage2DArray uimage1DArray uimage2DArray imageBuffer iimageBuffer uimageBuffer").split():
+    GLSL_KEYWORD_SINCE[_w] = 420
+for _w in "buffer shared".split():
+    GLSL_KEYWORD_SINCE[_w] = 430
+GLSL_VERSION_RE = re.compile(r"^[ 	]*#[ 	]*version[ 	]+(\d+)", re.M)
+
 
 class Problem:
     def __init__(self, path, line, check, msg):
@@ -520,8 +533,11 @@ def check_shader(relpath, text):
     problems = []
     code = strip_code(text)
     lines = LineIndex(code)
+    vm = GLSL_VERSION_RE.search(code)
+    version = int(vm.group(1)) if vm else 110
     for m in IDENT_RE.finditer(code):
-        if m.group(0) in GLSL_RESERVED:
+        word = m.group(0)
+        if word in GLSL_RESERVED and version < GLSL_KEYWORD_SINCE.get(word, 10**9):
             problems.append(Problem(relpath, lines.line(m.start()), "glsl-reserved",
                                     "`%s` is a GLSL reserved word: rename it (Mesa, on the Steam Deck, refuses "
                                     "the shader)" % m.group(0)))
