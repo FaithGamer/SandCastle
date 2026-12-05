@@ -1,0 +1,18 @@
+#version 430
+
+// Item #53 (SimTextureTest.h): fills a wind texture with one velocity (world units/s), the
+// stand-in for a GPU air sim that GPU particles read with SetGpuParticleWindTexture.
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(binding = 0, rg16f) uniform writeonly image2D uWindOut;
+
+uniform ivec2 uSize;
+uniform vec2 uWind;
+
+void main()
+{
+	ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+	if (p.x >= uSize.x || p.y >= uSize.y)
+		return;
+	imageStore(uWindOut, p, vec4(uWind, 0.0, 0.0));
+}

@@ -7,6 +7,7 @@
 #include "SandCastle/Render/VertexArray.h"
 #include "SandCastle/Render/Camera.h"
 #include "SandCastle/Render/Texture.h"
+#include "SandCastle/Render/Compute.h"
 #include "SandCastle/Render/Sprite.h"
 #include "SandCastle/Render/Transform.h"
 #include "SandCastle/Render/RenderTarget.h"
@@ -228,6 +229,13 @@ namespace SandCastle
 		/// Copied at once, uploaded by the render thread at the next drawn frame. Null
 		/// `velocities` or a zero size clears it. Full rules: GpuParticleSystem::SetWind.
 		static void SetGpuParticleWind(GpuParticleSystemId id, const Rect& worldRect, const float* velocities, uint32_t width, uint32_t height);
+		/// @brief Give a GPU pool its wind straight from a compute storage texture (a GPU air
+		/// sim): R and G are the velocity in world units/s over `worldRect`, as in
+		/// SetGpuParticleWind, read on the GPU each step after the frame's compute pass (no
+		/// CPU round trip). Create the texture with ComputeFilter::Linear to glide between
+		/// cells. Replaces a SetGpuParticleWind texture and the other way round; an invalid
+		/// handle clears the wind. Full rules: GpuParticleSystem::SetWindTexture.
+		static void SetGpuParticleWindTexture(GpuParticleSystemId id, ComputeTexture texture, const Rect& worldRect);
 		/// @brief Remove a GPU pool's wind texture: it moves exactly as a pool that never had one.
 		static void ClearGpuParticleWind(GpuParticleSystemId id);
 		/// @brief Scale a GPU pool's wind (desc.windFactor at creation, 1 by default; 0 stops it).

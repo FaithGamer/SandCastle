@@ -8,6 +8,7 @@
 #include "SandCastle/Render/Sprite.h"
 #include "SandCastle/Render/Texture.h"
 #include "SandCastle/Core/Log.h"
+#include "ComputeRuntime.h"
 
 namespace SandCastle
 {
@@ -334,6 +335,21 @@ void main()
 		m_windBack.width = width;
 		m_windBack.height = height;
 		m_windBack.velocities.assign(velocities, velocities + (size_t)width * height * 2);
+		m_windBack.sim = 0;
+	}
+
+	void GpuParticleSystem::SetWindTexture(const Rect& worldRect, ComputeTexture texture)
+	{
+		if (!texture.IsValid() || worldRect.width <= 0.f || worldRect.height <= 0.f)
+		{
+			ClearWind();
+			return;
+		}
+		m_windBack.pending = true;
+		m_windBack.on = true;
+		m_windBack.rect = worldRect;
+		m_windBack.width = m_windBack.height = 0;
+		m_windBack.sim = texture.id;
 	}
 
 	void GpuParticleSystem::ClearWind()
@@ -388,13 +404,22 @@ void main()
 		if (m_windFront.pending)
 		{
 			m_windFront.pending = false;
-			if (!m_windFront.on)
+			if (!m_windFront.on || m_windFront.sim)
 			{
+				//No wind, or a compute texture's: the pool's own texture goes.
 				m_windOn = false;
 				if (m_windTexture)
 					glDeleteTextures(1, &m_windTexture);
 				m_windTexture = 0;
 				m_windTexW = m_windTexH = 0;
+				m_windSim = 0;
+				if (m_windFront.on)
+				{
+					const Rect& r = m_windFront.rect;
+					m_windSim = m_windFront.sim;
+					m_windRect = Vec4f{ r.left, r.Bottom(), 1.f / r.width, 1.f / r.height };
+					m_windOn = true;
+				}
 			}
 			else
 			{
@@ -423,6 +448,7 @@ void main()
 				m_windTexW = w.width;
 				m_windTexH = w.height;
 				m_windRect = Vec4f{ w.rect.left, w.rect.Bottom(), 1.f / w.rect.width, 1.f / w.rect.height };
+				m_windSim = 0;
 				m_windOn = true;
 			}
 		}
@@ -491,7 +517,8 @@ void main()
 			prog->SetUniform(shaders.wRect, m_windRect);
 			prog->SetUniform(shaders.wFactor, (GLfloat)m_windFactor);
 			glActiveTexture(GL_TEXTURE0);
-			glBindTexture(GL_TEXTURE_2D, m_windTexture);
+			//A compute texture: the frame's compute pass ran first and ended with a barrier.
+			glBindTexture(GL_TEXTURE_2D, m_windSim ? ComputeRuntime::TextureGL(m_windSim) : m_windTexture);
 		}
 		else
 		{
@@ -584,6 +611,7 @@ void main()
 		m_windTexture = 0;
 		m_windTexW = m_windTexH = 0;
 		m_windOn = false;
+		m_windSim = 0;
 		m_glReady = false;
 	}
 }

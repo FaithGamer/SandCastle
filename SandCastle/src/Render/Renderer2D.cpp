@@ -1741,6 +1741,13 @@ namespace SandCastle
 			ins->m_gpuSystems[id]->SetWind(worldRect, velocities, width, height);
 	}
 
+	void Renderer2D::SetGpuParticleWindTexture(GpuParticleSystemId id, ComputeTexture texture, const Rect& worldRect)
+	{
+		auto ins = Instance();
+		if (id < (GpuParticleSystemId)ins->m_gpuSystems.size() && ins->m_gpuSystems[id])
+			ins->m_gpuSystems[id]->SetWindTexture(worldRect, texture);
+	}
+
 	void Renderer2D::ClearGpuParticleWind(GpuParticleSystemId id)
 	{
 		auto ins = Instance();

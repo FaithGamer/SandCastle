@@ -1240,9 +1240,32 @@ namespace SandCastle
 		return true;
 	}
 
+	uint32_t ComputeRuntime::TextureGL(uint32_t id)
+	{
+		if (id == 0)
+			return 0;
+		auto& gpu = S().gpu;
+		auto it = gpu.find(id);
+		return (it != gpu.end() && it->second.texture) ? it->second.gl : 0;
+	}
+
+	bool ComputeRuntime::TextureInfo(uint32_t id, uint32_t& gl, uint32_t& width, uint32_t& height, ComputeFormat& format)
+	{
+		auto& gpu = S().gpu;
+		auto it = gpu.find(id);
+		if (id == 0 || it == gpu.end() || !it->second.texture)
+			return false;
+		gl = it->second.gl;
+		width = it->second.width;
+		height = it->second.height;
+		format = it->second.format;
+		return true;
+	}
+
 	void ComputeRuntime::ShutdownThread()
 	{
 		State& s = S();
+		ShutdownDebugThread();
 		for (auto& p : s.pending)
 		{
 			glDeleteSync(p.fence);

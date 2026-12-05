@@ -3,6 +3,7 @@
 #include <cstdint>
 #include "SandCastle/Core/std_macros.h"
 #include "SandCastle/Core/Vec.h"
+#include "SandCastle/Render/Compute.h"
 
 namespace SandCastle
 {
@@ -45,5 +46,12 @@ namespace SandCastle
 		static void ShutdownThread();
 		/// @brief One dispatch (a friend of ComputeDispatch and ComputeShader). False when skipped.
 		static bool RunDispatch(const ComputeDispatch& dispatch);
+		/// @brief The GL name of a compute texture, 0 when it doesn't exist (yet, or any more).
+		/// What Material::SetTexture and the GPU particles' sim wind bind when they draw.
+		static uint32_t TextureGL(uint32_t id);
+		/// @brief A compute texture's GL name, size and format. False when it doesn't exist.
+		static bool TextureInfo(uint32_t id, uint32_t& gl, uint32_t& width, uint32_t& height, ComputeFormat& format);
+		/// @brief ComputeDebug.cpp: frees the debug views' GL objects (from ShutdownThread).
+		static void ShutdownDebugThread();
 	};
 }

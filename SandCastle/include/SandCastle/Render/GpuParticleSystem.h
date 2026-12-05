@@ -6,6 +6,7 @@
 #include "SandCastle/Core/std_macros.h"
 #include "SandCastle/Core/Vec.h"
 #include "SandCastle/Render/Color.h"
+#include "SandCastle/Render/Compute.h"
 #include "SandCastle/Render/Layer.h"
 #include "SandCastle/Render/Rect.h"
 #include "SandCastle/Render/RenderTarget.h"
@@ -160,6 +161,15 @@ namespace SandCastle
 		/// the render thread at the next drawn frame: the latest call before it wins.
 		/// A null `velocities` or a zero size clears the wind (ClearWind).
 		void SetWind(const Rect& worldRect, const float* velocities, uint32_t width, uint32_t height);
+		/// @brief Take the wind straight from a compute storage texture (a GPU air sim), with
+		/// no CPU round trip (main thread). The texture's R and G channels are the velocity in
+		/// world units/s, texel (x, y) from the bottom-left, covering `worldRect` exactly as
+		/// SetWind's grid does; create it with ComputeFilter::Linear for SetWind's gliding
+		/// (Nearest steps from cell to cell). Read each update step, after the frame's compute
+		/// pass: particles ride what this frame's dispatches wrote. Replaces a SetWind texture
+		/// (and the other way round); a destroyed texture gives no wind. Applied at the next
+		/// drawn frame. An invalid handle or an empty rect clears the wind.
+		void SetWindTexture(const Rect& worldRect, ComputeTexture texture);
 		/// @brief Remove the pool's wind texture (main thread): it moves as it did without one.
 		void ClearWind();
 
@@ -222,6 +232,7 @@ namespace SandCastle
 			Rect rect;
 			uint32_t width = 0, height = 0;
 			std::vector<float> velocities; // RG pairs, bottom row first
+			uint32_t sim = 0;              // a compute texture's id (SetWindTexture), else 0
 		};
 		WindData m_windBack;
 		WindData m_windFront;
@@ -229,5 +240,6 @@ namespace SandCastle
 		uint32_t m_windTexW = 0, m_windTexH = 0;
 		Vec4f m_windRect = { 0.f, 0.f, 1.f, 1.f }; // (left, bottom, 1/width, 1/height)
 		bool m_windOn = false;
+		uint32_t m_windSim = 0;   // the compute texture the wind reads (0: m_windTexture)
 	};
 }

@@ -217,5 +217,17 @@ namespace SandCastle
 		static uint64_t GetFrame();
 		/// @brief Readbacks queued on the GPU and not picked up yet.
 		static uint32_t ReadbacksInFlight();
+
+		/// @brief Dev builds (SC_IMGUI): an ImGui view of a storage texture, drawn into the
+		/// current ImGui window. Call it from System::OnImGui (the render thread), e.g.
+		///   if (ImGui::Begin("Heat")) Compute::DebugView(heat); ImGui::End();
+		/// It shows the texture as it is on the GPU this frame (after the compute pass): a
+		/// channel (R, G, B, A, |RG|), or RG / RGB as colour, remapped from [min, max] through
+		/// a gray, heat or signed (blue / white / red around 0) colour map, at a chosen
+		/// zoom, bottom row at the bottom. Hovering shows the texel and, when the texture has
+		/// a readback (Compute::ReadTexture), its value there and "Auto" fits the range to it.
+		/// Settings are kept per texture (and `label`, to view one texture twice).
+		/// Does nothing in Distrib builds.
+		static void DebugView(ComputeTexture texture, const String& label = "");
 	};
 }

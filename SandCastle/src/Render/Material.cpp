@@ -1,11 +1,17 @@
 #include "pch.h"
 #include "SandCastle/Render/Material.h"
 #include <algorithm>
+#include <mutex>
 #include "SandCastle/Core/Log.h"
 #include "SandCastle/Render/RenderOptions.h"
+#include "ComputeRuntime.h"
 
 namespace SandCastle
 {
+	//GL_MAX_TEXTURE_IMAGE_UNITS, read by the first material made (a GL context is current
+	//there), for SetTexture, which may be called on a thread without one.
+	static std::atomic<GLint> s_maxTextureUnits{ 0 };
+
 	Material::Material(Shader* shader, MaterialID id, bool isLayer)
 		: m_shader(shader),
 		m_id(id),
@@ -61,6 +67,71 @@ namespace SandCastle
 		}
 		m_shader->Bind();
 		m_renderOptions->Bind();
+		BindSimTextures();
+	}
+	void Material::BindSimTextures() const
+	{
+		const uint32_t count = m_simCount.load(std::memory_order_acquire);
+		if (count == 0)
+			return;
+		for (uint32_t i = 0; i < count; i++)
+		{
+			const SimTexture& t = m_simTextures[i];
+			glActiveTexture(GL_TEXTURE0 + t.unit);
+			glBindTexture(GL_TEXTURE_2D, ComputeRuntime::TextureGL(t.id.load(std::memory_order_relaxed)));
+			glUniform1i(t.location, t.unit); //the program is bound (m_shader->Bind above)
+		}
+		//The quad batch binds its textures with unit 0 active.
+		glActiveTexture(GL_TEXTURE0);
+	}
+	bool Material::SetTexture(ComputeTexture texture, const String& uniform)
+	{
+		auto it = m_samplers.find(uniform);
+		if (it == m_samplers.end())
+		{
+			LOG_ERROR("Material::SetTexture: the shader {0} has no sampler {1} (a single sampler2D / isampler2D / usampler2D, used by the shader).",
+				m_shader->GetName(), uniform);
+			return false;
+		}
+		//One writer at a time adds entries; Bind only reads published ones.
+		static std::mutex addLock;
+		std::lock_guard lock(addLock);
+		const uint32_t count = m_simCount.load(std::memory_order_relaxed);
+		for (uint32_t i = 0; i < count; i++)
+		{
+			if (m_simTextures[i].location == it->second)
+			{
+				m_simTextures[i].id.store(texture.id, std::memory_order_relaxed);
+				return true;
+			}
+		}
+		const GLint maxUnits = s_maxTextureUnits.load();
+		const GLint unit = (GLint)(kFirstSimUnit + count);
+		if (count >= kMaxSimTextures || unit >= maxUnits)
+		{
+			LOG_ERROR("Material::SetTexture: no texture unit left for {0} in a material of {1} ({2} sim textures, the GPU has {3} units, sim textures use 16 up).",
+				uniform, m_shader->GetName(), count, maxUnits);
+			return false;
+		}
+		SimTexture& t = m_simTextures[count];
+		t.location = it->second;
+		t.unit = unit;
+		t.id.store(texture.id, std::memory_order_relaxed);
+		m_simCount.store(count + 1, std::memory_order_release);
+		return true;
+	}
+	ComputeTexture Material::GetTexture(const String& uniform) const
+	{
+		auto it = m_samplers.find(uniform);
+		if (it == m_samplers.end())
+			return {};
+		const uint32_t count = m_simCount.load(std::memory_order_acquire);
+		for (uint32_t i = 0; i < count; i++)
+		{
+			if (m_simTextures[i].location == it->second)
+				return ComputeTexture{ m_simTextures[i].id.load(std::memory_order_relaxed) };
+		}
+		return {};
 	}
 	MaterialID Material::GetID() const
 	{
@@ -80,6 +151,12 @@ namespace SandCastle
 	}
 	void Material::ListUniforms()
 	{
+		if (s_maxTextureUnits.load() == 0)
+		{
+			GLint units = 16; //the GL 4.3 minimum
+			glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &units);
+			s_maxTextureUnits = units;
+		}
 		//List the existing uniforms
 		GLint numUniforms = 0;
 		auto shaderID = m_shader->GetGLID();
@@ -111,6 +188,15 @@ namespace SandCastle
 			if (name == "uLiveDepth")
 			{
 				m_liveDepthLocation = location;
+				continue;
+			}
+
+			//A single sampler of the material's own (not the renderer's uTextures, which Mesa
+			//reports as "uTextures[0]" with size 1): a slot for SetTexture.
+			if (size == 1 && (type == GL_SAMPLER_2D || type == GL_INT_SAMPLER_2D || type == GL_UNSIGNED_INT_SAMPLER_2D)
+				&& name.find('[') == String::npos && name != "uTextures")
+			{
+				m_samplers[name] = location;
 				continue;
 			}
 

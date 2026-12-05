@@ -428,6 +428,7 @@
     <ClCompile Include="src\Render\GpuProfiler.cpp" />
     <ClCompile Include="src\Render\Compute.cpp" />
     <ClCompile Include="src\Render\ComputeShader.cpp" />
+    <ClCompile Include="src\Render\ComputeDebug.cpp" />
     <ClCompile Include="src\Render\Bindings.cpp" />
     <ClCompile Include="src\Render\Camera.cpp" />
     <ClCompile Include="src\Render\IndexBuffer.cpp" />
