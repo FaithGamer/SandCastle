@@ -23,6 +23,9 @@
     <ClInclude Include="src\Launch.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\ImGuiCaptureTest.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\EcsChecksTest.h">
       <Filter>Header Files</Filter>
     </ClInclude>

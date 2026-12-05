@@ -95,8 +95,8 @@ namespace SandCastle
 #ifndef SANDCASTLE_DISTRIB
 			TextureHotReload::OnEvent(event);
 #endif
-			bool imGuiEventHandled = false;
 #ifdef SC_IMGUI
+			// ImGui's want-capture flags are read by each InputMap (see InputMap::SetPassThroughImGui).
 			ImGuiLoader::Events(event);
 #endif
 

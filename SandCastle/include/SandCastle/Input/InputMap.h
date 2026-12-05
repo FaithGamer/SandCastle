@@ -54,9 +54,15 @@ namespace SandCastle
 		/// @brief Set wether or not this InputMap is used by the InputSystem
 		/// @param active 
 		void SetActive(bool active);
-		/// @brief Set true to capture event even if ImGui captured it. Default: false.
+		/// @brief Dev builds (SC_IMGUI) only. Default false: while ImGui wants the mouse (cursor over one of its
+		/// windows, or a drag begun there), this map skips mouse button presses and wheel; while it wants the
+		/// keyboard (typing in a field, dragging a widget), key presses and text. A release whose press was
+		/// skipped is skipped too; every other release gets through, so nothing sticks down. Mouse motion,
+		/// gamepads and Distrib builds are never affected. Pass true for a map that must see everything.
 		/// @param passThrough 
 		void SetPassThroughImGui(bool passThrough);
+		/// @brief True if this map gets events even when ImGui wants them (see SetPassThroughImGui).
+		bool IsPassThroughImGui() const;
 		/// @brief Delete an input
 		/// @param name Name of the Input to delete
 		void DestroyInput(std::string name);
@@ -79,6 +85,7 @@ namespace SandCastle
 
 	private:
 		void UpdateInputsEvents();
+		bool HeldBackForImGui(const SDL_Event& e);
 		bool CheckHaveInputAndDisplayWarning(std::string name) const;
 		void AddInput(sptr<Input> input);
 
@@ -90,6 +97,9 @@ namespace SandCastle
 		bool m_mustUpdate;
 		bool m_isActive;
 		bool m_passThroughImGui;
+		// Keys / mouse buttons whose press went to ImGui: their release (and key repeats) are skipped too.
+		std::vector<int> m_imGuiKeys;
+		std::vector<int> m_imGuiMouseButtons;
 
 		std::string m_name;
 	};

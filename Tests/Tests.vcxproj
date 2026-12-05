@@ -51,6 +51,7 @@
     <ClInclude Include="src\PhysicsBench.h" />
     <ClInclude Include="src\PhysicsPlayground.h" />
     <ClInclude Include="src\EcsChecksTest.h" />
+    <ClInclude Include="src\ImGuiCaptureTest.h" />
     <ClInclude Include="src\JobsTest.h" />
     <ClInclude Include="src\PoolWarmTest.h" />
     <ClInclude Include="src\SmallFixesTest.h" />

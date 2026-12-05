@@ -121,6 +121,18 @@ namespace SandCastle
 		/// @brief Current SetHideCursorOnGamepadMode setting.
 		static bool IsHideCursorOnGamepadMode();
 
+		/*---ImGui capture (dev builds)---*/
+
+		/// @brief True while ImGui wants the mouse: the cursor is over one of its windows, or a drag
+		/// begun in one is held. Read on the main thread (ImGui runs on the render thread: this is its
+		/// last frame's io.WantCaptureMouse). Always false in builds without SC_IMGUI (Distrib) and while
+		/// ImGui is off (F10). InputMaps already skip presses then (see InputMap::SetPassThroughImGui);
+		/// use it for events a game reads by itself (an OnEvent system).
+		static bool ImGuiCapturesMouse();
+		/// @brief True while ImGui wants the keyboard (io.WantCaptureKeyboard: typing in a field, dragging
+		/// a widget). Same rules as ImGuiCapturesMouse.
+		static bool ImGuiCapturesKeyboard();
+
 		/*---Stick deadzone---*/
 
 		/// @brief Set the global analog-stick deadzone. Applies to every

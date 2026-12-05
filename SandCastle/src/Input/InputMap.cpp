@@ -3,6 +3,7 @@
 #include "SandCastle/Core/Container.h"
 #include "SandCastle/Input/ButtonInput.h"
 #include "SandCastle/Input/DirectionalInput.h"
+#include "SandCastle/Input/Inputs.h"
 namespace SandCastle
 {
 	InputMap::InputMap(std::string name) : m_name(name), m_mustUpdate(false), m_isActive(true), m_passThroughImGui(false)
@@ -137,6 +138,11 @@ namespace SandCastle
 		m_passThroughImGui = passThrough;
 	}
 
+	bool InputMap::IsPassThroughImGui() const
+	{
+		return m_passThroughImGui;
+	}
+
 	void InputMap::DestroyInput(std::string name)
 	{
 		auto input = m_byNames.find(name);
@@ -156,6 +162,11 @@ namespace SandCastle
 	{
 		if (m_mustUpdate)
 			UpdateInputsEvents();
+
+#ifdef SC_IMGUI
+		if (!m_passThroughImGui && HeldBackForImGui(e))
+			return false;
+#endif
 
 		bool eventHandled = false;
 		switch (e.type)
@@ -250,6 +261,62 @@ namespace SandCastle
 			break;
 		}
 		return eventHandled;
+	}
+
+	bool InputMap::HeldBackForImGui(const SDL_Event& e)
+	{
+		switch (e.type)
+		{
+		case SDL_EVENT_KEY_DOWN:
+		{
+			const int key = (int)e.key.scancode;
+			if (Container::Contains(m_imGuiKeys, key))
+			{
+				// Its press went to ImGui: so do its repeats. A fresh press means the release was missed
+				// (the map was inactive then): start over.
+				if (e.key.repeat)
+					return true;
+				Container::Remove(m_imGuiKeys, key);
+			}
+			if (!Inputs::ImGuiCapturesKeyboard())
+				return false;
+			// A repeat of a press this map already got is dropped but not remembered: its release must get through.
+			if (!e.key.repeat)
+				m_imGuiKeys.push_back(key);
+			return true;
+		}
+		case SDL_EVENT_KEY_UP:
+		{
+			const int key = (int)e.key.scancode;
+			if (!Container::Contains(m_imGuiKeys, key))
+				return false;
+			Container::Remove(m_imGuiKeys, key);
+			return true;
+		}
+		case SDL_EVENT_TEXT_INPUT:
+			return Inputs::ImGuiCapturesKeyboard();
+		case SDL_EVENT_MOUSE_BUTTON_DOWN:
+		{
+			const int button = (int)e.button.button;
+			Container::Remove(m_imGuiMouseButtons, button);
+			if (!Inputs::ImGuiCapturesMouse())
+				return false;
+			m_imGuiMouseButtons.push_back(button);
+			return true;
+		}
+		case SDL_EVENT_MOUSE_BUTTON_UP:
+		{
+			const int button = (int)e.button.button;
+			if (!Container::Contains(m_imGuiMouseButtons, button))
+				return false;
+			Container::Remove(m_imGuiMouseButtons, button);
+			return true;
+		}
+		case SDL_EVENT_MOUSE_WHEEL:
+			return Inputs::ImGuiCapturesMouse();
+		default:
+			return false;
+		}
 	}
 
 	void InputMap::OnInputEventModified(sptr<Input> input)

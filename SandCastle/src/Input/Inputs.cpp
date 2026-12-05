@@ -10,6 +10,9 @@
 #include "SandCastle/Core/Math.h"
 #include "SandCastle/Render/Window.h"
 #include "SandCastle/UI/Ui.h"
+#ifdef SC_IMGUI
+#include "SandCastle/Internal/ImGuiLoader.h"
+#endif
 
 namespace SandCastle
 {
@@ -75,6 +78,24 @@ namespace SandCastle
 		if (joystickArray) SDL_free(joystickArray);
 		m_gamepadMode = initialGamepad;
 		ApplyGamepadMode(m_gamepadMode);
+	}
+
+	bool Inputs::ImGuiCapturesMouse()
+	{
+#ifdef SC_IMGUI
+		return ImGuiLoader::WantsMouse();
+#else
+		return false;
+#endif
+	}
+
+	bool Inputs::ImGuiCapturesKeyboard()
+	{
+#ifdef SC_IMGUI
+		return ImGuiLoader::WantsKeyboard();
+#else
+		return false;
+#endif
 	}
 
 	bool Inputs::OnEvent(SDL_Event& event)

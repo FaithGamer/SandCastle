@@ -11,6 +11,24 @@ namespace SandCastle
 {
 	std::atomic<bool> ImGuiLoader::enabled = true;
 	std::mutex ImGuiLoader::mutex;
+	std::atomic<bool> ImGuiLoader::s_wantMouse = false;
+	std::atomic<bool> ImGuiLoader::s_wantKeyboard = false;
+
+	void ImGuiLoader::PublishCapture(bool mouse, bool keyboard)
+	{
+		s_wantMouse = mouse;
+		s_wantKeyboard = keyboard;
+	}
+
+	bool ImGuiLoader::WantsMouse()
+	{
+		return enabled && s_wantMouse;
+	}
+
+	bool ImGuiLoader::WantsKeyboard()
+	{
+		return enabled && s_wantKeyboard;
+	}
 	void ImGuiLoader::LoadImGui(SDL_Window* sdlWindow, SDL_GLContext sdlGlContext, bool lightTheme)
 	{
 		// Setup Dear ImGui context
@@ -46,6 +64,9 @@ namespace SandCastle
 		ImGui_ImplOpenGL3_NewFrame();
 		ImGui_ImplSDL3_NewFrame();
 		ImGui::NewFrame();
+		// NewFrame updates the want-capture flags; the main thread reads them while routing events.
+		const ImGuiIO& io = ImGui::GetIO();
+		PublishCapture(io.WantCaptureMouse, io.WantCaptureKeyboard);
 	}
 
 	bool ImGuiLoader::Events(SDL_Event& event)

@@ -120,8 +120,8 @@ Aggregate: [Input.h](../include/SandCastle/Input.h).
 | Header | Key types | Notes |
 |---|---|---|
 | [Input.h](../include/SandCastle/Input/Input.h) | `Input` base, `InputType` (Button/Directional/Textual), `InputSignal`, `Input::InputEventFlag` | Each input owns a `Signal<InputSignal*>`. Subclasses override SDL handlers. |
-| [Inputs.h](../include/SandCastle/Input/Inputs.h) | `Inputs` (singleton), `InputMapContainer`, `Inputs::PeripheralFlag` (Mouse/Keyboard/Gamepad) | `CreateInputMap("name")`, `Get(map, input)`, rebinding workflow (`StartRebind`/`EndRebind`/`AddForbiddenBinding`). Gamepad-mode tracking: `IsGamepadMode()` / `SetGamepadMode()` / `AutoToggleGamepadMode()` / `gamepadModeSignal` — hides the OS cursor in gamepad mode and gates the Ui gamepad-nav selector. `CreateDefaultGamepadNav("map")` builds the standard `ui_left/right/up/down/select/cancel` bindings. |
-| [InputMap.h](../include/SandCastle/Input/InputMap.h) | `InputMap` (Serializable), `EventType` enum | `CreateButtonInput`/`CreateDirectionalInput`. `SetActive(false)` to disable a whole map. `SetPassThroughImGui(true)` to capture even when ImGui has focus. |
+| [Inputs.h](../include/SandCastle/Input/Inputs.h) | `Inputs` (singleton), `InputMapContainer`, `Inputs::PeripheralFlag` (Mouse/Keyboard/Gamepad) | `CreateInputMap("name")`, `Get(map, input)`, rebinding workflow (`StartRebind`/`EndRebind`/`AddForbiddenBinding`). Gamepad-mode tracking: `IsGamepadMode()` / `SetGamepadMode()` / `AutoToggleGamepadMode()` / `gamepadModeSignal` — hides the OS cursor in gamepad mode and gates the Ui gamepad-nav selector. `CreateDefaultGamepadNav("map")` builds the standard `ui_left/right/up/down/select/cancel` bindings. `ImGuiCapturesMouse()` / `ImGuiCapturesKeyboard()`: main-thread reads of ImGui's last-frame want-capture flags (always false without `SC_IMGUI`), for events a game reads in its own `OnEvent` system. |
+| [InputMap.h](../include/SandCastle/Input/InputMap.h) | `InputMap` (Serializable), `EventType` enum | `CreateButtonInput`/`CreateDirectionalInput`. `SetActive(false)` to disable a whole map. Dev builds (`SC_IMGUI`): a map skips mouse presses and wheel while ImGui wants the mouse (cursor over an ImGui window, or a drag begun there), key presses and text while it wants the keyboard (typing in a field, dragging a widget); a release whose press was skipped is skipped too, every other release gets through (nothing sticks down). `SetPassThroughImGui(true)` for a map that must see everything. Distrib: no gate. |
 | [Bindings.h](../include/SandCastle/Input/Bindings.h) | `Button`, `DirectionalButton`, `DirectionalStick`, `Direction`, `ButtonBindings`, `DirectionalBindings` | Data model for `SetBindings`. |
 | [ButtonInput.h](../include/SandCastle/Input/ButtonInput.h) | `ButtonInput`, `ButtonInputState` | `BindKey/Mouse/GamepadButton/GamepadTrigger`. `SetSignalOnPress/Release` selects edges. |
 | [DirectionalInput.h](../include/SandCastle/Input/DirectionalInput.h) | `DirectionalInput`, `DirectionalInputState` | Buttons-as-direction or analog stick. `BindWASD()` shortcut. |
@@ -206,7 +206,7 @@ Engine-private. Don't include from game code.
 | Header | Key types | Notes |
 |---|---|---|
 | [Singleton.h](../include/SandCastle/Internal/Singleton.h) | `Singleton<T>` CRTP base | `Instance()` lazily constructs. Engine destroys via `Kill()` during shutdown. |
-| `ImGuiLoader.h` | `ImGuiLoader` | Bootstraps Dear ImGui with SDL3+OpenGL3 backends when `SC_IMGUI` is defined. |
+| `ImGuiLoader.h` | `ImGuiLoader` | Bootstraps Dear ImGui with SDL3+OpenGL3 backends when `SC_IMGUI` is defined. `BeginImGui` (render thread) publishes `io.WantCaptureMouse`/`WantCaptureKeyboard` into atomics after each `NewFrame`; `WantsMouse`/`WantsKeyboard` read them (false while F10 has ImGui off). |
 | `PersistentDataPath.h` | Per-platform persistent path resolver | |
 | `PlatformDetection.h` | Platform macros | |
 
