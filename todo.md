@@ -10,10 +10,6 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-
-## Next up
-Renderer upgrade (brainstorm `brainstorms/renderer-upgrade.md`, its Decisions apply). In this order, one engine
-worker at a time.
 - #52 Compute core (renderer-upgrade task 2).
   `.comp` shaders as assets (extension, load weight, compile-error type, a ComputeShader asset, hot reload). GPU
   buffers and storage textures as handles: id made on the main thread, GL object created on the render thread in
@@ -24,7 +20,11 @@ worker at a time.
   and readbacks). Async readback tagged with a game-given id, snapshots swapped only in Process() and stable until
   the next swap (readers may keep pointers for a frame, from jobs too). GpuProfiler compute stamp; glObjectLabel
   names; shutdown frees compute handles and fences before Renderer2D::Kill. New public headers GL-free. Docs:
-  RENDERING.md, MODULES.md, CLAUDE.md. Effort: high
+  RENDERING.md, MODULES.md, CLAUDE.md. Effort: high · started: [#52 Compute core](#local_69dba633-f8e7-4cea-aeaa-b991ba9262b8)
+
+## Next up
+Renderer upgrade (brainstorm `brainstorms/renderer-upgrade.md`, its Decisions apply). In this order, one engine
+worker at a time.
 - #53 Sim textures into rendering (renderer-upgrade task 3)
   Material::SetTexture(handle, uniform) on texture units reserved from 16 up (query GL_MAX_TEXTURE_IMAGE_UNITS),
   barrier after compute. SetGpuParticleWindTexture(id, simTexture, rect) so GPU particles read wind straight from a
