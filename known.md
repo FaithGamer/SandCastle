@@ -2,6 +2,8 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (5 Dec 2026) OpenGL 4.3-4.6 (#51) was only tried on the user's machine (4.6 runs fine); the Steam Deck and an
+  Intel GPU are untried (no other machine yet)
 - (4 Dec 2026) Each GPU particle pool holds its own copy of the wind texture: several pools on one grid upload it
   once each per tick (a few KB each, fine for a coarse grid) (#46's note)
 - (3 Dec 2026) archlint `data-scope` only sees handlers defined in the same file as their `Push*` call, and calls

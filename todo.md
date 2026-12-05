@@ -14,7 +14,7 @@ worker's brief is its task's full text plus that file's Decisions section. Engin
 ## Next up
 Renderer upgrade (brainstorm `brainstorms/renderer-upgrade.md`, its Decisions apply). In this order, one engine
 worker at a time.
-- #52 Compute core (renderer-upgrade task 2). Waits for the user's driver smoke test (human.md, #51)
+- #52 Compute core (renderer-upgrade task 2).
   `.comp` shaders as assets (extension, load weight, compile-error type, a ComputeShader asset, hot reload). GPU
   buffers and storage textures as handles: id made on the main thread, GL object created on the render thread in
   queue order (not CreateGpuParticleSystem's stall-twice pattern). CPU -> GPU uploads (buffer or texture region),

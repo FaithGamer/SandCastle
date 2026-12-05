@@ -3,6 +3,9 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 5 Dec 2026 · #51 tried
+The user: runs fine with a 4.6 context on their machine; enough for now (no Steam Deck or Intel machine at hand).
+
 ## 5 Dec 2026 · #51 GL context upgrade (renderer-upgrade task 1)
 Window::Init asks for a 4.6 core context, falls back to 4.5 then 4.3, and below 4.3 logs, shows an error box and
 exits. glad 0.1.36 regenerated for GL 4.6 core (both header copies, vendor/glad/src/glad.c; how to redo it: BUILD.md
