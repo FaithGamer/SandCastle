@@ -1,0 +1,5 @@
+#version 330 core
+// readonly in a comment is fine
+uniform vec4 buffer;
+uniform float shared;
+void main() { float readonly = 1.0; float active = buffer.x + shared + readonly; }

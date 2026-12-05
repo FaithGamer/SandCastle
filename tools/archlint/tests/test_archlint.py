@@ -113,6 +113,13 @@ class Samples(unittest.TestCase):
         self.assertEqual(sorted({p.msg.split("`")[1] for p in got}), ["active", "filter", "input"])
         self.assertTrue(all(p.check == "glsl-reserved" for p in got))
 
+    def test_glsl_keywords_by_version(self):
+        # GLSL 4.2+/4.3 keywords (image load/store, SSBOs, shared) are the language in a #version 430 shader.
+        self.assertEqual(found("assets/shaders/compute430.comp"), [])
+        # The same words are names in an older shader, and other reserved words are still flagged.
+        got = problems("assets/shaders/old330.comp")
+        self.assertEqual(sorted({p.msg.split("`")[1] for p in got}), ["active", "buffer", "readonly", "shared"])
+
     def test_numbered_name(self):
         self.assertEqual(found("src/system/GoodSys2.cpp"), [("numbered-name", 1)])
         self.assertEqual(found("src/util/Vec2Math.h"), [])
