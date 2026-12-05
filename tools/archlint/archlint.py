@@ -90,7 +90,7 @@ for _w in ("coherent volatile restrict readonly writeonly image1D image2D image3
     GLSL_KEYWORD_SINCE[_w] = 420
 for _w in "buffer shared".split():
     GLSL_KEYWORD_SINCE[_w] = 430
-GLSL_VERSION_RE = re.compile(r"^[ 	]*#[ 	]*version[ 	]+(d+)", re.M)
+GLSL_VERSION_RE = re.compile(r"^[ 	]*#[ 	]*version[ 	]+(\d+)", re.M)
 
 
 class Problem:
