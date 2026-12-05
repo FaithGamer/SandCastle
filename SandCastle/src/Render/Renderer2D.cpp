@@ -10,6 +10,7 @@
 #include "SandCastle/Render/Window.h"
 #include "SandCastle/Internal/GLDebug.h"
 #include "LoadingLogo.h"
+#include "ComputeRuntime.h"
 #include "SandCastle/Render/SpriteRender.h"
 #include "SandCastle/Render/SpriteRenderSystem.h"
 #include "SandCastle/Render/LineRendererSystem.h"
@@ -574,6 +575,12 @@ namespace SandCastle
 	{
 		START_PROFILING("cpu_render");
 		GPU_PROFILE(BeginFrame());
+		//Compute first: what the game recorded this frame runs before anything draws, so
+		//this frame can already use its results on the GPU.
+		if (ComputeRuntime::RunPass())
+		{
+			GPU_PROFILE(Stamp("compute"));
+		}
 		Begin();
 		GPU_PROFILE(Stamp("clear"));
 		m_queue.Sort();
@@ -616,9 +623,16 @@ namespace SandCastle
 		Window::Instance()->RenderCursorOverlay();
 		GPU_PROFILE(Stamp("cursor"));
 		GPU_PROFILE(EndFrame());
+		//The frame's compute copies ran before its drawing: usually done by now.
+		ComputeRuntime::PollReadbacks();
 		Window::RenderWindow();
 		m_queue.Clear();
 		STOP_PROFILING("cpu_render");
+	}
+	void Renderer2D::ComputeOnlyThread()
+	{
+		ComputeRuntime::RunPass();
+		glFlush();
 	}
 	void Renderer2D::LoadingFrameThread(Vec2i windowSize, float progress, Vec4f background, Vec4f bar)
 	{
@@ -1581,10 +1595,19 @@ namespace SandCastle
 			for (auto& sys : m_gpuSystems)
 				if (sys)
 					sys->DropSpawns();
+			//Compute is never dropped: its commands run in a compute-only pass, which also
+			//picks up the readbacks in flight. Nothing to do (no compute used): no wait.
+			if (ComputeRuntime::NeedsPass())
+			{
+				Wait();
+				if (ComputeRuntime::Swap())
+					m_queue.thread.Queue(&Renderer2D::ComputeOnlyThread, this);
+			}
 			return;
 		}
 		Wait();
 		m_queue.Swap();
+		ComputeRuntime::Swap();
 		//Flip every GPU pool's spawn queue while the render thread is idle, and
 		//snapshot the frame delta the simulation step will integrate with.
 		for (auto& sys : m_gpuSystems)

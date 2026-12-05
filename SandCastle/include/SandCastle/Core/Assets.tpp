@@ -25,6 +25,13 @@ namespace SandCastle
 		return &it->second;
 	}
 	template <>
+	inline static ComputeShader* Assets::Get(const String& name)
+	{
+		auto it = Instance()->m_computeShaders.find(name);
+		ASSERT_LOG_ERROR((it != Instance()->m_computeShaders.end()), "Compute shader {0}, doesn't exists.", name);
+		return &it->second;
+	}
+	template <>
 	inline static Animation* Assets::Get(const String& name)
 	{
 		auto it = Instance()->m_animations.find(name);

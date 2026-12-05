@@ -5,7 +5,8 @@ union SDL_Event;
 namespace SandCastle
 {
 	/// @brief Dev tool: pressing F5 calls Assets::HotReload(), re-uploading every
-	/// texture from disk in place (existing Texture/Sprite pointers stay valid).
+	/// texture from disk in place (existing Texture/Sprite pointers stay valid) and
+	/// recompiling every compute shader (.comp).
 	/// Fed by the engine event loop; compiled out in Distrib builds.
 	class TextureHotReload
 	{

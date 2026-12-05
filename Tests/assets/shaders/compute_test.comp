@@ -1,0 +1,26 @@
+#version 430
+
+// Item #52 (ComputeTest.h): one dispatch writes a buffer and a texture.
+//   outValues[i] = inValues[i] * 2 + uStep
+//   uOut(x, y)   = (x, y, uStep, the uploaded source texel at (x, y))
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(std430, binding = 0) readonly buffer InputValues { float inValues[]; };
+layout(std430, binding = 1) writeonly buffer OutputValues { float outValues[]; };
+layout(binding = 0, rgba32f) uniform writeonly image2D uOut;
+layout(binding = 1) uniform sampler2D uSource;
+
+uniform int uStep;
+uniform ivec2 uSize;
+
+void main()
+{
+	ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+	// The grid isn't a multiple of the work group size: guard the edges.
+	if (p.x >= uSize.x || p.y >= uSize.y)
+		return;
+	int i = p.y * uSize.x + p.x;
+	outValues[i] = inValues[i] * 2.0 + float(uStep);
+	float source = texelFetch(uSource, p, 0).r;
+	imageStore(uOut, p, vec4(float(p.x), float(p.y), float(uStep), source));
+}

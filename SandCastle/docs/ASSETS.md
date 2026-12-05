@@ -41,6 +41,7 @@ Implementation: [Core/Assets.h](../include/SandCastle/Core/Assets.h), [Core/Asse
 | `Texture` | `Assets::Get<Texture>("foo.png")` | image file via stb_image; settings from `.texture` sidecar |
 | `Sprite` | `Assets::Get<Sprite>("foo.png_<row>_<col>")` | auto-generated from spritesheet entries in the `.texture` file; row 0 = top row, col 0 = left column |
 | `Shader` | `Assets::Get<Shader>("name.shader")` | `.vert` + `.frag` (+ optional `.geom`) compiled at boot |
+| `ComputeShader` | `Assets::Get<ComputeShader>("name.comp")` (`HasComputeShader` to test) | one `.comp` file (GLSL `#version 430`), compiled as it is loaded; run with `Compute::Dispatch`, see [RENDERING.md#compute](RENDERING.md#compute) |
 | `Animation` | `Assets::Get<Animation>("walk.anim")` | JSON keyframe list |
 | `Textual` | `Assets::Get<Textual>("key")` | localized string blob (the "key" is a JSON key inside one of the `.textual` files). Missing key: logs an error and returns `nullptr` — null-check the result. The `Ui::*Loc` builders fall back to displaying the raw key. |
 
@@ -69,7 +70,7 @@ Quad shaders see a fixed vertex layout (location 0 vec3 pos, 1 vec2 uv, 2 vec4 c
 
 ## Hot reload
 
-`Assets::HotReload()` re-walks the folder and refreshes changed assets in place. Texture pointers and Sprite atlas slices are re-uploaded, so existing references stay valid. Only `.png` textures are reloaded; other asset types are skipped. In non-Distrib builds, pressing **F5** triggers it ([Tools/TextureHotReload.h](../include/SandCastle/Tools/TextureHotReload.h)); it can also be called from a debug tool (e.g. `DevSys::OnImGui`).
+`Assets::HotReload()` re-walks the folder and refreshes changed assets in place. Texture pointers and Sprite atlas slices are re-uploaded, so existing references stay valid. Only `.png` textures and `.comp` compute shaders are reloaded (a compute shader is recompiled; one that fails to compile is logged and its previous version keeps running); other asset types are skipped. In non-Distrib builds, pressing **F5** triggers it ([Tools/TextureHotReload.h](../include/SandCastle/Tools/TextureHotReload.h)); it can also be called from a debug tool (e.g. `DevSys::OnImGui`).
 
 ## Localization
 

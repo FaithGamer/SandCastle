@@ -1,0 +1,49 @@
+#pragma once
+
+#include <cstdint>
+#include "SandCastle/Core/std_macros.h"
+#include "SandCastle/Core/Vec.h"
+
+namespace SandCastle
+{
+	class ComputeShader;
+	class ComputeDispatch;
+
+	/// @brief Engine-private side of Compute (Compute.h): the command lists the game records
+	/// into, the render thread's GL objects, the readbacks in flight and the snapshots.
+	/// Renderer2D drives it: Swap in Process (render thread idle), RunPass at the start of
+	/// each render-thread frame (or a compute-only pass when the frame isn't drawn).
+	struct ComputeRuntime
+	{
+		//Main thread.
+
+		/// @brief Something for a pass: commands recorded, readbacks in flight or results to publish.
+		static bool NeedsPass();
+		/// @brief Render thread idle: hand the recorded commands to the next pass, publish the
+		/// finished readbacks, count the pass. True when that pass has GPU work to do.
+		static bool Swap();
+		/// @brief Free every compute GL object on the render thread (and wait), before
+		/// Renderer2D::Kill. Later Compute calls do nothing.
+		static void Shutdown();
+		/// @brief Compile a compute program (a GL context current). Logs the error and
+		/// returns false when it doesn't compile or link.
+		static bool CompileProgram(const String& source, const String& name, uint32_t& program, Vec3u& localSize);
+		/// @brief Assets' shaders, so shutdown frees their programs.
+		static void RegisterShader(ComputeShader* shader);
+		/// @brief A hot reload: the render thread swaps the program in queue order.
+		static void QueueShaderSwap(ComputeShader* shader, uint32_t program, Vec3u localSize);
+
+		//Render thread.
+
+		/// @brief Pick up finished readbacks, then run the commands Swap handed over. True when
+		/// it ran any (the GPU profiler's "compute" stamp).
+		static bool RunPass();
+		/// @brief Pick up the readbacks the GPU has finished (never waits). RunPass does it
+		/// first; the renderer does it again at the end of its frame, after drawing, when this
+		/// frame's copies are usually done: they're then published at the next Process.
+		static void PollReadbacks();
+		static void ShutdownThread();
+		/// @brief One dispatch (a friend of ComputeDispatch and ComputeShader). False when skipped.
+		static bool RunDispatch(const ComputeDispatch& dispatch);
+	};
+}

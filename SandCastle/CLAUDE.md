@@ -96,7 +96,7 @@ Shared by every game, at the repo root (`C:/dev/SandCastle`, one level up from t
 | Module | Aggregate header | What's inside |
 |---|---|---|
 | Core | [Core.h](include/SandCastle/Core.h) | Assets, Container, Delegate, Easing, Files, Jobs (shared job pool), Log, Math, Noise, Random, Serialization, Signal, Task/Worker, Time, TypeId, Vec, Bitmask, Profiling, Versioning, Roaming, Rate, Int128, Geometry, Hardware, Fancy, std_macros |
-| Render | [Render.h](include/SandCastle/Render.h) | Renderer2D, Camera, Shader, Material, RenderOptions, Texture, Sprite, Animation/Animator, SpriteRender, LineRenderer, WireRender, Particle/ParticleEmitter, ParticleSystem, Writer (text), Window, LoadingScreen (startup bar), GpuProfiler (GPU time per render phase, non-distrib), RenderTarget/RenderTexture, VertexBuffer/IndexBuffer/UniformBuffer/VertexArray, Rect, Color, Layer, Beziers |
+| Render | [Render.h](include/SandCastle/Render.h) | Renderer2D, Compute (GPU compute: buffers, storage textures, dispatches of `.comp` shaders, async tagged readback), ComputeShader, Camera, Shader, Material, RenderOptions, Texture, Sprite, Animation/Animator, SpriteRender, LineRenderer, WireRender, Particle/ParticleEmitter, ParticleSystem, Writer (text), Window, LoadingScreen (startup bar), GpuProfiler (GPU time per render phase, non-distrib), RenderTarget/RenderTexture, VertexBuffer/IndexBuffer/UniformBuffer/VertexArray, Rect, Color, Layer, Beziers |
 | ECS | [ECS.h](include/SandCastle/ECS.h) | `Entity`, `EntityId`, `System`, `Systems`, `PointableComponent` macro, `StateMachine<T>`, `States`, `GameSys<D, A>` |
 | Input | [Input.h](include/SandCastle/Input.h) | `Inputs`, `InputMap` (dev builds: skips presses ImGui wants, `SetPassThroughImGui`), `Input`/`ButtonInput`/`DirectionalInput`/`TextualInput`, `Bindings`, `Key`/`Mouse`/`Gamepad` namespaces |
 | Physics | [PhysicsEngine.h](include/SandCastle/PhysicsEngine.h) | `Physics`, `Body` (+ Static/Kinematic/Dynamic), `Collider` (`Box2D`/`Circle2D` with optional offsets, `Hull2D` convex hulls, `Polygon2D` any outline: convex pieces), raycast/overlap queries (layer mask culled by Box2D; results carry the body's entity, set when it's added to an entity), gravity, units per meter, speed cap, sleep thresholds (`Physics::SetDefaultSleepThreshold`, `DynamicBody::SetSleepThreshold`), `DynamicBody::SetAwake`/`IsAwake`/`GetPointVelocity`, stats (`Physics::GetStats`: last step's time, bodies, awake bodies, shapes, contacts, islands, steps taken; main thread), live `Collider::SetMaterial`, stepping at its own rate (`Physics::SetStepRate`, apart from Systems' fixed step) on the job pool (`Physics::SetWorkerCount`) with interpolated Transforms, off switch (`EngineSettings::physics`), `PhysicsSystem`, `ColliderRenderDebugSystem` (`Physics::DrawColliders`: Box2D's debug draw as quads on the DebugLayer) — wraps Box2D v3 (id-based C API) |
@@ -129,7 +129,8 @@ Shared by every game, at the repo root (`C:/dev/SandCastle`, one level up from t
 | Perlin noise | [Core/Noise.h](include/SandCastle/Core/Noise.h) |
 | JSON serialization wrapper | [Core/Serialization.h](include/SandCastle/Core/Serialization.h) — `Serialized`, `Serializable` |
 | Type-id hash for templated dispatch | [Core/TypeId.h](include/SandCastle/Core/TypeId.h) |
-| Hot-reload textures (only `.png` is reloaded; F5 in non-Distrib) | `Assets::HotReload()`, [Tools/TextureHotReload.h](include/SandCastle/Tools/TextureHotReload.h) |
+| GPU compute (handles, uploads, dispatches run before drawing, async tagged readback, never dropped) | [Render/Compute.h](include/SandCastle/Render/Compute.h), see [docs/RENDERING.md#compute](docs/RENDERING.md#compute) |
+| Hot-reload textures and compute shaders (`.png` and `.comp`; F5 in non-Distrib) | `Assets::HotReload()`, [Tools/TextureHotReload.h](include/SandCastle/Tools/TextureHotReload.h) |
 | Steam Deck detection | [Core/Hardware.h](include/SandCastle/Core/Hardware.h) `Hardware::IsSteamDeck()` |
 | Versioning stack (push per release for save migration) | [Core/Versioning.h](include/SandCastle/Core/Versioning.h) |
 | Roaming/save folder paths | [Core/Roaming.h](include/SandCastle/Core/Roaming.h) |
@@ -156,6 +157,7 @@ After client-side `Init()` returns, the engine pushes (in this order): `SpriteRe
 | `.png`/`.jpg`/etc. + `.texture` JSON | `Texture` + auto-`Sprite`s from spritesheet | `Assets::Get<Texture>("name.png")`, `Assets::Get<Sprite>("name.png_<row>_<col>")` (row 0 = top row) |
 | `.anim` (JSON) | `Animation` | `Assets::Get<Animation>("foo.anim")` |
 | `.vert` / `.frag` / `.geom` | `Shader` (compiled at boot) | `Assets::Get<Shader>("name.shader")` |
+| `.comp` | `ComputeShader` (GLSL 430, compiled at load, hot reloaded) | `Assets::Get<ComputeShader>("name.comp")` |
 | `.wav`/`.mp3`/`.flac` | Audio file path registered with `Audio` | `Audio::MakeSound("file.wav", "Channel")` |
 | `.textual` (JSON, in `localized/<lang>/textual/`) | `Textual` (per-language) | `Assets::Get<Textual>(key)` |
 

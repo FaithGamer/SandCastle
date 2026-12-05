@@ -10,6 +10,7 @@
 #include "SandCastle/Render/Sprite.h"
 #include "SandCastle/Render/Animation.h"
 #include "SandCastle/Render/Shader.h"
+#include "SandCastle/Render/ComputeShader.h"
 #include "SandCastle/Core/LangSignal.h"
 #include <unordered_map>
 
@@ -79,7 +80,8 @@ namespace SandCastle
 		/// every asset found under it. Called by Engine::Init().
 		void Init(const String& folder, const String& defaultLang);
 
-		/// @brief Re-scan the asset folder and reload changed assets in place.
+		/// @brief Re-scan the asset folder and reload changed assets in place: textures (`.png`)
+		/// and compute shaders (`.comp`, recompiled; one that fails keeps its old version).
 		void HotReload();
 		/// @brief Root asset folder (e.g. "assets/").
 		static String GetFolder();
@@ -90,7 +92,8 @@ namespace SandCastle
 		/// @brief Every language id discovered while scanning the asset folder.
 		static std::vector<String> GetAvailableLangs();
 		/// @brief Fetch a typed asset by its filename (e.g. "ship.png", "explosion.anim").
-		/// Specialized for Sprite, Texture, Shader, Animation, Textual; using any
+		/// Specialized for Sprite, Texture, Shader, ComputeShader ("name.comp"), Animation,
+		/// Textual; using any
 		/// other type triggers a runtime error. The Textual specialization logs an
 		/// error and returns nullptr when the key is missing (callers must null-check);
 		/// the other specializations assert.
@@ -116,12 +119,19 @@ namespace SandCastle
 		{
 			return Instance()->m_textuals.find(name) != Instance()->m_textuals.end();
 		}
+		/// @brief Check whether a compute shader with this name ("name.comp") was loaded (no assert if absent).
+		inline static bool HasComputeShader(const String& name)
+		{
+			return Instance()->m_computeShaders.find(name) != Instance()->m_computeShaders.end();
+		}
 		template <>
 		inline static Sprite* Get(const String& name);
 		template <>
 		inline static Texture* Get(const String& name);
 		template <>
 		inline static Shader* Get(const String& name);
+		template <>
+		inline static ComputeShader* Get(const String& name);
 		template <>
 		inline static Animation* Get(const String& name);
 		template <>
@@ -165,6 +175,7 @@ namespace SandCastle
 		void AddFragmentShader(const String& filename, const String& path, bool localized, const String& lang);
 		void AddVertexShader(const String& filename, const String& path, bool localized, const String& lang);
 		void AddGeometryShader(const String& filename, const String& path, bool localized, const String& lang);
+		void AddComputeShader(const String& filename, const String& path, bool localized, const String& lang);
 		void AddAudio(const String& filename, const String& path, bool localized, const String& lang);
 		void AddTextual(const String& filename, const String& path, bool localized, const String& lang);
 
@@ -192,6 +203,8 @@ namespace SandCastle
 		std::unordered_map<String, Sprite> m_sprites;
 		std::unordered_map<String, Texture> m_textures;
 		std::unordered_map<String, Shader> m_shaders;
+		//Made in place (never copied or moved): Compute keeps their addresses.
+		std::unordered_map<String, ComputeShader> m_computeShaders;
 		std::unordered_map<String, Animation> m_animations;
 		std::unordered_map<String, Textual> m_textuals;
 

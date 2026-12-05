@@ -30,6 +30,7 @@ namespace SandCastle
 	class RenderTarget;
 	class RenderTexture;
 	class Shader;
+	struct ComputeRuntime;
 
 	struct QuadData
 	{
@@ -365,12 +366,19 @@ namespace SandCastle
 		void Wait();
 
 		/// @brief Kick the render thread to consume the queued quads and present a frame.
+		/// Its first step is the compute pass (Compute.h): what was recorded since the last
+		/// Process runs before any drawing. A frame not drawn (minimized, no Camera::main)
+		/// still runs a compute-only pass when compute has work, so none is ever dropped.
 		void Process();
 	private:
 		friend Engine;
 		friend Singleton<Renderer2D>;
 		friend class LoadingScreen;
+		friend ComputeRuntime;
 		Renderer2D();
+		//A frame Process doesn't draw: only the compute pass, then a flush so its readbacks'
+		//fences move on.
+		void ComputeOnlyThread();
 		//Render thread, after the scene and before the dev overlay: reads the frame back
 		//for every SaveScreenshot asked since the last frame.
 		void CaptureScreenshots();

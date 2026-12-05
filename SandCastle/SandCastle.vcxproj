@@ -426,6 +426,8 @@
     <ClCompile Include="src\Render\ParticleSystem.cpp" />
     <ClCompile Include="src\Render\GpuParticleSystem.cpp" />
     <ClCompile Include="src\Render\GpuProfiler.cpp" />
+    <ClCompile Include="src\Render\Compute.cpp" />
+    <ClCompile Include="src\Render\ComputeShader.cpp" />
     <ClCompile Include="src\Render\Bindings.cpp" />
     <ClCompile Include="src\Render\Camera.cpp" />
     <ClCompile Include="src\Render\IndexBuffer.cpp" />
@@ -550,6 +552,9 @@
     <ClInclude Include="include\SandCastle\Render\ParticleSystem.h" />
     <ClInclude Include="include\SandCastle\Render\GpuParticleSystem.h" />
     <ClInclude Include="include\SandCastle\Render\GpuProfiler.h" />
+    <ClInclude Include="include\SandCastle\Render\Compute.h" />
+    <ClInclude Include="include\SandCastle\Render\ComputeShader.h" />
+    <ClInclude Include="src\Render\ComputeRuntime.h" />
     <ClInclude Include="include\SandCastle\Render\Buffer.h" />
     <ClInclude Include="include\SandCastle\Render\Camera.h" />
     <ClInclude Include="include\SandCastle\Render\Writer.h" />

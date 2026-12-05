@@ -26,11 +26,11 @@ namespace SandCastle
 
 		if (success == GL_FALSE)
 		{
-			GLint maxLength = 9999;
-			glGetProgramiv(shader, GL_INFO_LOG_LENGTH, &maxLength);
+			GLint maxLength = 0;
+			glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &maxLength);
 
-			std::vector<GLchar> infoLog(maxLength);
-			glGetShaderInfoLog(shader, maxLength, &maxLength, &infoLog[0]);
+			std::vector<GLchar> infoLog((size_t)std::max(maxLength, 1), 0);
+			glGetShaderInfoLog(shader, (GLsizei)infoLog.size(), &maxLength, &infoLog[0]);
 			String typeStr;
 			switch (type)
 			{
@@ -42,6 +42,9 @@ namespace SandCastle
 				break;
 			case 2:
 				typeStr = "geometry";
+				break;
+			case 3:
+				typeStr = "compute";
 				break;
 			default:
 				break;

@@ -30,3 +30,5 @@
 #include "SandCastle/Render/ParticleSystem.h"
 #include "SandCastle/Render/GpuParticleSystem.h"
 #include "SandCastle/Render/GpuProfiler.h"
+#include "SandCastle/Render/ComputeShader.h"
+#include "SandCastle/Render/Compute.h"

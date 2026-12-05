@@ -220,6 +220,23 @@ namespace SandCastle
 		m_shadersPath[shadername].geometry = path;
 	}
 
+	void Assets::AddComputeShader(const String& filename, const String& path, bool localized, const String& lang)
+	{
+		ASSERT_LOG_ERROR(!localized, "Compute shader cannot be localized.");
+		if (m_reloading)
+		{
+			auto it = m_computeShaders.find(filename);
+			if (it != m_computeShaders.end())
+				it->second.Reload();
+			else
+				m_computeShaders.try_emplace(filename, path, filename); //new since the load
+			return;
+		}
+		ASSERT_LOG_ERROR((m_computeShaders.find(filename) == m_computeShaders.end()), "Double compute shader {0}.", filename);
+		//Compiled now, on this (main) thread's context, like the other shaders.
+		m_computeShaders.try_emplace(filename, path, filename);
+	}
+
 	void Assets::AddAudio(const String& filename, const String& path, bool localized, const String& lang)
 	{
 		ASSERT_LOG_ERROR(!localized, "Audio cannot be localized. (Yeah haha!)");
@@ -347,6 +364,7 @@ namespace SandCastle
 		m_addAssetFunctions.insert(std::make_pair(".vert", Delegate(&Assets::AddVertexShader, this)));
 		m_addAssetFunctions.insert(std::make_pair(".frag", Delegate(&Assets::AddFragmentShader, this)));
 		m_addAssetFunctions.insert(std::make_pair(".geom", Delegate(&Assets::AddGeometryShader, this)));
+		m_addAssetFunctions.insert(std::make_pair(".comp", Delegate(&Assets::AddComputeShader, this)));
 		m_addAssetFunctions.insert(std::make_pair(".mp3", Delegate(&Assets::AddAudio, this)));
 		m_addAssetFunctions.insert(std::make_pair(".wav", Delegate(&Assets::AddAudio, this)));
 		m_addAssetFunctions.insert(std::make_pair(".flac", Delegate(&Assets::AddAudio, this)));
@@ -460,6 +478,9 @@ namespace SandCastle
 			return 0;
 		if (extension == ".vert" || extension == ".frag" || extension == ".geom")
 			return 0;
+		//A compute shader is compiled as it's added: its program's compile.
+		if (extension == ".comp")
+			return bytes + shaderProgramWeight;
 		if (extension == ".mp3")
 			bytes *= compressedAudioFactor;
 		else if (extension == ".flac")
@@ -518,8 +539,8 @@ namespace SandCastle
 			return;
 		String extension = path.substr(i, path.size() - i);
 
-		//Atm reloading affect only textures
-		if (m_reloading && extension != ".png")
+		//Reloading affects only textures and compute shaders
+		if (m_reloading && extension != ".png" && extension != ".comp")
 			return;
 
 		if (extension == ".texture")

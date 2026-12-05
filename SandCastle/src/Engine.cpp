@@ -24,6 +24,7 @@
 #include "SandCastle/Core/Versioning.h"
 #include "SandCastle/Core/Roaming.h"
 #include "SandCastle/Core/Jobs.h"
+#include "Render/ComputeRuntime.h"
 
 #ifdef _WIN32
 // Exported from the game's .exe (this object file is always pulled in via Engine::Init).
@@ -172,6 +173,8 @@ namespace SandCastle
 		// (b2Body_IsValid is false), so their destructors skip Box2D. Physics off: there is no world.
 		Physics::Kill();
 		Ui::Kill();
+		// Compute's GL objects and fences go on the render thread while it still runs.
+		ComputeRuntime::Shutdown();
 		Renderer2D::Kill();
 		Window::Kill();
 #ifdef SC_IMGUI
