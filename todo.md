@@ -10,14 +10,6 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #54 A compute dispatch samples an offscreen layer (`2026-12-05-1450-request-girlfriend-layer-in-compute.md`)
-  Bind an offscreen layer's colour texture in a ComputeDispatch (or a getter giving it as a handle a dispatch can
-  sample), the frame's layer content as documented (before or after the game's dispatches). Nice to have:
-  AddOffscreenLayer with a fixed width and height. Blocks girlfriend's gas flames (inject pass skipped). Effort: medium · started: [#54 Compute samples an offscreen layer](#local_71f54eba-ee08-42b7-910b-66e032e72ce5)
-- #55 archlint glsl-reserved goes by the shader's #version (`2026-12-05-1451-request-girlfriend-archlint-glsl-version.md`)
-  No flag for GLSL 4.20+ keywords (readonly, writeonly, image2D, uimage2D, buffer, shared, coherent...) used as
-  keywords in a #version 420+ shader. Done when a #version 430 .comp with image load/store and SSBOs passes, and
-  girlfriend can drop its baseline entries. Tools only. Effort: low · started: [#55 archlint glsl-reserved by #version](#local_6b8da507-9eac-46de-bdd3-d43dd7cdb1ec)
 
 ## Next up
 Requests from girlfriend (3-4 Dec). Engine-source items one at a time.

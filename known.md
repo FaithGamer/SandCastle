@@ -2,6 +2,8 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (5 Dec 2026) Pixel snapping (pxStep cameras) on a fixed-size offscreen layer with another aspect than the window's
+  uses its height's scale for both axes: quads may be off by under a pixel horizontally (#54's note)
 - (5 Dec 2026) Each material can bind up to 8 sim (compute) textures (#53's note)
 - (5 Dec 2026) OpenGL 4.3-4.6 (#51) was only tried on the user's machine (4.6 runs fine); the Steam Deck and an
   Intel GPU are untried (no other machine yet)

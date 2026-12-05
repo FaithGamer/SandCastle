@@ -2,6 +2,12 @@
 
 Newest first. Only the planner writes this file.
 
+## #54 Layer in compute
+- #54: in Tests main.cpp `#include "LayerComputeTest.h"` and call `LayerComputeTest();`, Debug: it closes by itself;
+  logfile.txt ends "--Layer compute test suite: 6 passed, 0 failed--" (one expected error: the dispatch that binds the
+  window on purpose).
+- #54: girlfriend after rebuilding the engine: its flame sources layer and compositors look the same as before.
+
 ## #53 Sim textures
 - #53: in Tests main.cpp `#include "SimTextureTest.h"` and call `SimTextureTest();` (Debug x64). Left: a green heat
   blob spreads, a second spot appears bottom-left at step 20. Right: red particles stream right, blue ones stay a

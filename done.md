@@ -3,6 +3,17 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 5 Dec 2026 · #54 A compute dispatch samples an offscreen layer (girlfriend's request)
+`ComputeDispatch::Layer(unit, layer, [filter])` binds an offscreen layer's colour texture in a dispatch; it sees the
+layer as the previous frame drew it (compute stays first in the frame). `AddOffscreenLayer(name, slot, size)` makes a
+fixed-size layer. Offscreen layers are cleared at creation and on resize. New Tests/src/LayerComputeTest.h. girlfriend
+told. Note: `2026-12-05-1445-worker-54.md`.
+
+## 5 Dec 2026 · #55 archlint glsl-reserved goes by #version (girlfriend's request)
+Reads #version (none = 110) and doesn't flag words GLSL made keywords from their version on (4.00, 4.20 image types
+and qualifiers, 4.30 buffer/shared); other reserved words still flagged; .comp covered; tests for 430 and 330.
+girlfriend told (it can drop its baseline entries). Note: `2026-12-05-1440-worker-55.md`.
+
 ## 5 Dec 2026 · #53 Sim textures into rendering (renderer-upgrade task 3; the plan is done)
 `Material::SetTexture(computeTexture, "uSampler")` binds a compute storage texture to a material's sampler on texture
 units 16 and up (the quad batch keeps 0-15). `Renderer2D::SetGpuParticleWindTexture(id, texture, rect)`: GPU particles

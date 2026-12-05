@@ -46,6 +46,7 @@
   delete once their sessions are archived.
 - (2 Dec 2026) Leftover folder: #26 `.claude/worktrees/recursing-jackson-d8e5b2`; delete once 26-teleports is archived.
 - (2 Dec 2026) Leftover folder: #27 `.claude/worktrees/unruffled-benz-34782e`; delete once 27-colliders is archived.
+- (5 Dec 2026) Leftover folders: #54 `.claude/worktrees/stoic-nash-5535a8`, #55 `.claude/worktrees/sleepy-jennings-20ec04`; delete once their sessions are archived.
 - (5 Dec 2026) Leftover folder: #53 `.claude/worktrees/cool-stonebraker-620e06`; delete once 53-sim-textures is archived.
 - (5 Dec 2026) Leftover folder: #52 `.claude/worktrees/festive-meitner-39bd27`; delete once 52-compute-core is archived.
 - (5 Dec 2026) Leftover folder: #51 `.claude/worktrees/hopeful-chatelet-1c06bb`; delete once 51-gl-context is archived.
