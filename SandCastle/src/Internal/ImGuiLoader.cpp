@@ -48,7 +48,7 @@ namespace SandCastle
 
 		// Setup Platform/Renderer backends
 		ImGui_ImplSDL3_InitForOpenGL(sdlWindow, sdlGlContext);
-		ImGui_ImplOpenGL3_Init("#version 130");
+		ImGui_ImplOpenGL3_Init("#version 410");
 	}
 
 	void ImGuiLoader::ExitImGui()

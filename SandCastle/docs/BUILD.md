@@ -32,7 +32,7 @@ All shipped under `include/` (headers) + `vendor/` (prebuilt `.lib`). No package
 | Library | Use | Header root |
 |---|---|---|
 | SDL3 | Window, input, events, audio device | `include/SDL3/` |
-| glad | OpenGL 3.3 loader | `include/glad/` |
+| glad | OpenGL 4.6 core loader (glad 0.1.36, built by `vendor/glad/glad.vcxproj`; see [regenerating glad](#regenerating-glad)) | `include/glad/` |
 | glm | Math (vec / mat / quat) | `include/glm/` |
 | EnTT | ECS registry | `include/entt/` |
 | Box2D v3.1.1 | 2D physics (C API, built from `vendor/box2d-3.1.1/box2d.vcxproj`) | `include/box2d/` |
@@ -47,6 +47,20 @@ All shipped under `include/` (headers) + `vendor/` (prebuilt `.lib`). No package
 | boost int128 | 128-bit integer (`Int128`) | `include/boost/` |
 | float16_t | 16-bit float for sprite origin packing | `include/float16_t.hpp` |
 | Steamworks SDK | Optional Steam integration (`Steam` class) | `include/steam/` |
+
+### Regenerating glad
+
+The loader is glad 0.1.x (`pip install glad==0.1.36`), core profile, GL 4.6, no extensions, generated from the
+Khronos registry's `gl.xml`:
+
+```
+python -m glad --profile=core --api="gl=4.6" --generator=c --spec=gl --extensions="" --out-path=<out>
+```
+
+Copy `<out>/include/glad/glad.h` to both `include/glad/glad.h` and `vendor/glad/include/glad/glad.h` (the two must
+match), and `<out>/src/glad.c` to `vendor/glad/src/glad.c`. `khrplatform.h` stays as it is. glad.lib is a project
+reference of `SandCastle.vcxproj`, so the next solution build rebuilds it. (`--reproducible`, glad's packaged spec,
+fails to parse on Windows with 0.1.36; the command above downloads the latest `gl.xml`.)
 
 Updating a dependency: drop new headers under `include/`, rebuild the dep's `.lib` into `vendor/`, and update `done.txt`.
 

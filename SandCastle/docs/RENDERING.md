@@ -16,11 +16,27 @@ Synchronisation:
 - A frame `Process()` doesn't draw (window minimized, unless `Window::SetRenderWhenMinimized(true)`, or no `Camera::main`) drops the quads and GPU particle spawns pushed for it, so code that pushes them every frame needn't check for a minimized window. With `SetRenderWhenMinimized(true)` every pass draws as usual, the sprite pass included (only the software cursor stays off), which is what lets `SaveScreenshot` keep capturing behind a minimized window. A minimized window's own back buffer is a placeholder (160x28 on Windows), so while minimized and asked to render, `Window::Bind` draws the whole frame into an offscreen stand-in at the window's real size (`m_standIn`, render thread), which `SaveScreenshot` reads; the window's size is not shrunk by the minimize (`Window::GetSize` returns the last real size while minimized, and `OnSDLPixelSizeChanged` ignores a minimized window's size, so the camera, the letterbox, the UI and the render targets keep theirs).
 - `System::OnImGui()` is called **on the render thread** — every other System hook runs on the main thread. Don't touch ECS state from `OnImGui` without external sync; only do ImGui calls.
 
+## OpenGL version
+
+OpenGL 4.3 core is the floor (compute shaders, SSBOs, image load/store and KHR_debug are core there). `Window::Init`
+asks for a 4.6 core context, falls back to 4.5, then 4.3; below that it logs the error, shows an error box ("needs
+OpenGL 4.3 or newer... update your graphics driver") and exits. The init context is created second, shares with the
+render context and stays current on the main thread. glad loads there first (to check the version), and again on the
+render thread in `Renderer2D::InitThread`.
+
+Debug builds (`_DEBUG`) create debug contexts and turn on GL debug output on both (`GLDebug::EnableDebugOutput` in
+[Internal/GLDebug.h](../include/SandCastle/Internal/GLDebug.h)): synchronous, notifications skipped, high severity and
+GL errors as `LOG_ERROR` (counted by the on-screen error count), the rest as `LOG_WARN`, each message id logged 10 times
+at most. Lines read `GL [render context] API error #1282: ...`.
+
+Shaders: the existing `#version 330 core` shaders compile unchanged in a 4.x core context; compute shaders use
+`#version 430`. ImGui's backend uses GLSL `#version 410`.
+
 ## Boot sequence (rendering bits)
 
 `Engine::Init` (in [src/Engine.cpp](../src/Engine.cpp)) does:
 
-1. `Window::Init` — create SDL window + GL contexts.
+1. `Window::Init` — create SDL window + GL contexts (see [OpenGL version](#opengl-version)).
 2. `Renderer2D::Init` — boot the render thread, make its GL context current, load the GL functions. Nothing to draw with yet: the quad index buffer, scene UBO, white texture, default materials and window layer come with `PostAssetInit`.
 3. `LoadingScreen::Begin` — lock the window's size, first frame of the [startup loading bar](#startup-loading-bar).
 4. `Audio::Init`.
@@ -70,7 +86,7 @@ Each layer draws into its own target. A target is cleared on the layer's first d
 A bound depth whose layer nothing drew into reads 1.0 everywhere. A layer compositor that declares `uniform int uLiveDepth;` is handed, on every composite, a bitmask with bit `sampler2DIndex` set for each bound depth whose layer was drawn into this frame, so it can skip sampling the empty ones (`(uLiveDepth & (1 << slot)) != 0`). The renderer owns that uniform: it is never a material property.
 
 Constants in [Renderer2D.h](../include/SandCastle/Render/Renderer2D.h):
-- `MAX_TEXTURE_INDEX = 16` — GL 3.3 multi-bind limit.
+- `MAX_TEXTURE_INDEX = 16` — texture units per batch (the GL 3.3 minimum, kept under GL 4.3+).
 - `MAX_LAYERS = 32` — visible **and** offscreen layers together, plus the window itself
   at index 0. They live in one vector and one `LayerID` index space, and that id indexes
   `m_batches[MAX_LAYERS]` and `RenderQueue::_queues[2][MAX_LAYERS]`, which is what makes
@@ -267,7 +283,7 @@ For bursty effects, raise `SetLimit` once at startup rather than per-spawn — s
 
 **Wind.** `Renderer2D::SetGpuParticleWind(id, worldRect, velocities, width, height)` gives a pool a 2D velocity texture: `width*height` RG float pairs in world units/s, bottom row first (row 0 is the rect's lowest Y), covering `worldRect` (a `Rect`, Y+ up). Each update step a particle inside the rect moves by the texture's velocity there times the pool's wind factor (`GpuParticleSystemDesc::windFactor`, `SetGpuParticleWindFactor`, default 1), on top of its own velocity: the wind carries it, its velocity (and so drag, gravity and jitter's direction) is left alone. Outside the rect a particle gets no wind (no clamp to the edge: a grid that should reach everywhere is given a rect that covers everywhere). Texel (x, y) is the velocity at the centre of cell (x, y); between centres it is filtered linearly, so particles glide across cells instead of stepping, and in the half cell along the rect's edges they get the edge cell's value. `ClearGpuParticleWind` removes it.
 - Threading: the call (main thread, any rate, e.g. each air tick) copies the data into the pool's back slot. `Process` swaps a pending one to the front while the render thread is idle (with the spawn queues), and the render thread uploads it before the pool's next update. The latest call before a drawn frame wins; a frame that isn't drawn keeps it for the next. The two vectors are swapped, not copied, so a same-size update every tick doesn't allocate once warm.
-- Format: `GL_RG16F`, linear, clamp to edge. Half floats keep about 3 significant digits over +-65504, plenty for cosmetic wind, at half `RG32F`'s memory and fetch size, and they're filterable on every GL 3.3 driver. A same-size update is a `glTexSubImage2D`.
+- Format: `GL_RG16F`, linear, clamp to edge. Half floats keep about 3 significant digits over +-65504, plenty for cosmetic wind, at half `RG32F`'s memory and fetch size, and they're filterable on every GL 4.3 driver. A same-size update is a `glTexSubImage2D`.
 - Cost: a pool with wind runs a second update program, the same source with `SC_WIND` defined (compiled once, the first time a pool with wind updates), with one texture fetch per particle per step. A pool without wind runs the original program, unchanged: no extra uniform, branch or fetch.
 - Each pool keeps its own texture: several pools riding one air grid each get the grid (a coarse grid is a few KB per upload).
 

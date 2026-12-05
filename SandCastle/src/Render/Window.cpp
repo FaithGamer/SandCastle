@@ -6,6 +6,7 @@
 #include "SandCastle/Render/Window.h"
 #include "SandCastle/Core/Math.h"
 #include "SandCastle/Render/RenderTexture.h"
+#include "SandCastle/Internal/GLDebug.h"
 
 namespace SandCastle
 {
@@ -30,22 +31,53 @@ namespace SandCastle
 
 		//Load default OpenGL library
 		SDL_GL_LoadLibrary(NULL);
-		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 		SDL_GL_SetAttribute(SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 1);
+#ifdef _DEBUG
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_DEBUG_FLAG);
+#endif
 
 		//Creating SDL Window
 		m_window = SDL_CreateWindow(name.c_str(), size.x, size.y,
 			SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
 		ASSERT_LOG_ERROR(m_window, LogSDLError("Cannot create SDL window"));
 
-		//Creating OpenGL Context with SDL
-		m_renderContext = SDL_GL_CreateContext(m_window);
-		m_initContext = SDL_GL_CreateContext(m_window);
-		//SDL_GL_MakeCurrent(m_window, nullptr);
-		ASSERT_LOG_ERROR(m_renderContext, LogSDLError("Cannot create render OpenGL Context"));
-		ASSERT_LOG_ERROR(m_initContext, LogSDLError("Cannot create init OpenGL Context"));
+		//Creating OpenGL Contexts with SDL: ask for 4.6, fall back to 4.5 then 4.3 (the floor).
+		//The render context comes first; the init context shares with it and stays current on this thread.
+		const int versions[][2] = { { 4, 6 }, { 4, 5 }, { GLDebug::MinMajor, GLDebug::MinMinor } };
+		for (auto& v : versions)
+		{
+			SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, v[0]);
+			SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, v[1]);
+			m_renderContext = SDL_GL_CreateContext(m_window);
+			if (m_renderContext)
+			{
+				LOG_INFO("OpenGL {0}.{1} core context created.", v[0], v[1]);
+				break;
+			}
+			LOG_WARN("No OpenGL {0}.{1} core context: {2}", v[0], v[1], SDL_GetError());
+		}
+		if (m_renderContext)
+		{
+			m_initContext = SDL_GL_CreateContext(m_window);
+			ASSERT_LOG_ERROR(m_initContext, LogSDLError("Cannot create init OpenGL Context"));
+		}
+		bool supported = m_renderContext && m_initContext
+			&& gladLoadGLLoader((GLADloadproc)SDL_GL_GetProcAddress)
+			&& GLDebug::IsVersionSupported();
+		if (!supported)
+		{
+			// glGetString is null when glad couldn't load.
+			const char* gpu = (m_initContext && glGetString) ? (const char*)glGetString(GL_RENDERER) : nullptr;
+			std::string message = "This game needs OpenGL " + std::to_string(GLDebug::MinMajor) + "."
+				+ std::to_string(GLDebug::MinMinor) + " or newer, and this graphics driver doesn't provide it"
+				+ (gpu ? std::string(" (") + gpu + ")" : std::string()) + ".\n\n"
+				+ "Update your graphics driver, or run the game on a newer GPU.";
+			LOG_ERROR("{0} SDL: {1}", message, SDL_GetError());
+			SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, name.c_str(), message.c_str(), m_window);
+			std::exit(EXIT_FAILURE);
+		}
+		GLDebug::EnableDebugOutput("init");
 
 		m_clearColor = Vec4f(0.1, 0.1, 0.1, 1);
 		m_initialized = true;

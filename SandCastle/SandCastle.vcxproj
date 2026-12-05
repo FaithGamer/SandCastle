@@ -412,6 +412,7 @@
     <ClCompile Include="src\Input\Keyboard.cpp" />
     <ClCompile Include="src\Input\Mouse.cpp" />
     <ClCompile Include="src\Input\TextualInput.cpp" />
+    <ClCompile Include="src\Internal\GLDebug.cpp" />
     <ClCompile Include="src\Internal\ImGuiLoader.cpp" />
     <ClCompile Include="src\Tools\SpriteExport.cpp" />
     <ClCompile Include="src\Tools\TextureHotReload.cpp" />
@@ -527,6 +528,7 @@
     <ClInclude Include="include\SandCastle\Input\Keyboard.h" />
     <ClInclude Include="include\SandCastle\Input\Mouse.h" />
     <ClInclude Include="include\SandCastle\Input\TextualInput.h" />
+    <ClInclude Include="include\SandCastle\Internal\GLDebug.h" />
     <ClInclude Include="include\SandCastle\Internal\ImGuiLoader.h" />
     <ClInclude Include="include\SandCastle\Internal\PersistentDataPath.h" />
     <ClInclude Include="include\SandCastle\Internal\PlatformDetection.h" />

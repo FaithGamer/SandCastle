@@ -1,6 +1,6 @@
 # SandCastle — AI Index
 
-C++ 2D game engine. Static library (`x64-Debug`, `x64-Release`, `x64-Distrib`). OpenGL 3.3 + SDL3 + EnTT + Box2D v3 + miniaudio + FreeType + Dear ImGui (debug only).
+C++ 2D game engine. Static library (`x64-Debug`, `x64-Release`, `x64-Distrib`). OpenGL 4.3+ core (asks for 4.6, falls back to 4.5 then 4.3) + SDL3 + EnTT + Box2D v3 + miniaudio + FreeType + Dear ImGui (debug only).
 
 **Read this file before searching.** Every public class / method has a `/// @brief` in its header — open the header, do not grep. This document maps every concept and file so you can navigate without trial-and-error.
 
@@ -71,6 +71,7 @@ Shared by every game, at the repo root (`C:/dev/SandCastle`, one level up from t
 | `Engine::Init`, default systems pushed by engine, shutdown order | [src/Engine.cpp](src/Engine.cpp) |
 | `EngineSettings` JSON keys (`app_name`, `resolution`, `fullscreen`, `fixed_time_step`, `texture_import`, `default_lang`, `asset_folder`, `job_threads`, `physics` (on/off, default on), `physics_step_hz` (default 60), `physics_workers` (Box2D threads, 0 = min(4, job threads + 1)), `physics_units_per_meter` (0 = leave Box2D's 1), `physics_gravity` ([x, y], unset = {0, -9.81}), `physics_max_speed` (0 = Box2D's 400 m/s), `physics_sleep_threshold` (units/s for new bodies, 0 = Box2D's 0.05 m/s)) | [src/EngineSettings.cpp](src/EngineSettings.cpp) |
 | Main loop `Systems::Update()` | [src/ECS/Systems.cpp](src/ECS/Systems.cpp) |
+| OpenGL context: 4.6/4.5/4.3 core fallback, error box below 4.3, Debug-build GL debug output on both contexts | [src/Render/Window.cpp](src/Render/Window.cpp) `Window::Init`, [Internal/GLDebug.h](include/SandCastle/Internal/GLDebug.h), see [docs/RENDERING.md](docs/RENDERING.md#opengl-version)  |
 | Startup loading bar (`LoadingScreen`, set by `EngineSettings::loadingScreen`; opened and completed by `Engine::Init`, closed by the first `Systems::Update`) | [src/Render/LoadingScreen.cpp](src/Render/LoadingScreen.cpp), see [docs/RENDERING.md](docs/RENDERING.md#startup-loading-bar) |
 | `pch.h` (engine PCH, distinct from client PCH) | [src/pch.h](src/pch.h) |
 | Boot sequence diagram | [docs/PATTERNS.md](docs/PATTERNS.md#init-order) |
@@ -162,7 +163,7 @@ Details in [docs/ASSETS.md](docs/ASSETS.md).
 
 ### Vendored dependencies (under `include/`)
 
-SDL3, glad (OpenGL 3.3 loader), glm, EnTT, Box2D v3.1.1, miniaudio, FreeType, Dear ImGui (with SDL3+OpenGL3 backends), nlohmann/json, spdlog, stb (image), PerlinNoise, earcut, boost int128, float16_t, Steamworks SDK (`include/steam/`, opt-in — see Steam module). All ship as headers + prebuilt `.lib` in `vendor/`. See [docs/BUILD.md#vendored](docs/BUILD.md#vendored).
+SDL3, glad 0.1.36 (OpenGL 4.6 core loader), glm, EnTT, Box2D v3.1.1, miniaudio, FreeType, Dear ImGui (with SDL3+OpenGL3 backends), nlohmann/json, spdlog, stb (image), PerlinNoise, earcut, boost int128, float16_t, Steamworks SDK (`include/steam/`, opt-in — see Steam module). All ship as headers + prebuilt `.lib` in `vendor/`. See [docs/BUILD.md#vendored](docs/BUILD.md#vendored).
 
 ### Preprocessor defines
 

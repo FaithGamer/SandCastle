@@ -8,6 +8,7 @@
 #include "SandCastle/Render/Shader.h"
 #include "SandCastle/Render/RenderOptions.h"
 #include "SandCastle/Render/Window.h"
+#include "SandCastle/Internal/GLDebug.h"
 #include "LoadingLogo.h"
 #include "SandCastle/Render/SpriteRender.h"
 #include "SandCastle/Render/SpriteRenderSystem.h"
@@ -135,6 +136,7 @@ namespace SandCastle
 		//Loading OpenGL Functions addresses
 		bool loadGlad = (bool)gladLoadGLLoader((GLADloadproc)SDL_GL_GetProcAddress);
 		ASSERT_LOG_ERROR(loadGlad, "Couldn't initialize GLAD");
+		GLDebug::EnableDebugOutput("render");
 
 		//Logging additional information
 		auto c = glGetString(GL_VENDOR);
