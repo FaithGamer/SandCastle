@@ -31,6 +31,19 @@ Requests from girlfriend (3-4 Dec). Engine-source items one at a time; madman mu
 - #45 A compositor can read the layers below it (`2026-12-03-1711-request-girlfriend-compositor-reads-below.md`)
   An art layer's compositor samples the frame composited so far (like BindLayerDepth), for a heat haze. Not urgent.
   Effort: medium
+- #47 Texture::UpdateRegion stages only its region; source row stride
+  (`2026-12-04-2030-request-girlfriend-updateregion-pbo.md`)
+  UpdateRegion orphans and maps a PBO the size of the whole texture on every call and needs the rect's pixels
+  contiguous. Size the staging to the region and/or take a source row stride (GL_UNPACK_ROW_LENGTH). Done when many
+  small UpdateRegion calls on a big texture (girlfriend's 1024x1024 burn atlas pages) cost about what their bytes do.
+  Effort: medium
+- #48 DynamicBody contact points (`2026-12-04-2031-request-girlfriend-body-contact-points.md`)
+  A getter for a body's touching contacts (other body, normal, points in world or body frame), so girlfriend drops
+  b2Body_GetContactData / b2InvTransformPoint (BurnSysShape.cpp, BurnSysSim.cpp). Effort: medium
+- #49 GPU particle pools draw oldest first across a ring wrap (`2026-12-05-1125-request-girlfriend-particle-ring-order.md`)
+  GpuParticleSystem::Render draws [cursor, capacity) then [0, cursor) instead of one glDrawArrays from slot 0, so
+  order-dependent blends (SoftAdditive, Alpha) stop flipping once a lap. Done when a pool's draw order is its spawn
+  order across a wrap. Effort: low
 - #12 S12. Retire `C:\dev\template`
   After: #7 checked with the user: #17 fixed the one problem; waiting for the user to retry #7/#17 (qa.md).
   Effort: low
