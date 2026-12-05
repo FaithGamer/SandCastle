@@ -3,6 +3,13 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 5 Dec 2026 · #53 Sim textures into rendering (renderer-upgrade task 3; the plan is done)
+`Material::SetTexture(computeTexture, "uSampler")` binds a compute storage texture to a material's sampler on texture
+units 16 and up (the quad batch keeps 0-15). `Renderer2D::SetGpuParticleWindTexture(id, texture, rect)`: GPU particles
+read wind straight from a sim texture (#46's SetGpuParticleWind still works). `Compute::DebugView(texture, label)`
+(dev builds): channel, colour map, range, zoom, hover values. Sample scene and test: `Tests/src/SimTextureTest.h` (GPU
+diffusion grid checked against the CPU, plus sim-texture wind). girlfriend told. Note: `2026-12-05-1432-worker-53.md`.
+
 ## 5 Dec 2026 · #52 Compute core (renderer-upgrade task 2)
 `.comp` assets (ComputeShader, hot reload); a `Compute` API: GL-free handles, ring-staged uploads, dispatches with
 barriers before drawing, async readbacks tagged by the game, snapshots swapped only in Process; a compute-only pass on

@@ -2,6 +2,13 @@
 
 Newest first. Only the planner writes this file.
 
+## #53 Sim textures
+- #53: in Tests main.cpp `#include "SimTextureTest.h"` and call `SimTextureTest();` (Debug x64). Left: a green heat
+  blob spreads, a second spot appears bottom-left at step 20. Right: red particles stream right, blue ones stay a
+  dot. ImGui window "Sim textures" shows the heat and wind textures (hover for values, "Auto" fits the range). It
+  closes by itself: logfile.txt ends "--Sim texture test suite: N passed, 0 failed--". `SimTextureTest(true)` keeps it
+  open.
+
 ## #52 Compute core
 - #52: in Tests main.cpp `#include "ComputeTest.h"` and call `ComputeTest();`: a window runs ~2 s and closes itself;
   logfile.txt ends "--Compute test suite: 20 passed, 0 failed--". The window goes without a camera for 30 frames on

@@ -10,17 +10,8 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #53 Sim textures into rendering (renderer-upgrade task 3)
-  Material::SetTexture(handle, uniform) on texture units reserved from 16 up (query GL_MAX_TEXTURE_IMAGE_UNITS),
-  barrier after compute. SetGpuParticleWindTexture(id, simTexture, rect) so GPU particles read wind straight from a
-  sim texture (#46). ImGui debug view of a storage texture. An engine sample scene: a GPU diffusion grid with an
-  upload, a readback and a material sampling the result. Docs. Effort: medium · started: [#53 Sim textures into rendering](#local_87f45a4d-4d6f-4a40-a09c-2baf8d53c9ea)
 
 ## Next up
-Renderer upgrade (brainstorm `brainstorms/renderer-upgrade.md`, its Decisions apply). In this order, one engine
-worker at a time.
-
-Other requests:
 Physics fixes from #21's audit (`SandCastle/sandcastle_audit/18`-`25`; girlfriend's request). One at a time: the
 physics files overlap. Each measured before/after on the same benchmark.
 Baseline (the user, 2 Dec, main before #24, Release|x64, `PhysicsBenchRun(1000, PhysicsBenchShape::Hulls)`, dt 0.01,
