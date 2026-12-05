@@ -3,6 +3,17 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 5 Dec 2026 · madman builds against branch `madman`; the renderer-upgrade brainstorm
+- madman's planner (the user asked): madman builds against SandCastle branch `madman`, cut from main at a9b87c6,
+  checked out at `C:/dev/SandCastle-madman` (vendor/bin and vendor/int128 copied). madman reads the engine path from
+  `SandCastleDir` in its SandCastle.props. main is free for heavy engine work. Don't remove that worktree or move the
+  branch; an engine fix madman's release needs goes on branch `madman` (the user ports it to main); release tags
+  `madman-v<ver>` go on branch `madman`. Note: `2026-12-05-1330-madman-release-branch.md`.
+- Brainstorm renderer-upgrade: OpenGL 4.3-4.6 first (Vulkan later), a generic compute tool for GPU simulations, no
+  render speed work, handles cleanup waits for Vulkan. Tasks #51-#53. Note:
+  `2026-12-05-1350-brainstorm-renderer-upgrade.md`.
+- girlfriend corrected its ring-order request: a per-pool draw order (newest first for its flames); #49 rewritten.
+
 ## 5 Dec 2026 · #42 ImGui input capture (girlfriend's request)
 ImGuiLoader publishes io.WantCaptureMouse/Keyboard (render thread, after NewFrame) into atomics; InputMap::OnEvent
 (SC_IMGUI only) skips mouse presses + wheel / key presses + text ImGui wants unless SetPassThroughImGui(true), and the

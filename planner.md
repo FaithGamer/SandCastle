@@ -58,3 +58,6 @@
 - (2 Dec 2026) Leftover folder: #28 `.claude/worktrees/jovial-golick-e1d785`; delete once 28-moved-bodies is archived.
 - (3 Dec 2026) madman is close to shipping: no architectural changes there (the user). Engine/rules changes must never
   make madman change; new rules and checks exempt its existing code, and no such request goes to madman.
+- (5 Dec 2026) madman builds against SandCastle branch `madman` (worktree `C:/dev/SandCastle-madman`, cut at a9b87c6).
+  Never remove that worktree or move the branch. An engine fix madman's release needs goes on branch `madman`; the
+  user ports it to main. main no longer reaches madman until the user points it back.
