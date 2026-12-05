@@ -27,7 +27,6 @@
 #include "PoolWarmTest.h"
 #include "JobsTest.h"
 #include "EcsChecksTest.h"
-#include "ComputeTest.h"
 
 using namespace SandCastle;
 
@@ -62,5 +61,4 @@ int main()
 	//PoolWarmTest(); //headless assertions
 	//JobsTest(); //headless assertions
 	//EcsChecksTest(); //headless assertions (Debug or Release: SC_ECS_CHECKS)
-	//ComputeTest(); //windowed, closes by itself: GPU compute dispatch, uploads, tagged readbacks (#52)
 }
