@@ -10,17 +10,17 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-
-## Next up
-Renderer upgrade (brainstorm `brainstorms/renderer-upgrade.md`, its Decisions apply). In this order, one engine
-worker at a time.
 - #51 GL context upgrade (renderer-upgrade task 1)
   Ask for 4.6, fall back to 4.5 then 4.3, clear error below 4.3. Regenerate glad (glad 0.1.x, core profile; both
   header copies include/glad and vendor/glad, plus vendor/glad/src/glad.c, its own glad.lib project). Debug builds:
   debug context flag and glDebugMessageCallback on both contexts (main thread's shared init context and the render
   thread's). ImGui's GLSL string 130 -> 410. Existing 330 shaders keep compiling. Docs (CLAUDE.md, RENDERING.md,
   BUILD.md) say 4.3+. Then human.md: a driver smoke test on the Steam Deck and an Intel machine, before #52.
-  Effort: medium
+  Effort: medium · started: [#51 GL context upgrade to 4.3-4.6](#local_11a883b9-70a5-4f54-9474-59e3a9df2366)
+
+## Next up
+Renderer upgrade (brainstorm `brainstorms/renderer-upgrade.md`, its Decisions apply). In this order, one engine
+worker at a time.
 - #52 Compute core (renderer-upgrade task 2)
   `.comp` shaders as assets (extension, load weight, compile-error type, a ComputeShader asset, hot reload). GPU
   buffers and storage textures as handles: id made on the main thread, GL object created on the render thread in
