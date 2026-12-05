@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 5 Dec 2026 · #51 GL context upgrade (renderer-upgrade task 1)
+Window::Init asks for a 4.6 core context, falls back to 4.5 then 4.3, and below 4.3 logs, shows an error box and
+exits. glad 0.1.36 regenerated for GL 4.6 core (both header copies, vendor/glad/src/glad.c; how to redo it: BUILD.md
+"Regenerating glad"). Debug builds: debug contexts and GL debug output (new Internal/GLDebug) on the init and render
+contexts, logged through Log. ImGui GLSL 130 -> 410. Docs say 4.3+. Note: `2026-12-05-1359-worker-51.md`.
+
 ## 5 Dec 2026 · madman builds against branch `madman`; the renderer-upgrade brainstorm
 - madman's planner (the user asked): madman builds against SandCastle branch `madman`, cut from main at a9b87c6,
   checked out at `C:/dev/SandCastle-madman` (vendor/bin and vendor/int128 copied). madman reads the engine path from

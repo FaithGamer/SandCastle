@@ -2,6 +2,14 @@
 
 Newest first. Only the planner writes this file.
 
+## #51 OpenGL 4.3-4.6
+- #51: build the solution in Debug (glad.lib rebuilds itself) and run Tests or girlfriend: logfile.txt shows "OpenGL
+  4.6 core context created." (or 4.5/4.3), "GL [init context] debug output on." and "GL [render context] debug
+  output on.", and the game draws as before, ImGui included (F10).
+- #51: in Debug, any "GL [render context] ..." error or warning lines in logfile.txt are real GL problems the old
+  build hid: worth a look.
+- #51: Release and Distrib: same picture, no debug output lines.
+
 ## #42 ImGui input capture
 - #42: run madman or girlfriend (Debug): click and scroll on the ImGui dev window, type in one of its fields: the game
   underneath doesn't react (no shot, no zoom, no hotkey). Hold fire, move onto the dev window, let go: it stops.
