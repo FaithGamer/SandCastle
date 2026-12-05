@@ -12,13 +12,6 @@ worker's brief is its task's full text plus that file's Decisions section. Engin
 ## In progress
 
 ## Next up
-Physics fixes from #21's audit (`SandCastle/sandcastle_audit/18`-`25`; girlfriend's request). One at a time: the
-physics files overlap. Each measured before/after on the same benchmark.
-Baseline (the user, 2 Dec, main before #24, Release|x64, `PhysicsBenchRun(1000, PhysicsBenchShape::Hulls)`, dt 0.01,
-sub 4): box2d step avg 2.035 / p95 3.792 / peak 17.077 ms; engine fixed avg 2.093 ms/frame; snapshot 0.056 ms;
-transform sync 0.046 ms; per sim-second box2d 203.5 ms, engine path 328.4 ms; 3026 contacts, 1000 awake.
-After #24 (60 Hz default): box2d 109.0 ms per sim-second. After #25 (4 workers): 83.2 ms. After #27: Hulls 71 ms; Polygon2D 534 -> 73 ms.
-Requests from girlfriend (3 Dec). Engine-source items one at a time.
 Requests from girlfriend (3-4 Dec). Engine-source items one at a time.
 - #43 Art layers follow pxZoom below 1; Camera::SnapPxZoom (`2026-12-04-0110-request-girlfriend-art-layers-unzoom.md`,
   `2026-12-04-0111-request-girlfriend-snap-pxzoom.md`)
