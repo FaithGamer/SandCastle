@@ -2,6 +2,12 @@
 
 Newest first. Only the planner writes this file.
 
+## #52 Compute core
+- #52: in Tests main.cpp `#include "ComputeTest.h"` and call `ComputeTest();`: a window runs ~2 s and closes itself;
+  logfile.txt ends "--Compute test suite: 20 passed, 0 failed--". The window goes without a camera for 30 frames on
+  purpose (a blank frame or two is expected). This is the first real run of the compute code.
+- #52 (optional): in RenderDoc the buffers/textures show as "test input", "test output", "test source", "test out".
+
 ## #42 ImGui input capture
 - #42: run madman or girlfriend (Debug): click and scroll on the ImGui dev window, type in one of its fields: the game
   underneath doesn't react (no shot, no zoom, no hotkey). Hold fire, move onto the dev window, let go: it stops.

@@ -3,6 +3,13 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 5 Dec 2026 · #52 Compute core (renderer-upgrade task 2)
+`.comp` assets (ComputeShader, hot reload); a `Compute` API: GL-free handles, ring-staged uploads, dispatches with
+barriers before drawing, async readbacks tagged by the game, snapshots swapped only in Process; a compute-only pass on
+frames not drawn; GpuProfiler "compute" stamp; RenderDoc labels; shutdown before Renderer2D::Kill. Also fixed
+Shader.cpp's compile log (it read the shader's log length with glGetProgramiv). New windowed Tests/src/ComputeTest.h.
+Note: `2026-12-05-1419-worker-52.md`.
+
 ## 5 Dec 2026 · #51 tried
 The user: runs fine with a 4.6 context on their machine; enough for now (no Steam Deck or Intel machine at hand).
 
