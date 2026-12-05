@@ -10,6 +10,10 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
+- #42 ImGui input capture (`2026-12-03-1935-request-girlfriend-imgui-input-capture.md`)
+  InputMap::SetPassThroughImGui is never read: maps without pass-through skip mouse presses when ImGui wants the mouse
+  and key presses when it wants the keyboard (releases go through). Done when a game needs no gate of its own. Dev
+  builds only; madman must not need a change. Effort: medium · started: [#42 ImGui input capture](#local_be22492a-027a-46f7-95fe-33ec841ffef9)
 
 ## Next up
 Physics fixes from #21's audit (`SandCastle/sandcastle_audit/18`-`25`; girlfriend's request). One at a time: the
@@ -20,10 +24,6 @@ transform sync 0.046 ms; per sim-second box2d 203.5 ms, engine path 328.4 ms; 30
 After #24 (60 Hz default): box2d 109.0 ms per sim-second. After #25 (4 workers): 83.2 ms. After #27: Hulls 71 ms; Polygon2D 534 -> 73 ms.
 Requests from girlfriend (3 Dec). Engine-source items one at a time.
 Requests from girlfriend (3-4 Dec). Engine-source items one at a time; madman must never need a change (the user).
-- #42 ImGui input capture (`2026-12-03-1935-request-girlfriend-imgui-input-capture.md`)
-  InputMap::SetPassThroughImGui is never read: maps without pass-through skip mouse presses when ImGui wants the mouse
-  and key presses when it wants the keyboard (releases go through). Done when a game needs no gate of its own. Dev
-  builds only; madman must not need a change. Effort: medium
 - #43 Art layers follow pxZoom below 1; Camera::SnapPxZoom (`2026-12-04-0110-request-girlfriend-art-layers-unzoom.md`,
   `2026-12-04-0111-request-girlfriend-snap-pxzoom.md`)
   Art layers (#37's AddArtLayer) follow the camera's pxZoom (pxStep / pxZoom rows), crisp at pxZoom 2/3. A const
