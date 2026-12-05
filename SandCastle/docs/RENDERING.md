@@ -74,7 +74,8 @@ Defined in [Render/Renderer2D.h](../include/SandCastle/Render/Renderer2D.h). Eve
 | `Renderer2D::AddLayer(name, height)` | Visible layer with fixed pixel height (preserves aspect ratio). |
 | `Renderer2D::AddArtLayer(name, [material])` | Fixed-height layer at the camera's art resolution: one layer pixel per art pixel. Height = window height * `pxStep` / render-area height (1080p: 360; Steam Deck 1280x800: 400), re-checked by the renderer every frame (`Begin`), so it follows resizes, fullscreen toggles and constraint changes with no resize hook. Window-sized without `pxStep`. |
 | `Renderer2D::AddLayer(name, material)` | Visible layer with custom layer material (composited at end). |
-| `Renderer2D::AddOffscreenLayer(name, samplerIndex, [material])` | Doesn't display. Becomes available as `sampler2D` at `samplerIndex` (1..15) in another layer's shader. |
+| `Renderer2D::AddOffscreenLayer(name, samplerIndex, [material])` | Doesn't display. Becomes available as `sampler2D` at `samplerIndex` (1..15) in another layer's shader, and to compute dispatches ([below](#offscreen-layers-in-compute)). Window-sized. |
+| `Renderer2D::AddOffscreenLayer(name, samplerIndex, size, [material])` | The same at a fixed size in pixels (floored to even, at least 2 x 2), kept through window resizes: e.g. a sim grid's resolution. It covers what the window shows, stretched to its size: quads land where they would on screen. |
 | `Renderer2D::SetLayerSortZ(id, true)` | Z-sort quads on this layer. Off by default. |
 | `Renderer2D::SetLayerScreenSpace(id, vec4Verts)` | Constrain layer to a normalized screen quad (split screen, picture-in-picture). |
 | `Renderer2D::SetLayerMaterial(id, material)` | Swap the layer's compositing material at runtime. |
@@ -315,6 +316,23 @@ Formats: `R32F`, `RG32F`, `RGBA32F`, `R16F`, `RG16F`, `RGBA16F`, `R32I`, `R32UI`
 **Profiling and shutdown.** The pass is the `compute` section of the GPU profile (stamped only on frames that ran compute). `Engine::Launch`'s shutdown calls `ComputeRuntime::Shutdown` before `Renderer2D::Kill`: the render thread deletes every buffer, texture, PBO, staging buffer, fence and compute program; later `Compute` calls do nothing.
 
 Test: `Tests/src/ComputeTest.h` (windowed, closes by itself).
+
+### Offscreen layers in compute
+
+`ComputeDispatch::Layer(unit, layer, [filter])` binds an offscreen layer's colour texture (`AddOffscreenLayer`) to texture unit `unit` for sampling: a `sampler2D` in the GLSL (`texture` / `texelFetch` / `textureSize`), RGBA8 read as 0..1, the colours as the layer was drawn (premultiplied by the quads' alpha blending), row 0 at the bottom. `filter` (`Nearest` by default, or `Linear`) is a GL sampler object bound to the unit for the dispatch only; the layer's composites keep their own. Typical use: a game draws its sim's sources (flames, heat emitters) as quads into an offscreen layer every frame, and the sim's inject pass samples it. A fixed-size layer at the grid's resolution gives one texel per cell (`texelFetch`); a window-sized one is sampled with UVs.
+
+**Which frame.** A dispatch sees the layer **as the previous frame drew it**: compute runs first in the render thread's frame, before anything draws, so a dispatch recorded in update N reads what the game pushed into the layer in update N - 1. Chosen over a second compute stage after the layers are drawn because:
+- every compute command keeps one place and one order in the frame (creations, uploads, dispatches and readbacks stay in the order recorded; a late stage would split them);
+- the sim's results still reach this frame's drawing: sources one frame old, then sim to screen in the same frame. A late stage would make the sources fresh but the sim's results reach the sprites only the next frame (they draw before it), so a sim drawn by quad materials gains nothing; the latency from a source drawn to its effect on screen is one frame either way;
+- the layer is whole when it's read (its quads, GPU particles, lines and wires all drawn).
+
+A layer nothing drew into in the previous frame reads 0 everywhere: offscreen layers are cleared before the composites when unused (above), at creation, and when a window resize reallocates them. A frame `Process` doesn't draw (minimized, no camera) still runs compute, and the layer then holds the last frame drawn.
+
+**Barrier.** None is needed for the layer: it was written by rasterization into a framebuffer, and GL orders framebuffer writes before later texture fetches (`glMemoryBarrier` is for incoherent shader writes: images, SSBOs). The other direction is the compute pass's own end barrier, as for every dispatch.
+
+A layer that isn't offscreen (a visible one, or the window, 0) can't be bound: visible layers aren't cleared when unused, so last frame's content isn't certain. The dispatch is skipped, with one error logged. Engine side: `ComputeRuntime::LayerTextureGL` (the layer's `RenderTexture::GetTextureId`), [src/Render/Compute.cpp](../src/Render/Compute.cpp). Public headers stay GL-free (`LayerID` is a plain `unsigned char`).
+
+Test: `Tests/src/LayerComputeTest.h` (windowed, closes by itself): a 64 x 48 fixed-size offscreen layer, a red rectangle pushed into it from step 10 to 29, a dispatch each step copying the layer (`layer_sample.comp`) and its `textureSize`, read back and checked: tags 11 to 30 hold the rectangle, every other tag an empty layer; a dispatch binding the window is skipped.
 
 ### Sim textures in rendering
 

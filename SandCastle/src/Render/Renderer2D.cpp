@@ -342,8 +342,23 @@ namespace SandCastle
 
 	LayerID Renderer2D::AddOffscreenLayer(std::string name, uint32_t sampler2DIndex, Material* material)
 	{
+		return AddOffscreenLayer(name, sampler2DIndex, Vec2u(0u, 0u), material);
+	}
+
+	LayerID Renderer2D::AddOffscreenLayer(std::string name, uint32_t sampler2DIndex, Vec2u size, Material* material)
+	{
 		auto ins = Instance();
-		ins->m_queue.thread.Queue(&Renderer2D::AddOffscreenLayerThread, ins.get(), name, sampler2DIndex, material);
+		if (size.x != 0 || size.y != 0)
+		{
+			Vec2u even = EvenSize(Vec2i((int)size.x, (int)size.y));
+			if (even.x < 2 || even.y < 2)
+			{
+				LOG_ERROR("Renderer2D::AddOffscreenLayer {0}: a {1} x {2} layer, made 2 x 2.", name, size.x, size.y);
+				even = Vec2u(2u, 2u);
+			}
+			size = even;
+		}
+		ins->m_queue.thread.Queue(&Renderer2D::AddOffscreenLayerThread, ins.get(), name, sampler2DIndex, material, size);
 		ins->Wait();
 		auto& layer = ins->m_layers[(size_t)ins->m_lastLayerAdded];
 		for (auto& mat : ins->m_materials)
@@ -716,6 +731,8 @@ namespace SandCastle
 		{
 			if (layer.index == 0)
 				continue;
+			if (layer.fixedSize.x != 0)
+				continue; //keeps its size
 
 			if (layer.height == 0)
 			{
@@ -731,8 +748,14 @@ namespace SandCastle
 					layer.height = ArtLayerHeight(windowSize);
 				layer.target->SetSize(FixedLayerSize(windowSize, layer.height));
 			}
-			//Reallocated: its content is undefined until the next clear.
+			//Reallocated: its content is undefined until the next clear. An offscreen
+			//layer is cleared now: a compute dispatch may sample it before it's drawn again.
 			layer.cleared = false;
+			if (layer.offscreen)
+			{
+				layer.target->Clear();
+				layer.cleared = true;
+			}
 		}
 		if (m_postTarget)
 			m_postTarget->SetSize(EvenSize(windowSize));
@@ -764,7 +787,7 @@ namespace SandCastle
 
 		m_lastLayerAdded = index;
 	}
-	void Renderer2D::AddOffscreenLayerThread(std::string name, uint32_t sampler2DIndex, Material* material)
+	void Renderer2D::AddOffscreenLayerThread(std::string name, uint32_t sampler2DIndex, Material* material, Vec2u size)
 	{
 		if (material == nullptr)
 			material = m_defaultLayerMaterial;
@@ -780,19 +803,14 @@ namespace SandCastle
 		std::vector<Vec2f> screenSpace{ { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } };
 		sptr<VertexArray> layerVertexArray = GenerateLayerVertexArray(screenSpace, index);
 		auto windowSize = Window::GetSize();
-		sptr<RenderTexture> layer;
-		/*if (height == 0)
-		{*/
-			layer = makesptr<RenderTexture>(EvenSize(windowSize));
-		/*}
-		else
-		{
-			unsigned int width = (unsigned int)round((float)windowSize.x / (float)windowSize.y * (float)height);
-			layer = makesptr<RenderTexture>(Vec2u(width, height));
-		}*/
+		//Window-sized, or the fixed size AddOffscreenLayer gave (already even).
+		sptr<RenderTexture> layer = makesptr<RenderTexture>(size.x != 0 ? size : EvenSize(windowSize));
+		//Cleared now: a compute dispatch may sample it before anything is drawn into it.
+		layer->Clear();
+		glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
 		m_layers.push_back(RenderLayer{ .name = name, .index = index, .target = layer, .material = material,
-			.vertexArray = layerVertexArray, .offscreen = true });
+			.vertexArray = layerVertexArray, .cleared = true, .offscreen = true, .fixedSize = size });
 		m_offscreenLayers.push_back(OffscreenRenderLayer(layer, sampler2DIndex, index));
 
 		m_lastLayerAdded = index;
@@ -1068,8 +1086,11 @@ namespace SandCastle
 
 	void Renderer2D::SetSceneSpace(const RenderLayer& layer)
 	{
+		//A fixed-size offscreen layer: its own pixels, stretched over the window.
+		if (layer.fixedSize.x != 0)
+			SetSceneSpace(layer.fixedSize);
 		//Window-sized: the window, full-size and offscreen layers.
-		if (layer.index == 0 || layer.offscreen || layer.height == 0)
+		else if (layer.index == 0 || layer.offscreen || layer.height == 0)
 			SetSceneSpace(m_sceneWinPx);
 		else
 			SetSceneSpace(FixedLayerSize(Window::GetSize(), layer.height));
@@ -1335,7 +1356,9 @@ namespace SandCastle
 			//glyphs, load bars) gain nothing and would wobble by a pixel as
 			//their corner drifts across rounding boundaries while moving.
 			float fboH = m_pxSnapWinH;
-			if (quad.layerID < (LayerID)m_layers.size() && m_layers[quad.layerID].height != 0)
+			if (quad.layerID < (LayerID)m_layers.size() && m_layers[quad.layerID].fixedSize.y != 0)
+				fboH = (float)m_layers[quad.layerID].fixedSize.y;
+			else if (quad.layerID < (LayerID)m_layers.size() && m_layers[quad.layerID].height != 0)
 				fboH = (float)Math::FloorToEven(m_layers[quad.layerID].height);
 			float pxPerUnit = m_pxSnapZoomRed * fboH;
 			float pxW = quad.size.x * pxPerUnit;

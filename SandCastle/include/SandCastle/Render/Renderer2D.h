@@ -70,6 +70,9 @@ namespace SandCastle
 		//through it: they composite straight onto the window after the chain, so
 		//they sit crisp on top of the post-processed scene (e.g. UI/HUD).
 		bool excludeFromPost = false;
+		//AddOffscreenLayer with a size: the target keeps it (even-floored) through window
+		//resizes. {0, 0} = window-sized.
+		Vec2u fixedSize = { 0, 0 };
 	};
 	class RenderQueue
 	{
@@ -279,7 +282,15 @@ namespace SandCastle
 		/// Usage example: normal map.
 		/// @param sampler2DIndex Wich index the texture will be available in the sampler2D uniform.
 		/// Must be comprised in between 1 and 15.
+		/// A compute dispatch can sample it too (ComputeDispatch::Layer), as last frame drew it.
 		static LayerID AddOffscreenLayer(std::string name, uint32_t sampler2DIndex, Material* material = nullptr);
+		/// @brief An offscreen layer of a fixed size in pixels (floored to even, at least
+		/// 2 x 2), kept through window resizes: e.g. a simulation grid's resolution, for a
+		/// compute dispatch to sample (ComputeDispatch::Layer) with texelFetch, one texel per
+		/// cell. It covers what the window shows, stretched to its size (quads drawn into it
+		/// land where they would on screen). Composites sample it with the same UVs as any
+		/// offscreen layer.
+		static LayerID AddOffscreenLayer(std::string name, uint32_t sampler2DIndex, Vec2u size, Material* material = nullptr);
 
 		/// @brief Bind a layer's depth attachment to a sampler unit during the composite pass of every layer.
 		/// Lets layer compositors read another layer's (or their own) per-pixel depth for occlusion.
@@ -410,7 +421,7 @@ namespace SandCastle
 		//letterbox crop compares like with like. Uploads only when they change.
 		void SetSceneSpace(const RenderLayer& layer);
 		void SetSceneSpace(Vec2u size);
-		void AddOffscreenLayerThread(std::string name, uint32_t sampler2DIndex, Material* material = nullptr);
+		void AddOffscreenLayerThread(std::string name, uint32_t sampler2DIndex, Material* material, Vec2u size);
 		void CreateSubTextureThread(const Texture* source, Rect region);
 		void Begin();
 		void End();

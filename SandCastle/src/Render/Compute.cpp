@@ -6,6 +6,7 @@
 #include <mutex>
 #include "SandCastle/Render/Compute.h"
 #include "SandCastle/Render/Renderer2D.h"
+#include "SandCastle/Render/RenderTexture.h"
 #include "SandCastle/Core/Log.h"
 #include "ComputeRuntime.h"
 
@@ -169,6 +170,9 @@ namespace SandCastle
 			StagingSlot staging[kStagingSlots];
 			int stagingNext = 0;
 			std::vector<uint32_t> samplerUnits;
+			//Sampler objects for layers bound to a dispatch (ComputeDispatch::Layer): a
+			//layer's own filter is the renderer's, these override it for the dispatch.
+			GLuint layerSamplers[2] = { 0, 0 }; //Nearest, Linear
 			std::unordered_set<String> logged;
 			std::atomic<uint32_t> inFlight{ 0 };
 			std::atomic<bool> toPublish{ false };
@@ -474,6 +478,18 @@ namespace SandCastle
 		return *this;
 	}
 
+	ComputeDispatch& ComputeDispatch::Layer(uint32_t unit, LayerID layer, ComputeFilter filter)
+	{
+		Binding b;
+		b.kind = BindKind::Layer;
+		b.slot = unit;
+		b.id = layer;
+		b.access = ComputeAccess::Read;
+		b.filter = filter;
+		m_bindings.push_back(b);
+		return *this;
+	}
+
 	ComputeDispatch::Uniform& ComputeDispatch::AddUniform(const String& name, UniformKind kind)
 	{
 		Uniform& u = m_uniforms.emplace_back();
@@ -742,7 +758,11 @@ namespace SandCastle
 		std::vector<std::pair<uint32_t, bool>> bindings;
 		bindings.reserve(dispatch.m_bindings.size());
 		for (auto& b : dispatch.m_bindings)
-			bindings.push_back({ b.id, b.kind != ComputeDispatch::BindKind::Buffer });
+		{
+			//Layers are checked by the render thread, which owns them.
+			if (b.kind != ComputeDispatch::BindKind::Layer)
+				bindings.push_back({ b.id, b.kind != ComputeDispatch::BindKind::Buffer });
+		}
 		if (!CheckDispatch(s, dispatch, dispatch.m_shader, bindings))
 			return;
 		if (dispatch.m_count.x == 0 || dispatch.m_count.y == 0 || dispatch.m_count.z == 0)
@@ -1005,6 +1025,16 @@ namespace SandCastle
 		//Every resource first: a dispatch missing one doesn't run at all.
 		for (auto& b : d.m_bindings)
 		{
+			if (b.kind == ComputeDispatch::BindKind::Layer)
+			{
+				if (LayerTextureGL((LayerID)b.id) == 0)
+				{
+					LogOnce("layer " + std::to_string(b.id), "Compute dispatch of " + shader->GetName()
+						+ " binds layer " + std::to_string(b.id) + ", which isn't an offscreen layer: skipped.");
+					return false;
+				}
+				continue;
+			}
 			auto it = s.gpu.find(b.id);
 			const bool wantTexture = b.kind != ComputeDispatch::BindKind::Buffer;
 			if (it == s.gpu.end() || it->second.texture != wantTexture)
@@ -1018,6 +1048,28 @@ namespace SandCastle
 		glUseProgram(shader->m_program);
 		for (auto& b : d.m_bindings)
 		{
+			if (b.kind == ComputeDispatch::BindKind::Layer)
+			{
+				//Drawn by the renderer (last frame) into a framebuffer: GL orders framebuffer
+				//writes before later texture fetches, no barrier needed.
+				GLuint& sampler = s.layerSamplers[b.filter == ComputeFilter::Linear ? 1 : 0];
+				if (!sampler)
+				{
+					const GLint filter = b.filter == ComputeFilter::Linear ? GL_LINEAR : GL_NEAREST;
+					glGenSamplers(1, &sampler);
+					glSamplerParameteri(sampler, GL_TEXTURE_MIN_FILTER, filter);
+					glSamplerParameteri(sampler, GL_TEXTURE_MAG_FILTER, filter);
+					glSamplerParameteri(sampler, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+					glSamplerParameteri(sampler, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+					glObjectLabel(GL_SAMPLER, sampler, -1, b.filter == ComputeFilter::Linear ? "compute layer linear" : "compute layer nearest");
+				}
+				glActiveTexture(GL_TEXTURE0 + b.slot);
+				glBindTexture(GL_TEXTURE_2D, LayerTextureGL((LayerID)b.id));
+				glBindSampler(b.slot, sampler);
+				if (std::find(s.samplerUnits.begin(), s.samplerUnits.end(), b.slot) == s.samplerUnits.end())
+					s.samplerUnits.push_back(b.slot);
+				continue;
+			}
 			const GpuObject& o = s.gpu[b.id];
 			switch (b.kind)
 			{
@@ -1030,8 +1082,13 @@ namespace SandCastle
 			case ComputeDispatch::BindKind::Sampler:
 				glActiveTexture(GL_TEXTURE0 + b.slot);
 				glBindTexture(GL_TEXTURE_2D, o.gl);
+				//A layer's sampler object on this unit from an earlier dispatch would override
+				//the texture's own filter.
+				glBindSampler(b.slot, 0);
 				if (std::find(s.samplerUnits.begin(), s.samplerUnits.end(), b.slot) == s.samplerUnits.end())
 					s.samplerUnits.push_back(b.slot);
+				break;
+			case ComputeDispatch::BindKind::Layer:
 				break;
 			}
 		}
@@ -1226,6 +1283,7 @@ namespace SandCastle
 		{
 			glActiveTexture(GL_TEXTURE0 + unit);
 			glBindTexture(GL_TEXTURE_2D, 0);
+			glBindSampler(unit, 0);
 		}
 		s.samplerUnits.clear();
 		glActiveTexture(GL_TEXTURE0);
@@ -1262,10 +1320,27 @@ namespace SandCastle
 		return true;
 	}
 
+	uint32_t ComputeRuntime::LayerTextureGL(LayerID layer)
+	{
+		auto renderer = Renderer2D::Instance();
+		for (auto& offscreen : renderer->m_offscreenLayers)
+		{
+			if (offscreen.index == layer && offscreen.target)
+				return offscreen.target->GetTextureId();
+		}
+		return 0;
+	}
+
 	void ComputeRuntime::ShutdownThread()
 	{
 		State& s = S();
 		ShutdownDebugThread();
+		for (GLuint& sampler : s.layerSamplers)
+		{
+			if (sampler)
+				glDeleteSamplers(1, &sampler);
+			sampler = 0;
+		}
 		for (auto& p : s.pending)
 		{
 			glDeleteSync(p.fence);

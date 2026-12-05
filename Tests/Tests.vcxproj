@@ -58,6 +58,7 @@
     <ClInclude Include="src\WindTest.h" />
     <ClInclude Include="src\ComputeTest.h" />
     <ClInclude Include="src\SimTextureTest.h" />
+    <ClInclude Include="src\LayerComputeTest.h" />
     <ClInclude Include="src\PhysicsTest.h" />
     <ClInclude Include="src\PixPerfectGame.h" />
     <ClInclude Include="src\RateTest.h" />

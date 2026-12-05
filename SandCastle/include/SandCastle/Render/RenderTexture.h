@@ -26,6 +26,10 @@ namespace SandCastle
 		sptr<Texture> GetTexture() const;
 		/// @brief Same as GetTexture() but with a custom pixel-per-unit setting.
 		sptr<Texture> GetTexture(float pixelPerUnit) const;
+		/// @brief GL name of the colour attachment (render thread; kept through resizes).
+		GLuint GetTextureId() const { return m_textureId; }
+		/// @brief The target's size in pixels.
+		Vec2u GetSize() const { return m_size; }
 	private:
 		GLuint m_frameBufferId;
 		GLuint m_depthTextureId;

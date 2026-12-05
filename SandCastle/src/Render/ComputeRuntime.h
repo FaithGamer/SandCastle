@@ -51,6 +51,9 @@ namespace SandCastle
 		static uint32_t TextureGL(uint32_t id);
 		/// @brief A compute texture's GL name, size and format. False when it doesn't exist.
 		static bool TextureInfo(uint32_t id, uint32_t& gl, uint32_t& width, uint32_t& height, ComputeFormat& format);
+		/// @brief The GL name of an offscreen layer's colour texture, 0 when the layer isn't
+		/// an offscreen one (ComputeDispatch::Layer).
+		static uint32_t LayerTextureGL(LayerID layer);
 		/// @brief ComputeDebug.cpp: frees the debug views' GL objects (from ShutdownThread).
 		static void ShutdownDebugThread();
 	};

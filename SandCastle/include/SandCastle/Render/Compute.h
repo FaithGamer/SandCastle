@@ -6,13 +6,15 @@
 #include "SandCastle/Core/std_macros.h"
 #include "SandCastle/Core/Vec.h"
 #include "SandCastle/Render/ComputeShader.h"
+#include "SandCastle/Render/Layer.h"
 
 /// @file Compute.h
 /// @brief GPU compute for game simulations (grids: air, heat, fire...): buffers and storage
 /// textures as handles, uploads, dispatches of `.comp` shaders and asynchronous, tagged
 /// readbacks. Everything is recorded on the calling thread and run by the render thread, in
-/// the order recorded, at the start of the next frame, before any drawing. See
-/// docs/RENDERING.md#compute. No GL type in this header.
+/// the order recorded, at the start of the next frame, before any drawing. Dispatches can
+/// also sample offscreen layers (ComputeDispatch::Layer), as the previous frame drew them.
+/// See docs/RENDERING.md#compute. No GL type in this header.
 
 namespace SandCastle
 {
@@ -103,6 +105,15 @@ namespace SandCastle
 		/// @brief Bind a texture to texture unit `unit` for sampling (texture / texelFetch),
 		/// filtered as it was created. Units are reset after the compute pass.
 		ComputeDispatch& Sampler(uint32_t unit, ComputeTexture texture);
+		/// @brief Bind an offscreen layer's colour (Renderer2D::AddOffscreenLayer) to texture
+		/// unit `unit` for sampling: a `sampler2D` of RGBA8 texels, 0..1, premultiplied alpha
+		/// as the layer was drawn, row 0 = the bottom; textureSize() gives its size.
+		/// The dispatch sees the layer as the PREVIOUS frame drew it (compute runs before this
+		/// frame draws): what the game pushed into the layer one update before the dispatch
+		/// was recorded. A layer nothing drew into that frame reads 0 everywhere. See
+		/// docs/RENDERING.md#offscreen-layers-in-compute. Not a visible layer, nor the window
+		/// (0): the dispatch is skipped, with an error logged once.
+		ComputeDispatch& Layer(uint32_t unit, LayerID layer, ComputeFilter filter = ComputeFilter::Nearest);
 
 		/// @brief Set a uniform by name for this dispatch (the program keeps it until set again).
 		/// A name the program doesn't have is warned about once.
@@ -123,13 +134,14 @@ namespace SandCastle
 		friend class Compute;
 		friend ComputeRuntime;
 
-		enum class BindKind : uint8_t { Buffer, Image, Sampler };
+		enum class BindKind : uint8_t { Buffer, Image, Sampler, Layer };
 		struct Binding
 		{
 			BindKind kind = BindKind::Buffer;
 			uint32_t slot = 0;
-			uint32_t id = 0;
+			uint32_t id = 0; //a LayerID for BindKind::Layer
 			ComputeAccess access = ComputeAccess::ReadWrite;
+			ComputeFilter filter = ComputeFilter::Nearest; //BindKind::Layer
 		};
 		enum class UniformKind : uint8_t { Float, Int, UInt, Vec2f, Vec2i, Vec3f, Vec4f };
 		struct Uniform

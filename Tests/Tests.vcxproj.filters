@@ -47,6 +47,9 @@
     <ClInclude Include="src\SimTextureTest.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\LayerComputeTest.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\PhysicsTest.h">
       <Filter>Header Files</Filter>
     </ClInclude>
