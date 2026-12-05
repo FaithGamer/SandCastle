@@ -10,10 +10,6 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #42 ImGui input capture (`2026-12-03-1935-request-girlfriend-imgui-input-capture.md`)
-  InputMap::SetPassThroughImGui is never read: maps without pass-through skip mouse presses when ImGui wants the mouse
-  and key presses when it wants the keyboard (releases go through). Done when a game needs no gate of its own. Dev
-  builds only; madman must not need a change. Effort: medium · started: [#42 ImGui input capture](#local_be22492a-027a-46f7-95fe-33ec841ffef9)
 
 ## Next up
 Physics fixes from #21's audit (`SandCastle/sandcastle_audit/18`-`25`; girlfriend's request). One at a time: the
@@ -44,6 +40,9 @@ Requests from girlfriend (3-4 Dec). Engine-source items one at a time; madman mu
   GpuParticleSystem::Render draws [cursor, capacity) then [0, cursor) instead of one glDrawArrays from slot 0, so
   order-dependent blends (SoftAdditive, Alpha) stop flipping once a lap. Done when a pool's draw order is its spawn
   order across a wrap. Effort: low
+- #50 Engine Ui ignores clicks on an ImGui window (from #42's note)
+  Ui::OnEvent isn't gated: a click on an ImGui window still presses a UiBtn underneath. Gate it like #42's InputMap
+  (dev builds only). Done when a click on an ImGui window doesn't press a UiBtn underneath. Effort: low
 - #12 S12. Retire `C:\dev\template`
   After: #7 checked with the user: #17 fixed the one problem; waiting for the user to retry #7/#17 (qa.md).
   Effort: low

@@ -3,6 +3,13 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 5 Dec 2026 · #42 ImGui input capture (girlfriend's request)
+ImGuiLoader publishes io.WantCaptureMouse/Keyboard (render thread, after NewFrame) into atomics; InputMap::OnEvent
+(SC_IMGUI only) skips mouse presses + wheel / key presses + text ImGui wants unless SetPassThroughImGui(true), and the
+release of a skipped press (nothing sticks). New Inputs::ImGuiCapturesMouse/Keyboard. madman: no code change, gate on
+by default: in dev builds, clicks on its dev window and typing in ImGui fields no longer reach game inputs. Distrib
+unchanged. girlfriend told. Note: `2026-12-05-1129-worker-42.md`.
+
 ## 4 Dec 2026 · #46 GPU particles ride a wind texture (girlfriend's request)
 Renderer2D::SetGpuParticleWind / ClearGpuParticleWind / SetGpuParticleWindFactor (+ GpuParticleSystemDesc::windFactor):
 a world-rect RG16F velocity texture per GPU pool, copied on the main thread, uploaded on the render thread, linear

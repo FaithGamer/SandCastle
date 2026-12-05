@@ -2,6 +2,12 @@
 
 Newest first. Only the planner writes this file.
 
+## #42 ImGui input capture
+- #42: run madman or girlfriend (Debug): click and scroll on the ImGui dev window, type in one of its fields: the game
+  underneath doesn't react (no shot, no zoom, no hotkey). Hold fire, move onto the dev window, let go: it stops.
+- #42: Tests: `#include "ImGuiCaptureTest.h"` and call `ImGuiCaptureTest();`, Debug, run: logfile.txt "all 13 checks
+  passed".
+
 ## #46 Wind texture
 - #46: in Tests main.cpp `#include "WindTest.h"` and call `WindTest();`, build, run: five rows of particles; only red
   and yellow streak right, green/blue/white stay dots; closes after ~2 s; logfile.txt "Wind test suite: 7 passed, 0
