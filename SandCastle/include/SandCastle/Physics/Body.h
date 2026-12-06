@@ -36,6 +36,63 @@ namespace SandCastle
 		Bitmask16 layer;
 	};
 
+	/// @brief Which frame Body::GetContacts gives points and normals in.
+	enum class ContactFrame
+	{
+		/// World units, in Box2D's plane like Body::GetPosition (x and z with SetYisZ).
+		World,
+		/// The body's own frame: relative to its origin (GetPosition), unrotated by its rotation.
+		Body
+	};
+
+	/// @brief One point of a BodyContact.
+	struct ContactPoint
+	{
+		/// @brief Where the shapes touch, in the frame asked for.
+		Vec2f point = 0;
+		/// @brief Distance between the shapes at the point: negative when they overlap. Box2D keeps speculative
+		/// points a little apart (positive) too.
+		float separation = 0;
+		/// @brief Impulse the last step pushed the shapes apart with along the normal (0: touching, not pressing).
+		float normalImpulse = 0;
+	};
+
+	struct Body;
+
+	/// @brief A touching contact between a body and another, from Body::GetContacts: one per pair of touching
+	/// shapes, so a compound body (several colliders, or a Polygon2D's pieces) can touch one neighbour several times.
+	struct BodyContact
+	{
+		/// @brief The other body's entity, like the query results (EntityId(0) when it isn't on one).
+		EntityId entityId = EntityId(0);
+		/// @brief The other body, or nullptr when it isn't a SandCastle Body.
+		Body* other = nullptr;
+		/// @brief The other body's Box2D id.
+		b2BodyId otherB2Body = b2_nullBodyId;
+		/// @brief Unit normal pointing from this body to the other, in the frame asked for.
+		Vec2f normal = 0;
+		/// @brief 1 or 2 points, in points[0..pointCount).
+		int pointCount = 0;
+		ContactPoint points[2];
+
+		/// @brief The smallest separation of the points (the deepest overlap when negative).
+		float MinSeparation() const
+		{
+			float s = points[0].separation;
+			for (int i = 1; i < pointCount; i++)
+				s = points[i].separation < s ? points[i].separation : s;
+			return s;
+		}
+		/// @brief True when a point overlaps (separation < 0) or was pushed apart in the last step.
+		bool Pressed() const
+		{
+			for (int i = 0; i < pointCount; i++)
+				if (points[i].separation < 0.f || points[i].normalImpulse > 0.f)
+					return true;
+			return false;
+		}
+	};
+
 	/// @brief Wrapper around a Box2D body. Add colliders (Box2D, Circle2D, Hull2D, Polygon2D) to it; with offsets or
 	/// several hulls they make a compound body.
 	/// Use the StaticBody / KinematicBody / DynamicBody subclasses to actually create one:
@@ -80,6 +137,17 @@ namespace SandCastle
 		/// @brief Get the list of overlapping bodies within the appropriate collision layer
 		/// @param results
 		void OverlappingBodies(std::vector<OverlapResult>& results);
+		/// @brief Fill `contacts` with the contacts this body touches as of the last physics step
+		/// (b2Body_GetContactData): the other body and its entity, the normal (from this body to the other)
+		/// and 1 or 2 points, in world units or in the body's frame. `contacts` is cleared first and its
+		/// capacity kept: reuse one vector and no call allocates once it's big enough. A sleeping body keeps
+		/// the contacts it fell asleep with. Main thread or jobs (not during Physics::Step).
+		/// @param contacts Cleared, then one entry a pair of touching shapes.
+		/// @param frame World (default) or Body: points relative to the body's origin, normal unrotated.
+		/// @return The number of contacts.
+		int GetContacts(std::vector<BodyContact>& contacts, ContactFrame frame = ContactFrame::World) const;
+		/// @brief Static, Kinematic or Dynamic.
+		Type GetType() const;
 		/// @brief Teleport the body. Rotation in degrees, counter-clockwise positive (matches the renderer).
 		/// Calling b2Body_SetTransform on GetB2Body() instead bypasses what the subclasses do here
 		/// (waking a DynamicBody, resetting its interpolation): use this.

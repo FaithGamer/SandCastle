@@ -919,6 +919,66 @@ inline void PhysicsTest()
 				"point velocity above a CCW spin goes left");
 		}
 
+		//GetContacts (#48): the bodies a body touches, the normal toward them and the points, world or body frame
+		{
+			Physics::SetGravity(Vec2f(0, -10));
+			Entity groundEntity = Entity::Create();
+			Entity boxEntity = Entity::Create();
+			StaticBody* ground = groundEntity.AddGet<StaticBody>(Vec2f(2000.f, 0.f));
+			ground->AddCollider(makesptr<Box2D>(20.f, 2.f)); //top at y = 1
+			DynamicBody* box = boxEntity.AddGet<DynamicBody>(Vec2f(2000.f, 3.f));
+			box->AddCollider(makesptr<Box2D>(4.f, 2.f)); //4 wide, 2 tall
+			box->SetFixedRotation(true);
+			box->UpdateTransform(Vec3f(2000.f, 3.f, 0.f), 90.f); //turned: 2 wide, 4 tall, bottom at y = 1 at rest
+
+			std::vector<BodyContact> contacts;
+			Check(box->GetContacts(contacts) == 0 && contacts.empty(), "no contacts before touching");
+			for (int i = 0; i < 120; i++) Physics::Step(1.f / 60.f);
+
+			const int count = box->GetContacts(contacts);
+			Check(count == 1 && (int)contacts.size() == 1, "a box resting on the ground has one contact");
+			if (count == 1)
+			{
+				const BodyContact& c = contacts[0];
+				Check(c.entityId == groundEntity.GetId(), "the contact reports the other body's entity");
+				Check(c.other == ground && B2_ID_EQUALS(c.otherB2Body, ground->GetB2Body()), "the contact reports the other body");
+				Check(Approx(c.normal, Vec2f(0.f, -1.f), 0.01f), "the normal points from the body to the other (down)");
+				Check(c.pointCount == 2, "a box on a flat ground touches at two points");
+				bool onTop = c.pointCount == 2;
+				for (int p = 0; p < c.pointCount; p++)
+					onTop = onTop && Approx(c.points[p].point.y, 1.f, 0.05f) && std::abs(c.points[p].point.x - 2000.f) < 1.05f;
+				Check(onTop, "world points are on the ground's top, under the box");
+				Check(c.MinSeparation() < 0.05f && c.Pressed(), "resting points are pressed");
+			}
+
+			const size_t capacity = contacts.capacity();
+			box->GetContacts(contacts, ContactFrame::Body);
+			Check(contacts.capacity() == capacity, "a reused vector isn't reallocated");
+			if (contacts.size() == 1)
+			{
+				//The box is turned 90 degrees CCW: world down is its local -x, its bottom face is local x = -2
+				const BodyContact& c = contacts[0];
+				Check(Approx(c.normal, Vec2f(-1.f, 0.f), 0.01f), "body frame: the normal is unrotated");
+				bool onFace = c.pointCount == 2;
+				for (int p = 0; p < c.pointCount; p++)
+					onFace = onFace && Approx(c.points[p].point.x, -2.f, 0.05f) && std::abs(c.points[p].point.y) < 1.05f;
+				Check(onFace, "body frame: points are relative to the body's origin");
+			}
+
+			//From the ground's side: the normal points up, toward the box
+			ground->GetContacts(contacts);
+			Check(contacts.size() == 1 && contacts[0].entityId == boxEntity.GetId()
+				&& Approx(contacts[0].normal, Vec2f(0.f, 1.f), 0.01f), "the other side's normal points the other way");
+			Check(box->GetType() == Body::Type::Dynamic && ground->GetType() == Body::Type::Static, "GetType");
+
+			//Lifted away: no contact after the next step
+			box->UpdateTransform(Vec3f(2000.f, 50.f, 0.f), 90.f);
+			Physics::Step(1.f / 60.f);
+			Check(box->GetContacts(contacts) == 0, "no contacts once apart");
+			boxEntity.Destroy();
+			groundEntity.Destroy();
+		}
+
 		//Collider debug draw: Box2D's draw becomes lines
 		{
 			StaticBody box(Vec2f(700.f, 0.f));

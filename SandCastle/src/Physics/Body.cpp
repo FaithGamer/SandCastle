@@ -184,6 +184,60 @@ namespace SandCastle
 		Physics::BodyOverlap(results, this, m_mask);
 	}
 
+	int Body::GetContacts(std::vector<BodyContact>& contacts, ContactFrame frame) const
+	{
+		contacts.clear();
+		if (!b2Body_IsValid(m_bodyId))
+			return 0;
+		const int capacity = b2Body_GetContactCapacity(m_bodyId);
+		if (capacity <= 0)
+			return 0;
+		//One scratch buffer a thread: it only grows, so no call allocates once it's big enough
+		thread_local std::vector<b2ContactData> scratch;
+		if (scratch.size() < (size_t)capacity)
+			scratch.resize((size_t)capacity);
+		const int count = b2Body_GetContactData(m_bodyId, scratch.data(), capacity);
+		const b2Transform xf = b2Body_GetTransform(m_bodyId);
+		const bool local = frame == ContactFrame::Body;
+		for (int i = 0; i < count; i++)
+		{
+			const b2ContactData& cd = scratch[(size_t)i];
+			const b2Manifold& m = cd.manifold;
+			if (m.pointCount <= 0)
+				continue;
+			const b2BodyId bodyA = b2Shape_GetBody(cd.shapeIdA);
+			const bool selfIsA = B2_ID_EQUALS(bodyA, m_bodyId);
+			BodyContact c;
+			c.otherB2Body = selfIsA ? b2Shape_GetBody(cd.shapeIdB) : bodyA;
+			void* userData = b2Body_GetUserData(c.otherB2Body);
+			c.other = FromUserData(userData);
+			if (userData)
+				c.entityId = static_cast<Collider::UserData*>(userData)->entityId;
+			//Box2D's normal points from shape A to shape B
+			b2Vec2 normal = selfIsA ? m.normal : b2Neg(m.normal);
+			if (local)
+				normal = b2InvRotateVector(xf.q, normal);
+			c.normal = Vec2f(normal.x, normal.y);
+			c.pointCount = m.pointCount < 2 ? m.pointCount : 2;
+			for (int p = 0; p < c.pointCount; p++)
+			{
+				const b2ManifoldPoint& mp = m.points[p];
+				//The world point (the anchors are center-of-mass relative inside Box2D: not used)
+				const b2Vec2 point = local ? b2InvTransformPoint(xf, mp.point) : mp.point;
+				c.points[p].point = Vec2f(point.x, point.y);
+				c.points[p].separation = mp.separation;
+				c.points[p].normalImpulse = mp.normalImpulse;
+			}
+			contacts.push_back(c);
+		}
+		return (int)contacts.size();
+	}
+
+	Body::Type Body::GetType() const
+	{
+		return m_type;
+	}
+
 	void Body::UpdateTransform(Vec3f position, float rotation)
 	{
 		Teleport(position, rotation);
