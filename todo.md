@@ -10,14 +10,14 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
+- #58 Compute writes a Texture sprites draw; partial readbacks (`2026-12-06-1215-request-girlfriend-compute-to-sprite.md`)
+  1. A compute dispatch writes into a `Texture` the sprite batcher binds (or a storage texture usable as a batch
+  texture), so sprites on atlas pages are painted on the GPU in place, no copy. 2. An async readback of a rect of a
+  compute texture returns only that rect. girlfriend's GPU burn (#140) reads ~2 MB a frame and uses a few rows.
+  Done when both work, with a test in Tests/. Effort: high
 
 ## Next up
 Requests from girlfriend (3-6 Dec). Engine-source items one at a time.
 - #45 A compositor can read the layers below it (`2026-12-03-1711-request-girlfriend-compositor-reads-below.md`)
   An art layer's compositor samples the frame composited so far (like BindLayerDepth), for a heat haze. Not urgent.
   Effort: medium
-- #58 Compute writes a Texture sprites draw; partial readbacks (`2026-12-06-1215-request-girlfriend-compute-to-sprite.md`)
-  1. A compute dispatch writes into a `Texture` the sprite batcher binds (or a storage texture usable as a batch
-  texture), so sprites on atlas pages are painted on the GPU in place, no copy. 2. An async readback of a rect of a
-  compute texture returns only that rect. girlfriend's GPU burn (#140) reads ~2 MB a frame and uses a few rows.
-  Done when both work, with a test in Tests/. Effort: high
