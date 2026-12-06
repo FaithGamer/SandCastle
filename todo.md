@@ -10,15 +10,15 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
+- #48 DynamicBody contact points (`2026-12-04-2031-request-girlfriend-body-contact-points.md`)
+  A getter for a body's touching contacts (other body, normal, points in world or body frame), so girlfriend drops
+  b2Body_GetContactData / b2InvTransformPoint (BurnSysShape.cpp, BurnSysSim.cpp). Effort: medium
 
 ## Next up
 Requests from girlfriend (3-6 Dec). Engine-source items one at a time.
 - #45 A compositor can read the layers below it (`2026-12-03-1711-request-girlfriend-compositor-reads-below.md`)
   An art layer's compositor samples the frame composited so far (like BindLayerDepth), for a heat haze. Not urgent.
   Effort: medium
-- #48 DynamicBody contact points (`2026-12-04-2031-request-girlfriend-body-contact-points.md`)
-  A getter for a body's touching contacts (other body, normal, points in world or body frame), so girlfriend drops
-  b2Body_GetContactData / b2InvTransformPoint (BurnSysShape.cpp, BurnSysSim.cpp). Effort: medium
 - #50 Engine Ui ignores clicks on an ImGui window (from #42's note)
   Ui::OnEvent isn't gated: a click on an ImGui window still presses a UiBtn underneath. Gate it like #42's InputMap
   (dev builds only). Done when a click on an ImGui window doesn't press a UiBtn underneath. Effort: low
