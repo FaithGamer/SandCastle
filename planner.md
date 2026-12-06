@@ -69,3 +69,5 @@
   `.claude/worktrees/nifty-heisenberg-7ad21d` (and its branch); delete once w43-art-zoom and w57-scaffold-mp are archived.
 - (6 Dec 2026) Leftover folder from #47: `.claude/worktrees/infallible-bose-d52581`; delete once w47-updateregion is
   archived.
+- (6 Dec 2026) Leftover folder from #48: `.claude/worktrees/suspicious-noether-965108`; delete once w48-contact-points
+  is archived.

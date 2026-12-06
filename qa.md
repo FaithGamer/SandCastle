@@ -2,6 +2,11 @@
 
 Newest first. Only the planner writes this file.
 
+## #48 Body contacts
+- #48: in Tests main.cpp comment out `Benchmark2();` and uncomment `PhysicsTest();`, build and run: the new GetContacts
+  checks (contact on the ground, its entity, normal, points, body-frame points on a turned box, reused vector, no
+  contacts once apart) all PASS and the suite ends with 0 failed. Put main.cpp back after.
+
 ## #47 UpdateRegion
 - #47: in Tests main.cpp `#include "UpdateRegionBench.h"` and call `UpdateRegionBench();`. A 1024x1024 page of 16x16
   squares changing colour, each with a dark left and bottom edge. M cycles Stride / Packed / Page; Up/Down sets regions

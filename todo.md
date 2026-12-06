@@ -10,9 +10,6 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #48 DynamicBody contact points (`2026-12-04-2031-request-girlfriend-body-contact-points.md`)
-  A getter for a body's touching contacts (other body, normal, points in world or body frame), so girlfriend drops
-  b2Body_GetContactData / b2InvTransformPoint (BurnSysShape.cpp, BurnSysSim.cpp). Effort: medium
 
 ## Next up
 Requests from girlfriend (3-6 Dec). Engine-source items one at a time.

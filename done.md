@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 6 Dec 2026 · #48 Body::GetContacts (girlfriend's request)
+`Body::GetContacts(vector<BodyContact>&, ContactFrame)`: each touching contact's other body and entity, normal (toward
+the other body), 1-2 points with separation and normal impulse, in world or body frame, into a reused vector (no
+allocation once big enough; thread_local scratch). Also `Body::GetType()`. New PhysicsTest checks. girlfriend told
+(reply sent by the planner). Note: `2026-12-06-1647-worker-48.md`.
+
 ## 6 Dec 2026 · #47 Texture::UpdateRegion stages only its region (girlfriend's request)
 The PBO is orphaned at the region's size (power-of-two buckets, 4 KiB to the whole texture), so many small calls cost
 about their bytes. New optional `srcRowPixels` (source row length, 0 = w) uploads a sub-rect of a bigger image with no
