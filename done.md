@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 6 Dec 2026 · #45 A compositor can read the layers below it (girlfriend's request)
+`Renderer2D::BindLayerBelow(layer, slot)`: right before that layer's composite, the bound target is copied into one
+shared window-sized texture bound at the slot, so its compositor samples the frame composited so far (by gl_FragCoord:
+lines up zoomed out and at any window size). Opt-in per layer; GPU profile `below <layer>`. Sample:
+Tests/src/HeatHazeTest.h. girlfriend told (reply sent by the planner). Note: `2026-12-06-1717-worker-45.md`.
+
 ## 6 Dec 2026 · #58 Compute writes sprite Textures in place; rect readbacks (girlfriend's request)
 `ComputeDispatch::Image` / `Sampler` take a `const Texture*`: a dispatch writes or samples an engine Texture (an atlas
 page) in place, and sprites draw it the same frame. Texture storage is now sized GL_RGBA8; the render thread waits on

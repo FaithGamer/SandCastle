@@ -10,9 +10,6 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #45 A compositor can read the layers below it (`2026-12-03-1711-request-girlfriend-compositor-reads-below.md`)
-  An art layer's compositor samples the frame composited so far (like BindLayerDepth), for a heat haze. Not urgent.
-  Effort: medium
 
 ## Next up
 Requests from girlfriend (3-6 Dec). Engine-source items one at a time.

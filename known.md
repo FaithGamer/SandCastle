@@ -2,6 +2,8 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (6 Dec 2026) BindLayerBelow's copy is nearest-filtered (sub-pixel haze offsets step by whole pixels); a slot shared
+  with an offscreen layer or a bound depth gets the copy for the rest of that frame's composites (#45's note)
 - (6 Dec 2026) One readback snapshot per compute texture: a rect and a whole readback of the same texture are "newest
   wins"; a dispatch writing a Texture and an UpdateRegion of the same texels in one frame aren't ordered (#58's note)
 - (6 Dec 2026) A UiBtn under an ImGui window still highlights on hover (only clicks are gated, #50's note)

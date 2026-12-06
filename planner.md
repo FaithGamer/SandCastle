@@ -77,3 +77,5 @@
   archived.
 - (6 Dec 2026) Leftover folder from #58: `.claude/worktrees/funny-chaum-18b395`; delete once w58-compute-to-sprite is
   archived.
+- (6 Dec 2026) Leftover folder from #45: `.claude/worktrees/sleepy-franklin-b3a3fa`; delete once w45-compositor-below
+  is archived.

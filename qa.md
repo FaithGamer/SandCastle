@@ -2,6 +2,13 @@
 
 Newest first. Only the planner writes this file.
 
+## #45 Layers below a compositor
+- #45: in Tests main.cpp `#include "HeatHazeTest.h"` and call `HeatHazeTest();`. Three soft blobs drift over rows of
+  striped characters; inside each, the characters behind wave (strongest at the centre), no grey disc, hole or seam,
+  nothing outside changes. H toggles the haze, S cycles strength (4, 10, 24 px), Up/Down zoom (1, 1/3, 0.215): the bent
+  image stays lined up; also after a resize and fullscreen. The ImGui GPU profiler shows `below haze` before
+  `composite haze` while the haze is on.
+
 ## #58 Compute into Textures
 - #58: in Tests main.cpp `#include "TextureComputeTest.h"` and call `TextureComputeTest();`, Debug: a square in the
   middle, blue with a red band near its bottom painted by compute into the sprite's own texture; it closes after ~2 s,
