@@ -10,15 +10,15 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
+- #50 Engine Ui ignores clicks on an ImGui window (from #42's note)
+  Ui::OnEvent isn't gated: a click on an ImGui window still presses a UiBtn underneath. Gate it like #42's InputMap
+  (dev builds only). Done when a click on an ImGui window doesn't press a UiBtn underneath. Effort: low
 
 ## Next up
 Requests from girlfriend (3-6 Dec). Engine-source items one at a time.
 - #45 A compositor can read the layers below it (`2026-12-03-1711-request-girlfriend-compositor-reads-below.md`)
   An art layer's compositor samples the frame composited so far (like BindLayerDepth), for a heat haze. Not urgent.
   Effort: medium
-- #50 Engine Ui ignores clicks on an ImGui window (from #42's note)
-  Ui::OnEvent isn't gated: a click on an ImGui window still presses a UiBtn underneath. Gate it like #42's InputMap
-  (dev builds only). Done when a click on an ImGui window doesn't press a UiBtn underneath. Effort: low
 - #56 A GPU timer per compute dispatch label (`2026-12-05-1455-request-girlfriend-compute-gpu-timer.md`)
   A label on ComputeDispatch (or a begin/end scope) whose GPU time is summed into a GpuProfiler section ("compute
   <label>"). girlfriend runs two sims a frame (air, flame gas) and can't tell their costs apart. Done when
