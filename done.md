@@ -3,6 +3,11 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 6 Dec 2026 · #50 Engine Ui ignores clicks on an ImGui window (from #42)
+Ui::OnEvent skips a left press ImGui wants (Inputs::ImGuiCapturesMouse) and its release, dev builds only, like #42's
+InputMap gate; `Ui::SetPassThroughImGui` turns it off. UI.md section 6 and ImGuiCaptureTest updated. Note:
+`2026-12-06-1653-worker-50.md`.
+
 ## 6 Dec 2026 · #48 Body::GetContacts (girlfriend's request)
 `Body::GetContacts(vector<BodyContact>&, ContactFrame)`: each touching contact's other body and entity, normal (toward
 the other body), 1-2 points with separation and normal impulse, in world or body frame, into a reused vector (no

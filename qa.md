@@ -2,6 +2,11 @@
 
 Newest first. Only the planner writes this file.
 
+## #50 Ui under ImGui
+- #50: Debug build of a game with a UiBtn: click inside an ImGui window over the button: it doesn't press. Move the
+  window and click the button: it presses. Press on the button, drag onto the window, release: it clicks as before.
+- #50: Tests (Debug): ImGuiCaptureTest passes all checks, with two new ones for the Ui switch (logfile.txt).
+
 ## #48 Body contacts
 - #48: in Tests main.cpp comment out `Benchmark2();` and uncomment `PhysicsTest();`, build and run: the new GetContacts
   checks (contact on the ground, its entity, normal, points, body-frame points on a turned box, reused vector, no

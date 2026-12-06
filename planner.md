@@ -71,3 +71,5 @@
   archived.
 - (6 Dec 2026) Leftover folder from #48: `.claude/worktrees/suspicious-noether-965108`; delete once w48-contact-points
   is archived.
+- (6 Dec 2026) Leftover folder from #50: `.claude/worktrees/cranky-swartz-7b819a`; delete once w50-ui-imgui-gate is
+  archived.
