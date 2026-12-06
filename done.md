@@ -3,6 +3,13 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 6 Dec 2026 · #58 Compute writes sprite Textures in place; rect readbacks (girlfriend's request)
+`ComputeDispatch::Image` / `Sampler` take a `const Texture*`: a dispatch writes or samples an engine Texture (an atlas
+page) in place, and sprites draw it the same frame. Texture storage is now sized GL_RGBA8; the render thread waits on
+its upload fence before binding; mipmaps regenerated after a write. `Compute::ReadTexture(texture, tag, x, y, w, h)`
+reads only that rect (`ComputeReadback::x`/`y`). New Tests/src/TextureComputeTest.h. girlfriend told (reply sent by
+the planner). Note: `2026-12-06-1711-worker-58.md`.
+
 ## 6 Dec 2026 · #56 GPU timer per compute dispatch label (girlfriend's request)
 `ComputeDispatch::Label("air")` times that dispatch in a "compute air" section of `Renderer2D::GetGpuProfile`.
 GpuProfiler gained spans (`BeginSpan`/`EndSpan`; consecutive same-label dispatches share one timestamp pair) and

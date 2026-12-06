@@ -75,3 +75,5 @@
   archived.
 - (6 Dec 2026) Leftover folder from #56: `.claude/worktrees/confident-swartz-c29863`; delete once w56-compute-timer is
   archived.
+- (6 Dec 2026) Leftover folder from #58: `.claude/worktrees/funny-chaum-18b395`; delete once w58-compute-to-sprite is
+  archived.

@@ -2,6 +2,8 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (6 Dec 2026) One readback snapshot per compute texture: a rect and a whole readback of the same texture are "newest
+  wins"; a dispatch writing a Texture and an UpdateRegion of the same texels in one frame aren't ordered (#58's note)
 - (6 Dec 2026) A UiBtn under an ImGui window still highlights on hover (only clicks are gated, #50's note)
 - (6 Dec 2026) Each Texture::UpdateRegion call still makes a fence and a glFlush (a fixed cost per call); with
   useMipmaps on, every call regenerates the whole mip chain (#47's note)

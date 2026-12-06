@@ -2,6 +2,13 @@
 
 Newest first. Only the planner writes this file.
 
+## #58 Compute into Textures
+- #58: in Tests main.cpp `#include "TextureComputeTest.h"` and call `TextureComputeTest();`, Debug: a square in the
+  middle, blue with a red band near its bottom painted by compute into the sprite's own texture; it closes after ~2 s,
+  logfile.txt ends "--Texture compute test suite: 12 passed, 0 failed--" (one expected error: a rect outside the texture).
+- #58: build girlfriend once against SandCastle main: it still compiles (Texture gained a friend; WaitIfPending moved
+  out of line).
+
 ## #56 Compute labels
 - #56: in Tests main.cpp `#include "ComputeTest.h"` and call `ComputeTest();`, Debug with ImGui on (don't press F1):
   the log ends "--Compute test suite: N passed, 0 failed--", with the four #56 checks ("compute grid" and "compute grid
