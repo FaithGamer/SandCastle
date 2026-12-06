@@ -2,6 +2,10 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (6 Dec 2026) While easing below pxZoom 1, an art layer's target is reallocated each frame its row count changes
+  (#43's note)
+- (6 Dec 2026) Window-sized layers still drop texels below one screen pixel per world unit; art layers stop growing
+  below pxZoom 1/8 and drop texels again (#43's note)
 - (5 Dec 2026) Pixel snapping (pxStep cameras) on a fixed-size offscreen layer with another aspect than the window's
   uses its height's scale for both axes: quads may be off by under a pixel horizontally (#54's note)
 - (5 Dec 2026) Each material can bind up to 8 sim (compute) textures (#53's note)

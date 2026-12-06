@@ -10,18 +10,6 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #43 Art layers follow pxZoom below 1 and stay legible far out; Camera::SnapPxZoom
-  (`2026-12-04-0110-request-girlfriend-art-layers-unzoom.md`, `2026-12-04-0111-request-girlfriend-snap-pxzoom.md`,
-  `2026-12-06-1216-request-girlfriend-art-layers-zoomed-out.md`)
-  Art layers (#37's AddArtLayer) follow the camera's pxZoom (pxStep / pxZoom rows), crisp at pxZoom 2/3. A const
-  `Camera::SnapPxZoom(float)` and a documented way to set an unsnapped zoom while easing between steps. Below zoom 1
-  art layers drop texels: add an option to render them at one pixel per world unit or a smoothed downsample.
-  girlfriend's zoom now goes to 0.215 (~4.65 world units per art pixel). Done when the character drawn at zoom 0.215
-  shows no dropped pixels and its outline doesn't flicker as the camera pans. Effort: medium
-- #57 Scaffold vcxproj compiles on all cores (`2026-12-05-1640-request-girlfriend-scaffold-mp.md`)
-  Not engine source. Add `<MultiProcessorCompilation>true</MultiProcessorCompilation>` to every configuration's ClCompile
-  in `scaffold/{{PROJECT}}.vcxproj` (SandCastle.vcxproj has it). Done when a project made by new_project.py compiles in
-  parallel (/MP in every configuration). girlfriend fixes its own copy. Effort: low
 
 ## Next up
 Requests from girlfriend (3-6 Dec). Engine-source items one at a time.

@@ -3,6 +3,17 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 6 Dec 2026 · #43 Art layers zoomed out; Camera::SnapPxZoom (girlfriend's requests)
+Art layers follow pxZoom below 1: art rows / pxZoom rows (one layer pixel per world unit, down to 1/8); taller than
+the window, they are box-downsampled to a window-sized copy before the composite. `Renderer2D::SetArtLayerUnzoom(layer,
+ArtUnzoom::Smooth | Sharp | Fixed)` (Smooth default, Fixed = old). `Camera::SnapPxZoom` (const), `SetPxZoomUnsnapped`
+(easing, kept through resizes), `GetPxZoom`. New Tests/src/ArtUnzoomTest.h. girlfriend told (reply sent by the planner).
+Note: `2026-12-06-1633-worker-43.md`.
+
+## 6 Dec 2026 · #57 Scaffold vcxproj compiles on all cores (girlfriend's request)
+`<MultiProcessorCompilation>true` in all 6 configurations of `scaffold/{{PROJECT}}.vcxproj`. Note:
+`2026-12-06-1626-worker-57.md`.
+
 ## 6 Dec 2026 · #49 dropped (girlfriend withdrew it)
 girlfriend's flames are now a compute gas; its other particles don't need a draw order. It will ask again if dense
 smoke shimmers. Note: `2026-12-05-1550-request-girlfriend-particle-draw-order-withdrawn.md`.

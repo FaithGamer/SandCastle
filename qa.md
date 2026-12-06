@@ -2,6 +2,16 @@
 
 Newest first. Only the planner writes this file.
 
+## #43 Art layers zoomed out
+- #43: in Tests main.cpp `#include "ArtUnzoomTest.h"` and call `ArtUnzoomTest();`, Debug, 1920x1080. Top row = art
+  layer, bottom row = window layer. Down arrow to pxZoom 2/3: the top row keeps every stripe and checker square. Down
+  to 0.215: the top row keeps its whole outline (soft); press P to pan: its outline doesn't flicker (the bottom row's
+  does). M switches Smooth / Sharp / Fixed (Fixed = the old dropped pixels). Easing never loses the outline.
+- #43: girlfriend at zoom 2/3 and 0.215: character, flames and smoke keep all their pixels, steady while panning.
+
+## #57 Scaffold /MP
+- #57: make a project with New SandCastle Project.pyw and build it: VS compiles files in parallel.
+
 ## #54 Layer in compute
 - #54: in Tests main.cpp `#include "LayerComputeTest.h"` and call `LayerComputeTest();`, Debug: it closes by itself;
   logfile.txt ends "--Layer compute test suite: 6 passed, 0 failed--" (one expected error: the dispatch that binds the
