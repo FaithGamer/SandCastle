@@ -125,20 +125,44 @@ namespace SandCastle
 			return;
 		}
 		m_px.pxZoom = scale;
+		m_pxUnsnapped = false;
+		zoom = SnapPxZoom(scale) / (float)m_px.pxStep;
+		m_needComputeViewMatrix = true;
+	}
+
+	float Camera::SnapPxZoom(float scale) const
+	{
+		if (m_px.pxStep <= 0)
+			return scale;
 		//Screen pixels per world unit is zoom * targetSize.y / pxStep: it must
 		//stay a whole number or nearest sampling drops/doubles texel rows.
 		//Unzoom therefore snaps to multiples of 1/(targetSize.y/pxStep) - a
 		//power of two like 0.5 lands on 1.5 px per texel when that quotient is
 		//odd (e.g. 1080p at pxStep 360).
-		float steps = (float)m_targetSize.y / (float)m_px.pxStep;
-		float z = scale;
+		float steps = std::max(1.f, (float)m_targetSize.y / (float)m_px.pxStep);
 		if (scale < 1.f)
-			z = std::max(1.f, std::round(scale * steps)) / steps;
-		else
-			z = std::round(z);
+			return std::max(1.f, std::round(scale * steps)) / steps;
+		return std::round(scale);
+	}
 
-		zoom = z / (float)m_px.pxStep;
+	void Camera::SetPxZoomUnsnapped(float scale)
+	{
+		if (m_px.pxStep <= 0)
+		{
+			LOG_WARN("Setting camera PxZoom but no pxStep constraints set.");
+			return;
+		}
+		m_px.pxZoom = scale;
+		m_pxUnsnapped = true;
+		zoom = scale / (float)m_px.pxStep;
 		m_needComputeViewMatrix = true;
+	}
+
+	float Camera::GetPxZoom() const
+	{
+		if (m_px.pxStep <= 0)
+			return 0.f;
+		return zoom * (float)m_px.pxStep;
 	}
 
 	float Camera::GetNearClippingPlane()
@@ -154,6 +178,7 @@ namespace SandCastle
 	void Camera::SetConstraints(Constraints constraints)
 	{
 		m_px = constraints;
+		m_pxUnsnapped = false;
 		ComputePixelPerfect();
 	}
 
@@ -398,7 +423,12 @@ namespace SandCastle
 				m_targetSize.x = (unsigned int)std::round((float)m_targetSize.y * m_px.targetRatio);
 			}
 			if (m_px.pxStep > 0)
-				SetPxZoom(m_px.pxZoom);
+			{
+				if (m_pxUnsnapped)
+					SetPxZoomUnsnapped(m_px.pxZoom);
+				else
+					SetPxZoom(m_px.pxZoom);
+			}
 			m_needComputeViewMatrix = true;
 		}
 	}

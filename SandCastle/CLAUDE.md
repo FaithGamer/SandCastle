@@ -132,6 +132,7 @@ Shared by every game, at the repo root (`C:/dev/SandCastle`, one level up from t
 | GPU compute (handles, uploads, dispatches run before drawing, async tagged readback, never dropped) | [Render/Compute.h](include/SandCastle/Render/Compute.h), see [docs/RENDERING.md#compute](docs/RENDERING.md#compute) |
 | Offscreen layers in compute (`ComputeDispatch::Layer`: a dispatch samples an offscreen layer as the previous frame drew it; `AddOffscreenLayer(name, slot, size)` at a sim grid's size; test: `Tests/src/LayerComputeTest.h`) | [Render/Compute.h](include/SandCastle/Render/Compute.h), see [docs/RENDERING.md](docs/RENDERING.md#offscreen-layers-in-compute) |
 | Sim textures in rendering (`Material::SetTexture` on units 16+, `Renderer2D::SetGpuParticleWindTexture`, `Compute::DebugView` ImGui view; sample: `Tests/src/SimTextureTest.h`) | [Render/Material.h](include/SandCastle/Render/Material.h), [src/Render/ComputeDebug.cpp](src/Render/ComputeDebug.cpp), see [docs/RENDERING.md#sim-textures-in-rendering](docs/RENDERING.md#sim-textures-in-rendering) |
+| Pixel-art zoom (`Camera::SetPxZoom` snapped, `SnapPxZoom`, `SetPxZoomUnsnapped` for easing, `GetPxZoom`; art layers zoomed out: `Renderer2D::SetArtLayerUnzoom`; sample: `Tests/src/ArtUnzoomTest.h`) | [Render/Camera.h](include/SandCastle/Render/Camera.h), see [docs/RENDERING.md](docs/RENDERING.md#art-layers-zoomed-out) |
 | Hot-reload textures and compute shaders (`.png` and `.comp`; F5 in non-Distrib) | `Assets::HotReload()`, [Tools/TextureHotReload.h](include/SandCastle/Tools/TextureHotReload.h) |
 | Steam Deck detection | [Core/Hardware.h](include/SandCastle/Core/Hardware.h) `Hardware::IsSteamDeck()` |
 | Versioning stack (push per release for save migration) | [Core/Versioning.h](include/SandCastle/Core/Versioning.h) |
@@ -150,7 +151,7 @@ After client-side `Init()` returns, the engine pushes (in this order): `SpriteRe
 
 ### Render layers (concept)
 
-`Layer = unsigned char`. Created by name with `Renderer2D::AddLayer(name, [material])`. Two more flavors: fixed-height layers preserve aspect ratio (`AddArtLayer`: one whose height follows the camera's art resolution, one layer pixel per art pixel); offscreen layers (`AddOffscreenLayer`, window-sized or a fixed size) don't display but feed sampler slots in another layer's shader (e.g. mask, normal map) and compute dispatches (`ComputeDispatch::Layer`). Engine adds a `DebugLayer` automatically. Full table in [docs/RENDERING.md#layers](docs/RENDERING.md#layers).
+`Layer = unsigned char`. Created by name with `Renderer2D::AddLayer(name, [material])`. Two more flavors: fixed-height layers preserve aspect ratio (`AddArtLayer`: one whose height follows the camera's art resolution, one layer pixel per art pixel; zoomed out, one per world unit, box-downsampled to the screen: `SetArtLayerUnzoom`, see [docs/RENDERING.md](docs/RENDERING.md#art-layers-zoomed-out)); offscreen layers (`AddOffscreenLayer`, window-sized or a fixed size) don't display but feed sampler slots in another layer's shader (e.g. mask, normal map) and compute dispatches (`ComputeDispatch::Layer`). Engine adds a `DebugLayer` automatically. Full table in [docs/RENDERING.md#layers](docs/RENDERING.md#layers).
 
 ### Asset types recognised by `Assets`
 

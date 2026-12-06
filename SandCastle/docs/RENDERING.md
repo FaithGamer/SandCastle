@@ -72,7 +72,7 @@ Defined in [Render/Renderer2D.h](../include/SandCastle/Render/Renderer2D.h). Eve
 |---|---|
 | `Renderer2D::AddLayer(name)` | Visible layer, full screen, default layer material. |
 | `Renderer2D::AddLayer(name, height)` | Visible layer with fixed pixel height (preserves aspect ratio). |
-| `Renderer2D::AddArtLayer(name, [material])` | Fixed-height layer at the camera's art resolution: one layer pixel per art pixel. Height = window height * `pxStep` / render-area height (1080p: 360; Steam Deck 1280x800: 400), re-checked by the renderer every frame (`Begin`), so it follows resizes, fullscreen toggles and constraint changes with no resize hook. Window-sized without `pxStep`. |
+| `Renderer2D::AddArtLayer(name, [material])` | Fixed-height layer at the camera's art resolution: one layer pixel per art pixel. Height = window height * `pxStep` / render-area height (1080p: 360; Steam Deck 1280x800: 400), re-checked by the renderer every frame (`Begin`), so it follows resizes, fullscreen toggles and constraint changes with no resize hook. Window-sized without `pxStep`. Zoomed out (pxZoom below 1) it follows the camera's zoom too: see [Art layers zoomed out](#art-layers-zoomed-out). |
 | `Renderer2D::AddLayer(name, material)` | Visible layer with custom layer material (composited at end). |
 | `Renderer2D::AddOffscreenLayer(name, samplerIndex, [material])` | Doesn't display. Becomes available as `sampler2D` at `samplerIndex` (1..15) in another layer's shader, and to compute dispatches ([below](#offscreen-layers-in-compute)). Window-sized. |
 | `Renderer2D::AddOffscreenLayer(name, samplerIndex, size, [material])` | The same at a fixed size in pixels (floored to even, at least 2 x 2), kept through window resizes: e.g. a sim grid's resolution. It covers what the window shows, stretched to its size: quads land where they would on screen. |
@@ -80,8 +80,19 @@ Defined in [Render/Renderer2D.h](../include/SandCastle/Render/Renderer2D.h). Eve
 | `Renderer2D::SetLayerScreenSpace(id, vec4Verts)` | Constrain layer to a normalized screen quad (split screen, picture-in-picture). |
 | `Renderer2D::SetLayerMaterial(id, material)` | Swap the layer's compositing material at runtime. |
 | `Renderer2D::SetLayerHeight(id, height)` | Resize a fixed-height layer (on the render thread; an art layer stops following). |
+| `Renderer2D::SetArtLayerUnzoom(id, ArtUnzoom)` | What an art layer does below pxZoom 1: `Smooth` (default), `Sharp` or `Fixed` ([below](#art-layers-zoomed-out)). |
 
 **Layer order is push order.** Layers cannot be removed once added.
+
+### Art layers zoomed out
+
+The camera's pxZoom is `Camera::zoom * pxStep` (`Camera::GetPxZoom`): 1 = one art pixel per world unit, at the render area's step. Below 1, an art layer at its art rows would have fewer pixels than the world units it shows, and nearest sampling would drop texels. So, unless it is `ArtUnzoom::Fixed` (the old behaviour), an art layer keeps **one layer pixel per world unit**: `art rows / pxZoom` rows (1080p, 360 art rows: 540 at pxZoom 2/3, crisp at 2 screen pixels per layer pixel; 1674 at 0.215). It follows `Camera::zoom` as it is each frame, snapped (`SetPxZoom`) or not (`SetPxZoomUnsnapped`, or `zoom` written directly): an ease reallocates the layer's target on each frame that changes its row count. It grows down to pxZoom 1/8 (8x the art rows, and within 16384 pixels a side); further out it stops growing and drops texels again. Quads on it are snapped to its pixels as at zoom 1 (`DrawQuad` checks their size against exactly one pixel per unit, so the rows' rounding doesn't turn snapping off).
+
+Once the layer is taller than the window (pxZoom below `1 / (render-area height / pxStep)`: 1/3 at 1080p), it has more pixels than the screen:
+- `ArtUnzoom::Smooth` (default): before the composites, the renderer box-downsamples it into a window-sized copy (every layer pixel a screen pixel covers, weighted by how much it covers; premultiplied colours average as they are) and the layer's material composites that copy with the same UVs. Thin lines fade instead of vanishing and outlines don't flicker as the camera pans. GPU profile: `art downsample <layer>`. A layer material that reads `textureSize(uTextures[0], 0)` gets the window's size in this case.
+- `ArtUnzoom::Sharp`: composited as it is, nearest: crisp, but some rows and columns are skipped on screen.
+
+Only art layers do this: a window-sized layer (`AddLayer`) has one pixel per screen pixel and drops texels below one screen pixel per world unit. Sample: `Tests/src/ArtUnzoomTest.h`.
 
 Each layer draws into its own target. A target is cleared on the layer's first draw of the frame (quad batch, GPU particle pool, line or wire), not every frame, and a layer nothing drew into isn't composited. Offscreen layers and bound depths (`BindLayerDepth`) are sampled by every composite, drawn this frame or not, so one still holding an older frame is cleared right before the composites. Of the layers, only the window is cleared every frame.
 
@@ -355,7 +366,8 @@ Sample and test: `Tests/src/SimTextureTest.h` (windowed, closes by itself): a 64
 - `Camera::main` is the active camera the renderer samples from.
 - Default is orthographic; toggle with `SetOrthographic(false)`.
 - `Camera::Constraints` for pixel-perfect rendering — call `SetDefault()` for a 16:9 360p baseline.
-- With `pxStep` constraints active, the renderer snaps quads to the pixel grid of their layer's framebuffer in `DrawQuad`, translation-only. Without this, centered origins on odd-sized sprites put corners on half pixels at odd scales (1x at 360p, 3x at 1080p) and nearest sampling drops/doubles texel rows. Only quads that can be texel-aligned are snapped — unrotated, whole-pixel size; rotated or fractionally scaled quads (spinning particles, text glyphs) would just wobble. `SetPxZoom` also snaps so the screen-pixels-per-texel scale stays whole.
+- With `pxStep` constraints active, the renderer snaps quads to the pixel grid of their layer's framebuffer in `DrawQuad`, translation-only. Without this, centered origins on odd-sized sprites put corners on half pixels at odd scales (1x at 360p, 3x at 1080p) and nearest sampling drops/doubles texel rows. Only quads that can be texel-aligned are snapped — unrotated, whole-pixel size; rotated or fractionally scaled quads (spinning particles, text glyphs) would just wobble. `SetPxZoom` also snaps so the screen-pixels-per-texel scale stays whole (`SnapPxZoom(x)` gives the pxZoom it would land on, without setting it).
+- Easing between zoom steps: each frame `SetPxZoomUnsnapped(lerp(from, to, t))` with `from` / `to` from `SnapPxZoom`, then `SetPxZoom(to)` at the end. Resizes keep an unsnapped zoom until the next `SetPxZoom`; art layers follow it ([Art layers zoomed out](#art-layers-zoomed-out)). `GetPxZoom` is the pxZoom in use.
 - `WorldToScreen` / `ScreenToWorld` for hit testing.
 
 ## Stats

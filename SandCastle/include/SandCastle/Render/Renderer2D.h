@@ -50,6 +50,23 @@ namespace SandCastle
 		//colour there, so DrawQuad writes zero rather than a UV.
 		Vec2f uvMin = { 0, 0 };
 	};
+	/// @brief What an art layer (Renderer2D::AddArtLayer) does when the camera's pxZoom goes
+	/// below 1 (zoomed out). Set with Renderer2D::SetArtLayerUnzoom.
+	enum class ArtUnzoom
+	{
+		/// @brief Default. One layer pixel per world unit: the layer grows to
+		/// `art rows / pxZoom` (360 rows at 1080p: 540 at pxZoom 2/3, 1674 at 0.215), so no
+		/// texel is dropped when drawing into it. Once that is taller than the window, the
+		/// composite averages every layer pixel a screen pixel covers (box downsample):
+		/// thin lines fade instead of vanishing, and outlines don't flicker as the camera pans.
+		Smooth,
+		/// @brief Like Smooth, but composited with nearest sampling: crisp, though past one
+		/// layer pixel per screen pixel some rows are skipped on screen.
+		Sharp,
+		/// @brief The layer keeps the art resolution at any zoom (before #43): below pxZoom 1
+		/// several world units share one layer pixel and texels are dropped.
+		Fixed
+	};
 	struct RenderLayer
 	{
 		std::string name = "RenderLayerDefault";
@@ -60,6 +77,13 @@ namespace SandCastle
 		unsigned int height = 0;
 		//AddArtLayer: the height follows the camera's art resolution (set each Begin).
 		bool followArt = false;
+		//AddArtLayer: what it does below pxZoom 1 (SetArtLayerUnzoom).
+		ArtUnzoom artUnzoom = ArtUnzoom::Smooth;
+		//ArtUnzoom::Smooth, while the layer is taller than the window: its box-downsampled
+		//copy at window size, composited in its place. Made on first use.
+		sptr<RenderTexture> downTarget = nullptr;
+		//downTarget holds this frame's downsample: the composite samples it.
+		bool downsampled = false;
 		//Something was drawn into the layer this frame (it gets composited).
 		bool active = false;
 		//The target holds nothing: cleared and not drawn into since. Layers are cleared
@@ -270,10 +294,18 @@ namespace SandCastle
 		/// both follow every resize, fullscreen toggle and constraint change on their own
 		/// (checked each frame by the renderer). 1080p: 360 rows; Steam Deck 1280x800: 400.
 		/// Without pxStep constraints it is window-sized. Art pixels match at camera zoom 1.
+		/// Zoomed out (pxZoom below 1) it keeps one layer pixel per world unit, see SetArtLayerUnzoom.
 		/// Otherwise a fixed-height layer (SetLayerHeight makes it a plain fixed one again).
 		/// @param name A friendly identifier.
 		/// @return The identifier to use when refering to this layer.
 		static LayerID AddArtLayer(std::string name, Material* material = nullptr);
+		/// @brief What an AddArtLayer layer does when the camera zooms out (pxZoom below 1).
+		/// Default ArtUnzoom::Smooth: one layer pixel per world unit (`art rows / pxZoom`,
+		/// up to 8x the art rows, i.e. pxZoom 1/8), box-downsampled when composited once
+		/// taller than the window. It follows Camera::zoom as it is, snapped or not
+		/// (Camera::SetPxZoomUnsnapped), so it stays texel-complete while easing.
+		/// ArtUnzoom::Fixed keeps the art resolution at every zoom (drops texels below 1).
+		static void SetArtLayerUnzoom(LayerID layer, ArtUnzoom mode);
 		/// @brief Set true to draw sprites on this layer sorted by Z position.
 		/// Set to true if you want to ensure coherent drawing of overlapping sprites.
 		/// Set to false (default) if you want maximum speed.
@@ -451,6 +483,10 @@ namespace SandCastle
 		void CompositeExcludedLayers();
 		void BindAuxLayerTextures();
 		void CompositeLayer(RenderLayer& layer);
+		//ArtUnzoom::Smooth: box-downsample an art layer taller than the window into its
+		//window-sized downTarget. False when it has nothing to do (composite the layer).
+		bool DownsampleArtLayer(RenderLayer& layer);
+		void SetArtLayerUnzoomThread(LayerID layer, ArtUnzoom mode);
 		void PostProcessPass();
 
 		//GPU particles (transform feedback). All run on the render thread.
@@ -529,6 +565,10 @@ namespace SandCastle
 		//handed to every compositor declaring uLiveDepth. Built by BindAuxLayerTextures.
 		int m_liveDepthMask = 0;
 		Material* m_defaultLayerMaterial;
+		//DownsampleArtLayer's box filter (compiled on first use) and its fullscreen quad.
+		Shader* m_boxDownShader = nullptr;
+		GLint m_boxDownRatioLoc = -1;
+		sptr<VertexArray> m_boxDownQuad;
 		//LayerID m_layerMax = 0;
 
 		//Materials

@@ -82,9 +82,17 @@ namespace SandCastle
 		return EvenSize(Vec2i(width, height));
 	}
 
+	//How far an art layer follows the camera out (ArtUnzoom::Smooth / Sharp): down to
+	//pxZoom 1/8, i.e. 8x its art rows. Further out it stops growing and drops texels again.
+	static constexpr double kArtUnzoomMin = 1.0 / 8.0;
+	//GL 4.3's minimum GL_MAX_TEXTURE_SIZE: an art layer's target stays within it.
+	static constexpr double kMaxLayerSide = 16384.0;
+
 	//AddArtLayer's height: one layer pixel per art pixel, i.e. the window's even-floored
 	//height * pxStep / the render area's height. Window-sized without pxStep.
-	static unsigned int ArtLayerHeight(Vec2i windowSize)
+	//Zoomed out (pxZoom = Camera::zoom * pxStep below 1), unless the layer is
+	//ArtUnzoom::Fixed: one layer pixel per world unit, i.e. those rows / pxZoom.
+	static unsigned int ArtLayerHeight(Vec2i windowSize, ArtUnzoom mode)
 	{
 		unsigned int winH = (unsigned int)Math::FloorToEven(windowSize.y);
 		Camera* camera = Camera::main;
@@ -94,9 +102,61 @@ namespace SandCastle
 		unsigned int targetH = camera->GetTargetSize().y;
 		if (pxStep == 0 || targetH == 0)
 			return winH;
-		unsigned int h = (unsigned int)std::lround((double)winH * (double)pxStep / (double)targetH);
-		return std::max(2u, h);
+		double rows = (double)winH * (double)pxStep / (double)targetH;
+		double pxZoom = (double)camera->zoom * (double)pxStep;
+		if (mode != ArtUnzoom::Fixed && pxZoom > 0.0 && pxZoom < 1.0)
+		{
+			rows /= std::max(pxZoom, kArtUnzoomMin);
+			double aspect = (double)std::max(2, windowSize.x) / (double)std::max(2, windowSize.y);
+			rows = std::min(rows, std::min(kMaxLayerSide, kMaxLayerSide / aspect));
+		}
+		return std::max(2u, (unsigned int)std::lround(rows));
 	}
+
+	//DownsampleArtLayer's box filter: every source texel a destination pixel covers,
+	//weighted by the part of it covered. Premultiplied colours average as they are.
+	static const char* kBoxDownVS = R"(#version 330 core
+layout (location = 0) in vec3 aPosition;
+layout (location = 1) in vec2 aTexCoords;
+void main()
+{
+	gl_Position = vec4(aPosition, 1.0);
+}
+)";
+	static const char* kBoxDownFS = R"(#version 330 core
+out vec4 oColor;
+uniform sampler2D uSrc;
+//Source texels per destination pixel, per axis (1 to 8).
+uniform vec2 uRatio;
+void main()
+{
+	ivec2 srcSize = textureSize(uSrc, 0);
+	vec2 p0 = floor(gl_FragCoord.xy) * uRatio;
+	vec2 p1 = p0 + uRatio;
+	ivec2 i0 = ivec2(floor(p0));
+	ivec2 i1 = ivec2(ceil(p1)) - 1;
+	vec4 sum = vec4(0.0);
+	float wsum = 0.0;
+	for (int ky = 0; ky < 10; ky++)
+	{
+		int y = i0.y + ky;
+		if (y > i1.y)
+			break;
+		float wy = min(p1.y, float(y + 1)) - max(p0.y, float(y));
+		for (int kx = 0; kx < 10; kx++)
+		{
+			int x = i0.x + kx;
+			if (x > i1.x)
+				break;
+			float wx = min(p1.x, float(x + 1)) - max(p0.x, float(x));
+			ivec2 t = clamp(ivec2(x, y), ivec2(0), srcSize - 1);
+			sum += texelFetch(uSrc, t, 0) * (wx * wy);
+			wsum += wx * wy;
+		}
+	}
+	oColor = wsum > 0.0 ? sum / wsum : vec4(0.0);
+}
+)";
 
 	Renderer2D::Renderer2D()
 	{
@@ -296,7 +356,7 @@ namespace SandCastle
 	{
 		auto ins = Instance();
 		ASSERT_LOG_ERROR((ins->m_layers.size() < MAX_LAYERS), "{0} layer, is over the max layer count: {1}.", name, MAX_LAYERS);
-		ins->m_queue.thread.Queue(&Renderer2D::AddLayerThread, ins.get(), name, ArtLayerHeight(Window::GetSize()), material, true);
+		ins->m_queue.thread.Queue(&Renderer2D::AddLayerThread, ins.get(), name, ArtLayerHeight(Window::GetSize(), ArtUnzoom::Smooth), material, true);
 		ins->Wait();
 		return ins->RegisterLayerBatches();
 	}
@@ -494,6 +554,26 @@ namespace SandCastle
 		//The target is a GL object: resized on the render thread, like AddLayer's.
 		ins->m_queue.thread.Queue(&Renderer2D::SetLayerHeightThread, ins.get(), layer, height, false);
 		ins->Wait();
+	}
+
+	void Renderer2D::SetArtLayerUnzoom(LayerID layer, ArtUnzoom mode)
+	{
+		auto ins = Instance();
+		if (layer == 0 || layer >= (LayerID)ins->m_layers.size() || ins->m_layers[layer].offscreen)
+			return;
+		ins->m_queue.thread.Queue(&Renderer2D::SetArtLayerUnzoomThread, ins.get(), layer, mode);
+		ins->Wait();
+	}
+
+	void Renderer2D::SetArtLayerUnzoomThread(LayerID id, ArtUnzoom mode)
+	{
+		RenderLayer& layer = m_layers[id];
+		layer.artUnzoom = mode;
+		if (!layer.followArt)
+			return;
+		unsigned int h = ArtLayerHeight(Window::GetSize(), mode);
+		if (h != layer.height)
+			SetLayerHeightThread(id, h, true);
 	}
 
 	void Renderer2D::SetLayerHeightThread(LayerID id, unsigned int height, bool followArt)
@@ -745,7 +825,7 @@ namespace SandCastle
 				//(an art layer's height is updated too, though Begin re-checks it every
 				//frame, against the camera's render area of that frame)
 				if (layer.followArt)
-					layer.height = ArtLayerHeight(windowSize);
+					layer.height = ArtLayerHeight(windowSize, layer.artUnzoom);
 				layer.target->SetSize(FixedLayerSize(windowSize, layer.height));
 			}
 			//Reallocated: its content is undefined until the next clear. An offscreen
@@ -875,7 +955,9 @@ namespace SandCastle
 		{
 			if (!layer.followArt)
 				continue;
-			unsigned int h = ArtLayerHeight(Window::GetSize());
+			//Zoomed out, it follows Camera::zoom too (ArtUnzoom): an ease resizes it every
+			//frame it changes the row count.
+			unsigned int h = ArtLayerHeight(Window::GetSize(), layer.artUnzoom);
 			if (h != layer.height)
 				SetLayerHeightThread(layer.index, h, true);
 		}
@@ -1061,13 +1143,55 @@ namespace SandCastle
 
 	void Renderer2D::CompositeLayer(RenderLayer& layer)
 	{
-		std::static_pointer_cast<RenderTexture>(layer.target)->BindTexture(0);
+		if (layer.downsampled)
+			layer.downTarget->BindTexture(0);
+		else
+			std::static_pointer_cast<RenderTexture>(layer.target)->BindTexture(0);
 		layer.vertexArray->Bind();
 		layer.material->Bind();
 		if (layer.material->m_liveDepthLocation >= 0)
 			layer.material->GetShader()->SetUniform(layer.material->m_liveDepthLocation, m_liveDepthMask);
 		GLuint indicesCount = layer.vertexArray->GetIndexBuffer()->GetCount();
 		glDrawElements(GL_TRIANGLES, indicesCount, GL_UNSIGNED_INT, 0);
+	}
+
+	bool Renderer2D::DownsampleArtLayer(RenderLayer& layer)
+	{
+		if (!layer.followArt || layer.artUnzoom != ArtUnzoom::Smooth)
+			return false;
+		auto src = std::static_pointer_cast<RenderTexture>(layer.target);
+		Vec2u srcSize = src->GetSize();
+		Vec2u dstSize = EvenSize(Window::GetSize());
+		//Only when the layer has more pixels than the window: smaller, it is magnified
+		//(nearest, like any layer).
+		if (dstSize.x == 0 || dstSize.y == 0 || srcSize.y <= dstSize.y)
+			return false;
+
+		if (!m_boxDownShader)
+		{
+			m_boxDownShader = new Shader(kBoxDownVS, kBoxDownFS, "art_box_down");
+			m_boxDownRatioLoc = m_boxDownShader->GetUniformLocation("uRatio");
+			m_boxDownShader->Bind();
+			m_boxDownShader->SetUniform(m_boxDownShader->GetUniformLocation("uSrc"), 0);
+			std::vector<Vec2f> screenSpace{ { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } };
+			m_boxDownQuad = GenerateLayerVertexArray(screenSpace, 0);
+		}
+		if (!layer.downTarget)
+			layer.downTarget = makesptr<RenderTexture>(dstSize);
+		else if (!(layer.downTarget->GetSize() == dstSize))
+			layer.downTarget->SetSize(dstSize);
+
+		layer.downTarget->Bind();
+		glDisable(GL_BLEND);
+		glDisable(GL_DEPTH_TEST); //the composite's material sets its own again
+		m_boxDownShader->Bind();
+		m_boxDownShader->SetUniform(m_boxDownRatioLoc,
+			Vec2f((float)srcSize.x / (float)dstSize.x, (float)srcSize.y / (float)dstSize.y));
+		src->BindTexture(0);
+		m_boxDownQuad->Bind();
+		glDrawElements(GL_TRIANGLES, m_boxDownQuad->GetIndexBuffer()->GetCount(), GL_UNSIGNED_INT, 0);
+		glEnable(GL_BLEND);
+		return true;
 	}
 
 	void Renderer2D::BindLayerTarget(LayerID id)
@@ -1135,6 +1259,17 @@ namespace SandCastle
 		SetSceneSpace(m_sceneWinPx);
 		ClearUnusedSampledLayers();
 		GPU_PROFILE(Stamp("clear"));
+		//Zoomed-out art layers (ArtUnzoom::Smooth) are box-downsampled first, the
+		//post-excluded ones too: CompositeLayer then samples their window-sized copy.
+		for (auto& layer : m_layers)
+		{
+			layer.downsampled = layer.active && layer.index != 0 && !layer.offscreen
+				&& DownsampleArtLayer(layer);
+			if (layer.downsampled)
+			{
+				GPU_PROFILE(Stamp("art downsample", layer.name));
+			}
+		}
 		//Premultiplied alpha for nice blending between layers
 		glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA,
 			GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
@@ -1361,8 +1496,15 @@ namespace SandCastle
 			else if (quad.layerID < (LayerID)m_layers.size() && m_layers[quad.layerID].height != 0)
 				fboH = (float)Math::FloorToEven(m_layers[quad.layerID].height);
 			float pxPerUnit = m_pxSnapZoomRed * fboH;
-			float pxW = quad.size.x * pxPerUnit;
-			float pxH = quad.size.y * pxPerUnit;
+			//A zoomed-out art layer has one pixel per world unit, give or take its rows'
+			//rounding (under 0.1%): its quads' sizes are checked against exactly 1, or a
+			//64-unit sprite would miss the tolerance below by that rounding and go unsnapped.
+			float sizePerUnit = pxPerUnit;
+			if (quad.layerID < (LayerID)m_layers.size() && m_layers[quad.layerID].followArt
+				&& std::abs(pxPerUnit - 1.f) < 0.01f)
+				sizePerUnit = 1.f;
+			float pxW = quad.size.x * sizePerUnit;
+			float pxH = quad.size.y * sizePerUnit;
 			bool wholeSize = std::abs(pxW - std::round(pxW)) < 0.001f
 				&& std::abs(pxH - std::round(pxH)) < 0.001f;
 			if (pxPerUnit > 0.f && wholeSize)

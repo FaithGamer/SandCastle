@@ -67,6 +67,18 @@ namespace SandCastle
 		/// when unzooming). Unzooming is limited by the window resolution.
 		/// your textures should be 1 PPU.
 		void SetPxZoom(float scale);
+		/// @brief The pxZoom SetPxZoom(scale) would land on, without setting it (same units as
+		/// `scale`: 1 = one art pixel per world unit at the render area's step; Camera::zoom
+		/// would be the result / pxStep). Returns `scale` unchanged without pxStep constraints.
+		float SnapPxZoom(float scale) const;
+		/// @brief Set the pxZoom as given, not snapped: for easing between two snapped steps.
+		/// Each frame of the ease call SetPxZoomUnsnapped(lerp(from, to, t)), with `from` and
+		/// `to` from SnapPxZoom, and end it with SetPxZoom(to) (crisp again). Resizes keep
+		/// the unsnapped value until the next SetPxZoom. Art layers (Renderer2D::AddArtLayer)
+		/// follow it below 1, so they keep every texel during the ease too.
+		void SetPxZoomUnsnapped(float scale);
+		/// @brief The pxZoom in use: Camera::zoom * pxStep (snapped or not). 0 without pxStep.
+		float GetPxZoom() const;
 
 		/// @brief Can be used for pixel perfect effect.
 		/// Or just to ensure the render area is always of a specific aspect ratio
@@ -141,6 +153,8 @@ namespace SandCastle
 		float m_farClippingPlane;
 		
 		Constraints m_px;
+		//SetPxZoomUnsnapped: resizes re-apply m_px.pxZoom without snapping it.
+		bool m_pxUnsnapped = false;
 		float m_reduction = 1.f;
 		Vec2u m_targetSize = 0;
 
