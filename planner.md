@@ -73,3 +73,5 @@
   is archived.
 - (6 Dec 2026) Leftover folder from #50: `.claude/worktrees/cranky-swartz-7b819a`; delete once w50-ui-imgui-gate is
   archived.
+- (6 Dec 2026) Leftover folder from #56: `.claude/worktrees/confident-swartz-c29863`; delete once w56-compute-timer is
+  archived.

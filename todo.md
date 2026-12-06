@@ -10,10 +10,6 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #56 A GPU timer per compute dispatch label (`2026-12-05-1455-request-girlfriend-compute-gpu-timer.md`)
-  A label on ComputeDispatch (or a begin/end scope) whose GPU time is summed into a GpuProfiler section ("compute
-  <label>"). girlfriend runs two sims a frame (air, flame gas) and can't tell their costs apart. Done when
-  Renderer2D::GetGpuProfile lists one section per dispatch label, with its GPU time. Effort: medium
 
 ## Next up
 Requests from girlfriend (3-6 Dec). Engine-source items one at a time.

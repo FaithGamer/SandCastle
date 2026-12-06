@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 6 Dec 2026 · #56 GPU timer per compute dispatch label (girlfriend's request)
+`ComputeDispatch::Label("air")` times that dispatch in a "compute air" section of `Renderer2D::GetGpuProfile`.
+GpuProfiler gained spans (`BeginSpan`/`EndSpan`; consecutive same-label dispatches share one timestamp pair) and
+`Section::within`. "compute" stays the whole pass. No label = no extra cost; non-Distrib only. ComputeTest has four new
+checks. girlfriend told (reply sent by the planner). Note: `2026-12-06-1701-worker-56.md`.
+
 ## 6 Dec 2026 · #50 Engine Ui ignores clicks on an ImGui window (from #42)
 Ui::OnEvent skips a left press ImGui wants (Inputs::ImGuiCapturesMouse) and its release, dev builds only, like #42's
 InputMap gate; `Ui::SetPassThroughImGui` turns it off. UI.md section 6 and ImGuiCaptureTest updated. Note:

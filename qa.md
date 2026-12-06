@@ -2,6 +2,11 @@
 
 Newest first. Only the planner writes this file.
 
+## #56 Compute labels
+- #56: in Tests main.cpp `#include "ComputeTest.h"` and call `ComputeTest();`, Debug with ImGui on (don't press F1):
+  the log ends "--Compute test suite: N passed, 0 failed--", with the four #56 checks ("compute grid" and "compute grid
+  b" listed, marked within, after "compute", times inside it). Put main.cpp back after.
+
 ## #50 Ui under ImGui
 - #50: Debug build of a game with a UiBtn: click inside an ImGui window over the button: it doesn't press. Move the
   window and click the button: it presses. Press on the button, drag onto the window, release: it clicks as before.
