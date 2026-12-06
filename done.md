@@ -3,6 +3,9 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 6 Dec 2026 · #12 dropped (the user)
+Retiring `C:\dev	emplate` (S12) is discarded; the template stays.
+
 ## 6 Dec 2026 · #43 Art layers zoomed out; Camera::SnapPxZoom (girlfriend's requests)
 Art layers follow pxZoom below 1: art rows / pxZoom rows (one layer pixel per world unit, down to 1/8); taller than
 the window, they are box-downsampled to a window-sized copy before the composite. `Renderer2D::SetArtLayerUnzoom(layer,

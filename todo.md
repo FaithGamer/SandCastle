@@ -37,6 +37,3 @@ Requests from girlfriend (3-6 Dec). Engine-source items one at a time.
   texture), so sprites on atlas pages are painted on the GPU in place, no copy. 2. An async readback of a rect of a
   compute texture returns only that rect. girlfriend's GPU burn (#140) reads ~2 MB a frame and uses a few rows.
   Done when both work, with a test in Tests/. Effort: high
-- #12 S12. Retire `C:\dev\template`
-  After: #7 checked with the user: #17 fixed the one problem; waiting for the user to retry #7/#17 (qa.md).
-  Effort: low
