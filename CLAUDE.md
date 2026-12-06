@@ -41,7 +41,9 @@ This project uses the CodeSpeak workflow. Each session has one role, with its ru
 - The inbox, `~/.codespeak/projects/SandCastle/inbox/` (outside the repo): workers leave a short filing note there
   (their report is their last message, in their own session), brainstorms their reports; the planner empties it.
   CodeSpeak leaves notes there too ("#N failed: …") and keeps the user's marks on qa.md and human.md
-  items in `marks.json` next to the inbox.
+  items in `marks.json` next to the inbox. Other projects' planners leave their requests and replies there.
+- **Other projects:** a session never changes another project's code or files, not even a small fix. Work needed there
+  goes to that project's planner as a request (the planner sends it; a worker puts it in its note's follow-up tasks).
 <!-- codespeak-workflow end -->
 
 **Workers at once:** at most 2.
