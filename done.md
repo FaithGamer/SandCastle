@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 6 Dec 2026 · #59 Per-material blend mode for sprites (girlfriend's request)
+`RenderOptions::SetBlend(BlendMode::Alpha | Additive)`, Alpha the default. Additive adds colour * alpha and keeps the
+layer's alpha (adds over the layers below when composited), writes no depth; each layer draws its Additive batches
+after its Alpha ones (no extra draw calls). Sample Tests/src/AdditiveBlendTest.h. girlfriend told (reply sent by the
+planner). Note: `2026-12-06-2300-worker-59.md`.
+
 ## 6 Dec 2026 · #45 A compositor can read the layers below it (girlfriend's request)
 `Renderer2D::BindLayerBelow(layer, slot)`: right before that layer's composite, the bound target is copied into one
 shared window-sized texture bound at the slot, so its compositor samples the frame composited so far (by gl_FragCoord:

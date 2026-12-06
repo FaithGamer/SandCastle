@@ -10,10 +10,6 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #59 A per-material blend mode for sprites: alpha, additive (`2026-12-06-2225-request-girlfriend-material-blend-mode.md`)
-  A blend mode in `RenderOptions` or on the Material, like `GpuParticleBlend` for GPU particles. girlfriend's burn
-  glow halos should add light to what's behind. Done when a sprite material can be set to additive and its sprites
-  add their colour to the target, batched correctly with the others. Effort: medium
 
 ## Next up
 Requests from girlfriend. Engine-source items one at a time.

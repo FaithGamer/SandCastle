@@ -2,6 +2,12 @@
 
 Newest first. Only the planner writes this file.
 
+## #59 Additive sprites
+- #59: in Tests main.cpp `#include "AdditiveBlendTest.h"` and call `AdditiveBlendTest();`. Three orange halos over
+  characters and four squares: each brightens what's behind (black square glows orange, red goes orange-yellow,
+  overlaps toward white), nothing darkened. B switches to Alpha (flat discs covering). L moves the halos between layers:
+  same look. Z puts them behind the squares: hidden by the squares, still lighting the characters around.
+
 ## #45 Layers below a compositor
 - #45: in Tests main.cpp `#include "HeatHazeTest.h"` and call `HeatHazeTest();`. Three soft blobs drift over rows of
   striped characters; inside each, the characters behind wave (strongest at the centre), no grey disc, hole or seam,

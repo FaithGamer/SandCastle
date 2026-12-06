@@ -2,6 +2,8 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (6 Dec 2026) A layer compositor that divides by alpha, or an offscreen layer read as a mask by its alpha, sees no
+  coverage where only additive light was drawn (#59's note)
 - (6 Dec 2026) BindLayerBelow's copy is nearest-filtered (sub-pixel haze offsets step by whole pixels); a slot shared
   with an offscreen layer or a bound depth gets the copy for the rest of that frame's composites (#45's note)
 - (6 Dec 2026) One readback snapshot per compute texture: a rect and a whole readback of the same texture are "newest
