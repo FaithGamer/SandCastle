@@ -406,14 +406,8 @@ namespace SandCastle
 		}
 		if (enable)
 		{
+			// No storage yet: UpdateRegion gives each PBO storage sized to the region it stages.
 			glGenBuffers(2, m_pbos);
-
-			for (int i = 0; i < 2; ++i)
-			{
-				glBindBuffer(GL_PIXEL_UNPACK_BUFFER, m_pbos[i]);
-				glBufferData(GL_PIXEL_UNPACK_BUFFER, (GLsizeiptr)m_pboSize, nullptr, GL_STREAM_DRAW);
-			}
-			glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
 			m_currentPBO = 0;
 			m_pboEnabled = true;
 		}
@@ -429,54 +423,86 @@ namespace SandCastle
 		}
 	}
 
-	void Texture::UpdateRegion(int x, int y, int w, int h, const void* rgba8)
+	void Texture::UpdateRegion(int x, int y, int w, int h, const void* rgba8, int srcRowPixels)
 	{
 		if (w <= 0 || h <= 0)
 		{
 			LOG_ERROR("Texture::UpdateRegion, w or h is zero.");
 			return;
 		}
-
-		glBindTexture(GL_TEXTURE_2D, m_id);
+		if (x < 0 || y < 0 || x + w > m_size.x || y + h > m_size.y)
+		{
+			LOG_ERROR("Texture::UpdateRegion, region is outside the texture.");
+			return;
+		}
+		if (!rgba8)
+		{
+			LOG_ERROR("Texture::UpdateRegion, no source pixels.");
+			return;
+		}
+		if (srcRowPixels == 0)
+			srcRowPixels = w;
+		if (srcRowPixels < w)
+		{
+			LOG_ERROR("Texture::UpdateRegion, source row length is shorter than the region's width.");
+			return;
+		}
 
 		if (!m_pboEnabled)
 			SetPBOStreaming(true);
+		if (!m_pboEnabled)
+			return;
 
-		GLsizeiptr regionSize = (GLsizeiptr)w * (GLsizeiptr)h * (GLsizeiptr)4;
+		const size_t rowBytes = (size_t)w * 4;
+		const size_t regionBytes = rowBytes * (size_t)h;
+		// Stage only the region. The storage size is rounded up to a power of two (at least 4 KiB, at
+		// most the whole texture) so repeated calls of similar sizes orphan same-sized buffers, which
+		// drivers recycle cheaply.
+		size_t stageBytes = 4096;
+		while (stageBytes < regionBytes)
+			stageBytes <<= 1;
+		if (stageBytes > m_pboSize)
+			stageBytes = m_pboSize > regionBytes ? m_pboSize : regionBytes;
 
-		//Bind PBO
 		GLuint pbo = m_pbos[m_currentPBO];
 		glBindBuffer(GL_PIXEL_UNPACK_BUFFER, pbo);
 		// Orphan previous storage to avoid stalls
-		glBufferData(GL_PIXEL_UNPACK_BUFFER, (GLsizeiptr)m_pboSize, nullptr, GL_STREAM_DRAW);
-		//Map pbo (dst is a pointer to the memory region we want to update)
-		void* dst = glMapBufferRange(GL_PIXEL_UNPACK_BUFFER, 0, regionSize,
+		glBufferData(GL_PIXEL_UNPACK_BUFFER, (GLsizeiptr)stageBytes, nullptr, GL_STREAM_DRAW);
+		void* dst = glMapBufferRange(GL_PIXEL_UNPACK_BUFFER, 0, (GLsizeiptr)regionBytes,
 			GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_BUFFER_BIT | GL_MAP_UNSYNCHRONIZED_BIT);
-
-		if (dst)
+		if (!dst)
 		{
-			// Upload from PBO to texture
-			memcpy(dst, rgba8, regionSize);
-			glUnmapBuffer(GL_PIXEL_UNPACK_BUFFER);
-			glBindTexture(GL_TEXTURE_2D, m_id);
-			glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-			glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, w, h, GL_RGBA, GL_UNSIGNED_BYTE, (const GLvoid*)0);
-
-			if (m_importSettings.useMipmaps)
-				glGenerateMipmap(GL_TEXTURE_2D);
-
-			//Clean state
-			glBindTexture(GL_TEXTURE_2D, 0);
 			glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
-
-			//Swap double buffer
-			m_currentPBO = 1 - m_currentPBO;
-		}
-		else
-		{
 			LOG_ERROR("Texture::UpdateRegion, could not map region.");
 			return;
 		}
+
+		// Pack the rows tightly: only the region's bytes are copied and uploaded, whatever the source stride.
+		const unsigned char* src = static_cast<const unsigned char*>(rgba8);
+		if (srcRowPixels == w)
+			memcpy(dst, src, regionBytes);
+		else
+		{
+			const size_t srcRowBytes = (size_t)srcRowPixels * 4;
+			unsigned char* out = static_cast<unsigned char*>(dst);
+			for (int row = 0; row < h; row++)
+				memcpy(out + (size_t)row * rowBytes, src + (size_t)row * srcRowBytes, rowBytes);
+		}
+		glUnmapBuffer(GL_PIXEL_UNPACK_BUFFER);
+
+		glBindTexture(GL_TEXTURE_2D, m_id);
+		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+		glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, w, h, GL_RGBA, GL_UNSIGNED_BYTE, (const GLvoid*)0);
+
+		if (m_importSettings.useMipmaps)
+			glGenerateMipmap(GL_TEXTURE_2D);
+
+		//Clean state
+		glBindTexture(GL_TEXTURE_2D, 0);
+		glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+
+		//Swap double buffer
+		m_currentPBO = 1 - m_currentPBO;
 
 		SignalReady();
 	}

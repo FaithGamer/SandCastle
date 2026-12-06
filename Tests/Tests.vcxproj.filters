@@ -98,6 +98,9 @@
     <ClInclude Include="src\LayerCropTest.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\UpdateRegionBench.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\LayerTest.h">
       <Filter>Header Files</Filter>
     </ClInclude>

@@ -27,6 +27,7 @@
 #include "PoolWarmTest.h"
 #include "JobsTest.h"
 #include "EcsChecksTest.h"
+#include "UpdateRegionBench.h"
 
 using namespace SandCastle;
 
@@ -61,4 +62,5 @@ int main()
 	//PoolWarmTest(); //headless assertions
 	//JobsTest(); //headless assertions
 	//EcsChecksTest(); //headless assertions (Debug or Release: SC_ECS_CHECKS)
+	//UpdateRegionBench(); //Texture::UpdateRegion: many small regions on a 1024x1024 page (#47)
 }

@@ -162,8 +162,8 @@ UBO binding is owned by `Renderer2D` (`m_sceneUniformBinding`). Custom shaders t
 - Empty `(width, height)` for fonts/atlases that you fill later via `UpdateRegion`.
 
 PBO streaming:
-- `texture.SetPBOStreaming(true)` — uses two PBOs round-robined for asynchronous uploads.
-- `texture.UpdateRegion(x, y, w, h, rgba8Bytes)` — partial upload.
+- `texture.SetPBOStreaming(true)` — uses two PBOs round-robined for asynchronous uploads (`UpdateRegion` turns it on by itself).
+- `texture.UpdateRegion(x, y, w, h, rgba8Bytes[, srcRowPixels])` — partial upload. It stages only the region: each call orphans its PBO at the region's size (rounded up to a power of two, 4 KiB at least, the whole texture at most), copies the region's `w * h * 4` bytes in, and uploads from there, so many small calls on a big texture cost about what their bytes do (plus one fence and flush per call). `srcRowPixels` is the source's row length in pixels: point `rgba8Bytes` at a sub-rect's first pixel of a bigger CPU image and pass that image's width, and the rows are packed while copying into the PBO (no repacking buffer of your own). 0 (the default) means `w`. With `useMipmaps` on, every call regenerates the whole mip chain: turn mipmaps off on textures you update often (atlas pages). Bench: `Tests/src/UpdateRegionBench.h`.
 
 Get pixels back on the CPU only if `TextureImportSettings::keepData = true`: `GetPixels()` is then the RGBA8 image (`size.x * size.y * 4` bytes, rows bottom up: `Assets` loads with `stbi_set_flip_vertically_on_load(true)`, so row 0 is the image's bottom row), and `nullptr` otherwise (also for empty, region and render textures).
 

@@ -63,10 +63,18 @@ namespace SandCastle
         Vec2i GetSize() const;
         float GetPixelPerUnit() const;
 
-        /// @brief Toggle Pixel Buffer Object streaming for fast asynchronous UpdateRegion calls.
+        /// @brief Toggle Pixel Buffer Object streaming for UpdateRegion (two PBOs used in turn).
+        /// UpdateRegion turns it on by itself. The PBOs get storage sized to each region, not the texture.
         void SetPBOStreaming(bool enable);
-        /// @brief upload a rectangle (x,y,w,h) from 'src' (RGBA8).
-        void UpdateRegion(int x, int y, int w, int h, const void* rgba8);
+        /// @brief Upload the rectangle (x, y, w, h) of the texture from RGBA8 pixels.
+        /// Stages only the region's bytes (w * h * 4) in a PBO, so many small calls on a big
+        /// texture cost about what their bytes do (plus a fence per call).
+        /// @param rgba8 The region's first pixel (its row y, column x).
+        /// @param srcRowPixels Pixels from one source row to the next: pass the bigger image's width
+        /// to upload a sub-rect of it without repacking (point rgba8 at the sub-rect's first pixel).
+        /// 0 (the default) means w: rows packed tightly. Less than w is an error.
+        /// With mipmaps on, every call also regenerates the whole mip chain.
+        void UpdateRegion(int x, int y, int w, int h, const void* rgba8, int srcRowPixels = 0);
         /// @brief Returns the CPU-side RGBA8 pixel buffer.
         /// Only valid when the texture was imported with keepData = true, nullptr otherwise.
         const unsigned char* GetPixels() const { return m_pixels; }

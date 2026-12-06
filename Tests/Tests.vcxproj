@@ -47,6 +47,7 @@
     <ClInclude Include="src\BasicInputs.h" />
     <ClInclude Include="src\LayerTest.h" />
     <ClInclude Include="src\LayerCropTest.h" />
+    <ClInclude Include="src\UpdateRegionBench.h" />
     <ClInclude Include="src\MaskTest.h" />
     <ClInclude Include="src\PhysicsBench.h" />
     <ClInclude Include="src\PhysicsPlayground.h" />
