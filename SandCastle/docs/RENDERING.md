@@ -130,6 +130,8 @@ assert in a debug build) but still adds the layer — a boot-time error, not a f
 
 Each batch ties a `Material` + a `LayerID` and accumulates up to `MAX_TEXTURE_INDEX` distinct textures. When a quad arrives that breaks the batch (different material, layer, or 17th texture), the current batch is flushed and a new one starts.
 
+Batches are drawn layer by layer and, on a layer, in material id order: first every material with `BlendMode::Alpha`, then the others (`Additive`), see [Blend mode](#blend-mode).
+
 Per-frame flow:
 
 ```
@@ -157,6 +159,18 @@ Quad/sprite shaders read from a shared scene UBO (`SceneBufferData`):
 - `float reduction`
 
 `winSize` and `targetSize` are in the pixels of the target being drawn into. For the window and full-size layers that's the even-floored window and the camera's render area (`GetTargetSize`). A fixed-height layer (`AddLayer(name, height)`, `AddArtLayer`) is stretched over the whole window when composited, so while one is drawn into (`BindLayerTarget` -> `SetSceneSpace`) `winSize` is its own size and `targetSize` the render area scaled by layer pixels per window pixel; the UBO is re-uploaded only when that changes, and set back to the window's before the composites. That's what keeps the quad shaders' letterbox crop (`uCropMask`, comparing `gl_FragCoord` with `0.5 * (uWinSize - uTargetSize)`) on the right rows of a layer shorter than the window (Steam Deck, 16:10). The crop itself is only an early-out: the window's letterbox scissor (`Window::SetLetterbox`) is what cuts the bars.
+
+### Blend mode
+
+`material->GetRenderOptions()->SetBlend(BlendMode::Additive)` makes a quad material's sprites add their colour to their layer instead of covering it: `target.rgb += colour.rgb * colour.a` (colour = texture * tint, straight). E.g. a glow halo that brightens what's behind it. `BlendMode::Alpha` (straight alpha, over) is the default, so nothing changes for a material that doesn't ask. The same choices as `GpuParticleBlend`'s first two.
+
+- **Batching.** The mode is per material, and every material is already its own batch on each layer, so a mode never shares a draw with another. On each layer the renderer draws the Alpha batches first, then the Additive ones (`FlushBatches`), so the light lands on the sprites under it whatever order the materials were created in. Draw calls don't change.
+- **Layers.** Additive leaves the target's alpha as it is (`glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE, GL_ZERO, GL_ONE)`). Layer targets hold premultiplied colour and are composited with `ONE, ONE_MINUS_SRC_ALPHA`, so a glow on its own layer adds to the layers below too, on an empty spot as well (alpha 0, colour > 0: pure addition). A layer compositor that divides by alpha, or an offscreen layer read as a mask by its alpha, sees no coverage where only light was added.
+- **Depth.** An Additive batch writes no depth (`glDepthMask(GL_FALSE)` for its draw), so it never hides what is drawn after it. With the material's depth test on (the default), Alpha sprites in front of it (smaller z) still hide it; with it off, it adds over the whole layer.
+- Only `Renderer2D::Flush` applies it, for that draw, then puts Alpha back: layer composites, post passes, lines, wires and GPU particles keep their own blending. A layer or post-process material ignores it.
+- Set it at setup (the render thread reads it); switching it between frames is fine.
+
+Sample: `Tests/src/AdditiveBlendTest.h`.
 
 **Sim textures.** `Material::SetTexture(computeTexture, "uHeat")` makes the material sample a compute storage texture through its own `uniform sampler2D uHeat;` (see [Sim textures in rendering](#sim-textures-in-rendering)).
 

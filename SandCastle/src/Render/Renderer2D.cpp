@@ -1388,7 +1388,26 @@ void main()
 		batch.vertexArray->Bind();
 		batch.material->Bind();
 
+		//The material's blend mode (RenderOptions::SetBlend). Alpha is the state every
+		//other draw expects (Begin), so any other mode is set for this draw only.
+		BlendMode blend = batch.material->GetRenderOptions()->GetBlend();
+		if (blend == BlendMode::Additive)
+		{
+			//Sprite colour is straight (texture * tint): rgb += rgb * a. The target's alpha
+			//is left as it is, so the premultiplied composite (ONE, ONE_MINUS_SRC_ALPHA)
+			//adds the light over the layers below instead of covering them. No depth
+			//written: a glow never hides what's drawn after it.
+			glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE, GL_ZERO, GL_ONE);
+			glDepthMask(GL_FALSE);
+		}
+
 		glDrawElements(GL_TRIANGLES, batch.indexCount, GL_UNSIGNED_INT, 0);
+
+		if (blend != BlendMode::Alpha)
+		{
+			glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+			glDepthMask(GL_TRUE);
+		}
 
 		m_stats.drawCalls++;
 	}
@@ -1778,12 +1797,21 @@ void main()
 
 	void Renderer2D::FlushBatches()
 	{
+		//On each layer, the Alpha batches first, then the others (Additive): light adds
+		//over the sprites it lies on whatever order the materials were created in, and
+		//with the depth test on, Alpha sprites in front of it still hide it.
 		for (int i = MAX_LAYERS - 1; i >= 0; i--)
 		{
-			for (auto& batch : m_batches[i])
+			for (int pass = 0; pass < 2; pass++)
 			{
-				if (batch.allocated)
-					Flush(batch);
+				for (auto& batch : m_batches[i])
+				{
+					if (!batch.allocated)
+						continue;
+					bool alpha = batch.material->GetRenderOptions()->GetBlend() == BlendMode::Alpha;
+					if (alpha == (pass == 0))
+						Flush(batch);
+				}
 			}
 		}
 	}

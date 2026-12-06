@@ -22,6 +22,14 @@ namespace SandCastle
 	{
 		m_depthTest = active;
 	}
+	void RenderOptions::SetBlend(BlendMode blend)
+	{
+		m_blend = blend;
+	}
+	BlendMode RenderOptions::GetBlend() const
+	{
+		return m_blend;
+	}
 	uint32_t RenderOptions::GetID()
 	{
 		return 0;

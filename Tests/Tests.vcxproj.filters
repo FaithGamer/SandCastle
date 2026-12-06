@@ -53,6 +53,9 @@
     <ClInclude Include="src\HeatHazeTest.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\AdditiveBlendTest.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\LayerComputeTest.h">
       <Filter>Header Files</Filter>
     </ClInclude>
