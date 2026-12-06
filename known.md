@@ -2,6 +2,8 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (6 Dec 2026) Each Texture::UpdateRegion call still makes a fence and a glFlush (a fixed cost per call); with
+  useMipmaps on, every call regenerates the whole mip chain (#47's note)
 - (6 Dec 2026) While easing below pxZoom 1, an art layer's target is reallocated each frame its row count changes
   (#43's note)
 - (6 Dec 2026) Window-sized layers still drop texels below one screen pixel per world unit; art layers stop growing

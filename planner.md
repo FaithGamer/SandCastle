@@ -67,3 +67,5 @@
   request goes to madman while it ships.
 - (6 Dec 2026) Leftover folders from #43 and #57: `.claude/worktrees/epic-hertz-adfb0e`,
   `.claude/worktrees/nifty-heisenberg-7ad21d` (and its branch); delete once w43-art-zoom and w57-scaffold-mp are archived.
+- (6 Dec 2026) Leftover folder from #47: `.claude/worktrees/infallible-bose-d52581`; delete once w47-updateregion is
+  archived.

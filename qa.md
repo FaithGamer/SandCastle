@@ -2,6 +2,12 @@
 
 Newest first. Only the planner writes this file.
 
+## #47 UpdateRegion
+- #47: in Tests main.cpp `#include "UpdateRegionBench.h"` and call `UpdateRegionBench();`. A 1024x1024 page of 16x16
+  squares changing colour, each with a dark left and bottom edge. M cycles Stride / Packed / Page; Up/Down sets regions
+  per frame (16..1024). Stride and Packed look the same, never sheared; in the per-second log line, 256 regions cost
+  far less than one Page upload, and ms/MB stays roughly flat as the count grows. No error in the log.
+
 ## #43 Art layers zoomed out
 - #43: in Tests main.cpp `#include "ArtUnzoomTest.h"` and call `ArtUnzoomTest();`, Debug, 1920x1080. Top row = art
   layer, bottom row = window layer. Down arrow to pxZoom 2/3: the top row keeps every stripe and checker square. Down

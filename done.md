@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 6 Dec 2026 · #47 Texture::UpdateRegion stages only its region (girlfriend's request)
+The PBO is orphaned at the region's size (power-of-two buckets, 4 KiB to the whole texture), so many small calls cost
+about their bytes. New optional `srcRowPixels` (source row length, 0 = w) uploads a sub-rect of a bigger image with no
+repack; the region is checked to be inside the texture. Bench: Tests/src/UpdateRegionBench.h. girlfriend told (reply
+sent by the planner). Note: `2026-12-06-1642-worker-47.md`.
+
 ## 6 Dec 2026 · #12 dropped (the user)
 Retiring `C:\dev	emplate` (S12) is discarded; the template stays.
 

@@ -10,12 +10,6 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #47 Texture::UpdateRegion stages only its region; source row stride
-  (`2026-12-04-2030-request-girlfriend-updateregion-pbo.md`)
-  UpdateRegion orphans and maps a PBO the size of the whole texture on every call and needs the rect's pixels
-  contiguous. Size the staging to the region and/or take a source row stride (GL_UNPACK_ROW_LENGTH). Done when many
-  small UpdateRegion calls on a big texture (girlfriend's 1024x1024 burn atlas pages) cost about what their bytes do.
-  Effort: medium
 
 ## Next up
 Requests from girlfriend (3-6 Dec). Engine-source items one at a time.
