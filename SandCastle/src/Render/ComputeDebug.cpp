@@ -290,7 +290,8 @@ void main()
 		}
 		View& view = D().views[key];
 		const ComputeReadback* rb = Compute::GetReadback(texture);
-		if (rb && (rb->width != width || rb->height != height))
+		//A rect readback (Compute::ReadTexture with a rect) gives values inside its rect only.
+		if (rb && (rb->x + rb->width > width || rb->y + rb->height > height))
 			rb = nullptr;
 
 		ImGui::Text("%s%s%u x %u %s", label.c_str(), label.empty() ? "" : ": ", width, height, FormatName(format));
@@ -331,7 +332,8 @@ void main()
 				if (x >= 0 && y >= 0 && x < (int)width && y < (int)height)
 				{
 					float v[4];
-					if (rb && ReadTexel(*rb, (uint32_t)x, (uint32_t)y, v))
+					//Outside a rect readback, x - rb->x wraps round and ReadTexel says no.
+					if (rb && ReadTexel(*rb, (uint32_t)x - rb->x, (uint32_t)y - rb->y, v))
 					{
 						const uint32_t ch = Channels(format);
 						if (ch == 1)

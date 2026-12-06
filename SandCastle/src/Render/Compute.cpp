@@ -7,6 +7,7 @@
 #include "SandCastle/Render/Compute.h"
 #include "SandCastle/Render/Renderer2D.h"
 #include "SandCastle/Render/RenderTexture.h"
+#include "SandCastle/Render/Texture.h"
 #include "SandCastle/Core/Log.h"
 #include "ComputeRuntime.h"
 
@@ -124,6 +125,8 @@ namespace SandCastle
 			uint32_t width = 0;
 			uint32_t height = 0;
 			ComputeFormat format = ComputeFormat::R32F;
+			uint32_t x = 0;
+			uint32_t y = 0;
 		};
 
 		struct Pbo
@@ -173,6 +176,8 @@ namespace SandCastle
 			//Sampler objects for layers bound to a dispatch (ComputeDispatch::Layer): a
 			//layer's own filter is the renderer's, these override it for the dispatch.
 			GLuint layerSamplers[2] = { 0, 0 }; //Nearest, Linear
+			//The framebuffer a rect readback reads a texture through (Compute::ReadTexture with a rect).
+			GLuint readFbo = 0;
 			std::unordered_set<String> logged;
 			std::atomic<uint32_t> inFlight{ 0 };
 			std::atomic<bool> toPublish{ false };
@@ -250,6 +255,8 @@ namespace SandCastle
 						snap.view.width = p.width;
 						snap.view.height = p.height;
 						snap.view.format = p.format;
+						snap.view.x = p.x;
+						snap.view.y = p.y;
 						snap.fresh = true;
 						s.toPublish = true;
 					}
@@ -416,6 +423,42 @@ namespace SandCastle
 			S().gpu[c.id] = o;
 		}
 
+		//Render thread: queue a copy of a texture's rect into `pbo` (GL_PIXEL_PACK_BUFFER),
+		//through a read framebuffer: glReadPixels takes a rect on GL 4.3 (glGetTextureSubImage
+		//is 4.5). Every compute format is colour-renderable. The read framebuffer binding is
+		//restored. False (logged once) when the framebuffer isn't complete.
+		bool ReadTextureRect(const GpuObject& o, uint32_t x, uint32_t y, uint32_t w, uint32_t h, GLuint pbo)
+		{
+			State& s = S();
+			GLint previous = 0;
+			glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previous);
+			const bool made = s.readFbo == 0;
+			if (made)
+				glGenFramebuffers(1, &s.readFbo);
+			glBindFramebuffer(GL_READ_FRAMEBUFFER, s.readFbo);
+			if (made)
+				glObjectLabel(GL_FRAMEBUFFER, s.readFbo, -1, "compute rect readback"); //made by the bind
+			glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, o.gl, 0);
+			glReadBuffer(GL_COLOR_ATTACHMENT0);
+			const bool complete = glCheckFramebufferStatus(GL_READ_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+			if (complete)
+			{
+				const FormatInfo fi = GetFormat(o.format);
+				glBindBuffer(GL_PIXEL_PACK_BUFFER, pbo);
+				glPixelStorei(GL_PACK_ALIGNMENT, 1);
+				glReadPixels((GLint)x, (GLint)y, (GLsizei)w, (GLsizei)h, fi.format, fi.type, nullptr);
+				glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+			}
+			else
+			{
+				LogOnce("rect readback " + std::to_string((int)o.format), "Compute::ReadTexture with a rect: the texture's format can't be read"
+					" through a framebuffer on this GPU, readback dropped.");
+			}
+			glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, 0, 0);
+			glBindFramebuffer(GL_READ_FRAMEBUFFER, (GLuint)previous);
+			return complete;
+		}
+
 		void DestroyThread(const Cmd& c)
 		{
 			State& s = S();
@@ -475,6 +518,30 @@ namespace SandCastle
 	ComputeDispatch& ComputeDispatch::Sampler(uint32_t unit, ComputeTexture texture)
 	{
 		m_bindings.push_back({ BindKind::Sampler, unit, texture.id, ComputeAccess::Read });
+		return *this;
+	}
+
+	ComputeDispatch& ComputeDispatch::Image(uint32_t unit, const Texture* texture, ComputeAccess access)
+	{
+		Binding b;
+		b.kind = BindKind::TextureImage;
+		b.slot = unit;
+		b.id = texture ? texture->GetId() : 0;
+		b.access = access;
+		b.texture = texture;
+		m_bindings.push_back(b);
+		return *this;
+	}
+
+	ComputeDispatch& ComputeDispatch::Sampler(uint32_t unit, const Texture* texture)
+	{
+		Binding b;
+		b.kind = BindKind::TextureSampler;
+		b.slot = unit;
+		b.id = texture ? texture->GetId() : 0;
+		b.access = ComputeAccess::Read;
+		b.texture = texture;
+		m_bindings.push_back(b);
 		return *this;
 	}
 
@@ -765,6 +832,17 @@ namespace SandCastle
 		bindings.reserve(dispatch.m_bindings.size());
 		for (auto& b : dispatch.m_bindings)
 		{
+			//Engine Textures: one with a GL name (checked again by the render thread).
+			if (ComputeDispatch::IsEngineTexture(b.kind))
+			{
+				if (!b.texture || b.id == 0)
+				{
+					LOG_ERROR("Compute::Dispatch {0}: binds an engine Texture with no GL texture (null, empty or destroyed) on unit {1}.",
+						dispatch.m_shader ? dispatch.m_shader->GetName() : String("(no shader)"), b.slot);
+					return;
+				}
+				continue;
+			}
 			//Layers are checked by the render thread, which owns them.
 			if (b.kind != ComputeDispatch::BindKind::Layer)
 				bindings.push_back({ b.id, b.kind != ComputeDispatch::BindKind::Buffer });
@@ -830,7 +908,40 @@ namespace SandCastle
 		Cmd c;
 		c.type = CmdType::ReadTexture;
 		c.id = texture.id;
+		c.w = info->width;
+		c.h = info->height;
 		c.bytes = info->bytes;
+		c.tag = tag;
+		c.frame = s.frame;
+		s.lists[s.record].cmds.push_back(c);
+	}
+
+	void Compute::ReadTexture(ComputeTexture texture, uint64_t tag, uint32_t x, uint32_t y, uint32_t width, uint32_t height)
+	{
+		State& s = S();
+		std::lock_guard lock(s.lock);
+		if (s.shutdown)
+			return;
+		const ObjectInfo* info = FindInfo(s, texture.id, true);
+		if (!info)
+		{
+			LOG_ERROR("Compute::ReadTexture: no texture {0}.", texture.id);
+			return;
+		}
+		if (width == 0 || height == 0 || x > info->width || y > info->height || width > info->width - x || height > info->height - y)
+		{
+			LOG_ERROR("Compute::ReadTexture: rect ({0}, {1}, {2} x {3}) outside texture {4} ({5} x {6}).",
+				x, y, width, height, texture.id, info->width, info->height);
+			return;
+		}
+		Cmd c;
+		c.type = CmdType::ReadTexture;
+		c.id = texture.id;
+		c.x = x;
+		c.y = y;
+		c.w = width;
+		c.h = height;
+		c.bytes = (size_t)width * height * TexelBytes(info->format);
 		c.tag = tag;
 		c.frame = s.frame;
 		s.lists[s.record].cmds.push_back(c);
@@ -1031,6 +1142,20 @@ namespace SandCastle
 		//Every resource first: a dispatch missing one doesn't run at all.
 		for (auto& b : d.m_bindings)
 		{
+			if (ComputeDispatch::IsEngineTexture(b.kind))
+			{
+				//Uploads made on another context (UpdateRegion on the main thread) land first.
+				b.texture->WaitIfPending();
+				//Its GL name now (a hot reload replaces it), and one that still exists.
+				const GLuint gl = b.texture->GetId();
+				if (gl == 0 || !glIsTexture(gl))
+				{
+					LogOnce("engine texture " + shader->GetName(), "Compute dispatch of " + shader->GetName()
+						+ " binds an engine Texture that no longer has a GL texture: skipped.");
+					return false;
+				}
+				continue;
+			}
 			if (b.kind == ComputeDispatch::BindKind::Layer)
 			{
 				if (LayerTextureGL((LayerID)b.id) == 0)
@@ -1054,6 +1179,24 @@ namespace SandCastle
 		glUseProgram(shader->m_program);
 		for (auto& b : d.m_bindings)
 		{
+			if (ComputeDispatch::IsEngineTexture(b.kind))
+			{
+				const GLuint gl = b.texture->GetId();
+				if (b.kind == ComputeDispatch::BindKind::TextureImage)
+				{
+					//Texture's storage is sized RGBA8 (Texture.cpp): an rgba8 image2D.
+					glBindImageTexture(b.slot, gl, 0, GL_FALSE, 0, Access(b.access), GL_RGBA8);
+				}
+				else
+				{
+					glActiveTexture(GL_TEXTURE0 + b.slot);
+					glBindTexture(GL_TEXTURE_2D, gl);
+					glBindSampler(b.slot, 0); //the texture's own filter and wrapping
+					if (std::find(s.samplerUnits.begin(), s.samplerUnits.end(), b.slot) == s.samplerUnits.end())
+						s.samplerUnits.push_back(b.slot);
+				}
+				continue;
+			}
 			if (b.kind == ComputeDispatch::BindKind::Layer)
 			{
 				//Drawn by the renderer (last frame) into a framebuffer: GL orders framebuffer
@@ -1095,6 +1238,8 @@ namespace SandCastle
 					s.samplerUnits.push_back(b.slot);
 				break;
 			case ComputeDispatch::BindKind::Layer:
+			case ComputeDispatch::BindKind::TextureImage:
+			case ComputeDispatch::BindKind::TextureSampler:
 				break;
 			}
 		}
@@ -1142,6 +1287,23 @@ namespace SandCastle
 			glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT
 				| GL_TEXTURE_FETCH_BARRIER_BIT | GL_UNIFORM_BARRIER_BIT | GL_COMMAND_BARRIER_BIT);
 		}
+		//An engine Texture with mipmaps that the dispatch wrote: its chain follows level 0.
+		bool barrierDone = false;
+		for (auto& b : d.m_bindings)
+		{
+			if (b.kind != ComputeDispatch::BindKind::TextureImage || b.access == ComputeAccess::Read
+				|| !b.texture->m_importSettings.useMipmaps)
+				continue;
+			if (!barrierDone)
+			{
+				//glGenerateMipmap reads level 0 as the image stores left it.
+				glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT | GL_TEXTURE_UPDATE_BARRIER_BIT);
+				barrierDone = true;
+			}
+			glBindTexture(GL_TEXTURE_2D, b.texture->GetId());
+			glGenerateMipmap(GL_TEXTURE_2D);
+			glBindTexture(GL_TEXTURE_2D, 0);
+		}
 		return true;
 	}
 
@@ -1172,7 +1334,8 @@ namespace SandCastle
 			{
 				if (!wrote)
 					return;
-				glMemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT | GL_TEXTURE_UPDATE_BARRIER_BIT | GL_PIXEL_BUFFER_BARRIER_BIT);
+				glMemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT | GL_TEXTURE_UPDATE_BARRIER_BIT | GL_PIXEL_BUFFER_BARRIER_BIT
+					| GL_FRAMEBUFFER_BARRIER_BIT); //a rect readback reads through a framebuffer
 				wrote = false;
 			};
 
@@ -1248,7 +1411,7 @@ namespace SandCastle
 					glBindBuffer(GL_COPY_WRITE_BUFFER, pbo.gl);
 					glCopyBufferSubData(GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, (GLintptr)c.offset, 0, (GLsizeiptr)c.bytes);
 				}
-				else
+				else if (c.x == 0 && c.y == 0 && c.w == o.width && c.h == o.height)
 				{
 					const FormatInfo fi = GetFormat(o.format);
 					glBindBuffer(GL_PIXEL_PACK_BUFFER, pbo.gl);
@@ -1257,6 +1420,11 @@ namespace SandCastle
 					glGetTexImage(GL_TEXTURE_2D, 0, fi.format, fi.type, nullptr);
 					glBindTexture(GL_TEXTURE_2D, 0);
 					glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+				}
+				else if (!ReadTextureRect(o, c.x, c.y, c.w, c.h, pbo.gl))
+				{
+					s.pbos.push_back(pbo);
+					break;
 				}
 				PendingRead p;
 				p.id = c.id;
@@ -1268,8 +1436,10 @@ namespace SandCastle
 				p.frame = c.frame;
 				if (o.texture)
 				{
-					p.width = o.width;
-					p.height = o.height;
+					p.width = c.w;
+					p.height = c.h;
+					p.x = c.x;
+					p.y = c.y;
 					p.format = o.format;
 				}
 				s.pending.push_back(p);
@@ -1360,6 +1530,9 @@ namespace SandCastle
 				glDeleteSamplers(1, &sampler);
 			sampler = 0;
 		}
+		if (s.readFbo)
+			glDeleteFramebuffers(1, &s.readFbo);
+		s.readFbo = 0;
 		for (auto& p : s.pending)
 		{
 			glDeleteSync(p.fence);

@@ -10,10 +10,13 @@ namespace SandCastle
 
 	class RenderTexture;
     class Assets;
+    struct ComputeRuntime;
     /// @brief GPU texture wrapper. Loads from disk or memory, optionally keeps a
     /// CPU copy of the pixels (KeepData=true), and supports PBO-based streaming
     /// updates and per-region uploads. Pixel-per-unit (PPU) defines how many
     /// texels equal one world unit when rendering sprites from this texture.
+    /// Its GL storage is RGBA8 (sized), so a compute dispatch can also write it in place
+    /// (ComputeDispatch::Image with a Texture*, docs/RENDERING.md#textures-written-by-compute).
     class Texture
     {
     public:
@@ -88,12 +91,14 @@ namespace SandCastle
         inline void LoadFromFile(std::string paths);
         inline void Generate(TextureImportSettings importSettings);
         inline void SignalReady();
-        inline void WaitIfPending() const;
+        //Not inline: ComputeRuntime (a friend) waits on it too before a dispatch binds the texture.
+        void WaitIfPending() const;
         inline void GenerateEmpty(TextureImportSettings importSettings);
 
         void Create1x1White();
       
         friend RenderTexture;
+        friend ComputeRuntime;
 
         TextureImportSettings m_importSettings;
         float m_ppu = 1.f;

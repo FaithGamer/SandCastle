@@ -188,7 +188,8 @@ namespace SandCastle
 		glBindTexture(GL_TEXTURE_2D, m_id);
 
 		//Send the texture data to OpenGL
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, (GLsizei)m_size.x, (GLsizei)m_size.y, 0, GL_RGBA, GL_UNSIGNED_BYTE, m_pixels);
+		//Sized RGBA8 (not the unsized GL_RGBA): what image load/store needs (ComputeDispatch::Image).
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, (GLsizei)m_size.x, (GLsizei)m_size.y, 0, GL_RGBA, GL_UNSIGNED_BYTE, m_pixels);
 
 		//Texture Wrapping
 		GLfloat borderColor[] = { 0.0f, 0.0f, 0.0f, 0.0f }; // transparent
@@ -233,8 +234,8 @@ namespace SandCastle
 		glGenTextures(1, &m_id);
 		glBindTexture(GL_TEXTURE_2D, m_id);
 
-		// Allocate immutable contents (RGBA8), no initial data
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, (GLsizei)m_size.x, (GLsizei)m_size.y, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+		// RGBA8 (sized: image load/store needs it, ComputeDispatch::Image), no initial data
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, (GLsizei)m_size.x, (GLsizei)m_size.y, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 
 		// Wrapping
 		GLfloat borderColor[] = { 0.0f, 0.0f, 0.0f, 0.0f };
@@ -249,7 +250,9 @@ namespace SandCastle
 
 		if (importSettings.useMipmaps)
 		{
-			// We�ll generate after updates, no need now.
+			// Allocate the chain now, so the texture is complete before its first update (sampled
+			// or bound to a compute image unit); UpdateRegion and compute writes regenerate it.
+			glGenerateMipmap(GL_TEXTURE_2D);
 		}
 
 		glBindTexture(GL_TEXTURE_2D, 0);
@@ -261,7 +264,7 @@ namespace SandCastle
 		glBindTexture(GL_TEXTURE_2D, m_id);
 
 		const unsigned char whiteRGBA[4] = { 255, 255, 255, 255 }; // pure white
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, whiteRGBA);
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, whiteRGBA);
 
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, m_importSettings.wrapping);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, m_importSettings.wrapping);
@@ -507,7 +510,7 @@ namespace SandCastle
 		SignalReady();
 	}
 
-	inline void Texture::WaitIfPending() const
+	void Texture::WaitIfPending() const
 	{
 		if (GLsync f = m_pendingFence.exchange(0, std::memory_order_acq_rel)) {
 			glClientWaitSync(f, GL_SYNC_FLUSH_COMMANDS_BIT, GL_TIMEOUT_IGNORED);

@@ -1,0 +1,24 @@
+#version 430
+
+// Item #58 (TextureComputeTest.h): a dispatch samples engine Textures (ComputeDispatch::Sampler with a
+// Texture*) and copies them into compute textures, which are read back (a rect of one of them).
+//   uOut(x, y) = uPage's texel (x, y), level 0
+//   uOutMip(x, y) = uMip's texel (x, y), level 1 (half size)
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(binding = 0) uniform sampler2D uPage;
+layout(binding = 1) uniform sampler2D uMip;
+layout(binding = 0, rgba32f) uniform writeonly image2D uOut;
+layout(binding = 1, rgba32f) uniform writeonly image2D uOutMip;
+
+uniform ivec2 uSize;
+
+void main()
+{
+	ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+	if (p.x >= uSize.x || p.y >= uSize.y)
+		return;
+	imageStore(uOut, p, texelFetch(uPage, p, 0));
+	if (p.x < uSize.x / 2 && p.y < uSize.y / 2)
+		imageStore(uOutMip, p, texelFetch(uMip, p, 1));
+}

@@ -13,11 +13,15 @@
 /// textures as handles, uploads, dispatches of `.comp` shaders and asynchronous, tagged
 /// readbacks. Everything is recorded on the calling thread and run by the render thread, in
 /// the order recorded, at the start of the next frame, before any drawing. Dispatches can
-/// also sample offscreen layers (ComputeDispatch::Layer), as the previous frame drew them.
+/// also sample offscreen layers (ComputeDispatch::Layer), as the previous frame drew them,
+/// and write or sample an engine Texture in place (ComputeDispatch::Image / Sampler with a
+/// Texture*), e.g. paint a sprite atlas page that the sprite batcher then draws.
 /// See docs/RENDERING.md#compute. No GL type in this header.
 
 namespace SandCastle
 {
+	class Texture;
+
 	/// @brief Texel format of a compute texture. Data given to Compute::WriteTexture and read
 	/// back by Compute::ReadTexture is tightly packed, row 0 = the BOTTOM row, in the format's
 	/// client type: 32-bit floats per channel for every float format (16F ones included: they
@@ -61,8 +65,9 @@ namespace SandCastle
 	/// included, may keep the pointer and read the data until then, never after.
 	struct ComputeReadback
 	{
-		/// @brief The bytes read: a buffer's range, or a whole texture in its format's client
-		/// type (see ComputeFormat), bottom row first.
+		/// @brief The bytes read: a buffer's range, or a texture's rect (the whole texture, or
+		/// the rect given to Compute::ReadTexture) in its format's client type (see
+		/// ComputeFormat), tightly packed, the rect's bottom row first.
 		const void* data = nullptr;
 		size_t bytes = 0;
 		/// @brief The tag the game gave Compute::ReadBuffer / ReadTexture (e.g. the step number
@@ -71,10 +76,15 @@ namespace SandCastle
 		/// @brief The compute pass the copy ran in (Compute::GetFrame when it was asked):
 		/// Compute::GetFrame() - frame is how many passes old it is (usually 2 or 3).
 		uint64_t frame = 0;
-		/// @brief For a texture: its size and format. 0 x 0 for a buffer.
+		/// @brief For a texture: the size of what was read (the whole texture's, or the rect's)
+		/// and the format. 0 x 0 for a buffer.
 		uint32_t width = 0;
 		uint32_t height = 0;
 		ComputeFormat format = ComputeFormat::R32F;
+		/// @brief For a texture: the read rect's bottom-left texel in the texture (0, 0 for a
+		/// whole texture). Texel (x + i, y + j) of the texture is (i, j) of the data.
+		uint32_t x = 0;
+		uint32_t y = 0;
 
 		/// @brief The data as an array of T, and how many T it holds.
 		template<class T> const T* As() const { return static_cast<const T*>(data); }
@@ -105,6 +115,21 @@ namespace SandCastle
 		/// @brief Bind a texture to texture unit `unit` for sampling (texture / texelFetch),
 		/// filtered as it was created. Units are reset after the compute pass.
 		ComputeDispatch& Sampler(uint32_t unit, ComputeTexture texture);
+		/// @brief Bind an engine Texture (a sprite's atlas page, a loaded image, an empty
+		/// Texture(w, h)...) to image unit `unit`, in place, no copy: a
+		/// `layout(rgba8) uniform image2D` in the GLSL (imageLoad / imageStore, 0..1 RGBA, row 0
+		/// = the texture's first row as uploaded: GetPixels' row 0, UpdateRegion's y). What the
+		/// dispatch writes is what the frame's sprites draw from that texture: the pass runs
+		/// before drawing and ends with a barrier. A texture with mipmaps gets its chain
+		/// regenerated after each dispatch that writes it (cheaper: mipmaps off on a page
+		/// you paint). The Texture must live until the dispatch has run (the next frame);
+		/// a texture without a GL id is an error (logged, the dispatch isn't recorded).
+		/// An UpdateRegion done before the dispatch is recorded lands before it runs.
+		/// See docs/RENDERING.md#textures-written-by-compute.
+		ComputeDispatch& Image(uint32_t unit, const Texture* texture, ComputeAccess access = ComputeAccess::ReadWrite);
+		/// @brief Bind an engine Texture to texture unit `unit` for sampling (a `sampler2D`,
+		/// RGBA 0..1), with the texture's own filter and wrapping. Same rules as Image.
+		ComputeDispatch& Sampler(uint32_t unit, const Texture* texture);
 		/// @brief Bind an offscreen layer's colour (Renderer2D::AddOffscreenLayer) to texture
 		/// unit `unit` for sampling: a `sampler2D` of RGBA8 texels, 0..1, premultiplied alpha
 		/// as the layer was drawn, row 0 = the bottom; textureSize() gives its size.
@@ -142,15 +167,17 @@ namespace SandCastle
 		friend class Compute;
 		friend ComputeRuntime;
 
-		enum class BindKind : uint8_t { Buffer, Image, Sampler, Layer };
+		enum class BindKind : uint8_t { Buffer, Image, Sampler, Layer, TextureImage, TextureSampler };
 		struct Binding
 		{
 			BindKind kind = BindKind::Buffer;
 			uint32_t slot = 0;
-			uint32_t id = 0; //a LayerID for BindKind::Layer
+			uint32_t id = 0; //a LayerID for BindKind::Layer, the GL name for the Texture kinds
 			ComputeAccess access = ComputeAccess::ReadWrite;
 			ComputeFilter filter = ComputeFilter::Nearest; //BindKind::Layer
+			const Texture* texture = nullptr; //the Texture kinds
 		};
+		static bool IsEngineTexture(BindKind kind) { return kind == BindKind::TextureImage || kind == BindKind::TextureSampler; }
 		enum class UniformKind : uint8_t { Float, Int, UInt, Vec2f, Vec2i, Vec3f, Vec4f };
 		struct Uniform
 		{
@@ -220,6 +247,12 @@ namespace SandCastle
 		static void ReadBuffer(ComputeBuffer buffer, uint64_t tag, size_t offset = 0, size_t bytes = 0);
 		/// @brief Copy the whole texture back to the CPU, tagged with `tag`.
 		static void ReadTexture(ComputeTexture texture, uint64_t tag);
+		/// @brief Copy only the rect (x, y, width, height) of the texture back, x/y from the
+		/// bottom-left texel, tagged with `tag`: the readback holds just those texels, tightly
+		/// packed (ComputeReadback::x / y / width / height say which). Costs what the rect's
+		/// bytes do (a few rows of a big results texture). A rect outside the texture is an
+		/// error (logged, nothing queued). Never stalls; see GetReadback.
+		static void ReadTexture(ComputeTexture texture, uint64_t tag, uint32_t x, uint32_t y, uint32_t width, uint32_t height);
 		/// @brief The newest finished readback of this buffer / texture, or nullptr before the
 		/// first one is in. Snapshots change only in Renderer2D::Process: the pointer and its
 		/// data stay valid until then (the end of the frame), for jobs too. Several readbacks
