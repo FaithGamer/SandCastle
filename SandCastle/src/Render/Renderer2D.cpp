@@ -400,6 +400,26 @@ void main()
 		ins->m_layerDepthBindings.push_back({ layer, sampler2DIndex });
 	}
 
+	void Renderer2D::BindLayerBelow(LayerID layer, uint32_t sampler2DIndex)
+	{
+		auto ins = Instance();
+		ASSERT_LOG_ERROR(bool(sampler2DIndex < MAX_TEXTURE_INDEX), "sampler2DIndex must be 0 (stop) or comprised between 1 and 15");
+		if (sampler2DIndex >= MAX_TEXTURE_INDEX)
+			return;
+		if (layer == 0 || layer >= (LayerID)ins->m_layers.size() || ins->m_layers[layer].offscreen)
+		{
+			LOG_ERROR("BindLayerBelow: layer {0} isn't a visible layer", (int)layer);
+			return;
+		}
+		ins->m_queue.thread.Queue(&Renderer2D::BindLayerBelowThread, ins.get(), layer, sampler2DIndex);
+		ins->Wait();
+	}
+
+	void Renderer2D::BindLayerBelowThread(LayerID layer, uint32_t sampler2DIndex)
+	{
+		m_layers[layer].belowSlot = sampler2DIndex;
+	}
+
 	LayerID Renderer2D::AddOffscreenLayer(std::string name, uint32_t sampler2DIndex, Material* material)
 	{
 		return AddOffscreenLayer(name, sampler2DIndex, Vec2u(0u, 0u), material);
@@ -1141,8 +1161,40 @@ void main()
 		}
 	}
 
+	void Renderer2D::CopyBelow(RenderLayer& layer)
+	{
+		//The target the composites go into is bound (the window, its minimized stand-in,
+		//or a post target), its viewport the whole of it: copy that much.
+		GLint fbo = 0;
+		GLint viewport[4] = { 0, 0, 0, 0 };
+		glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &fbo);
+		glGetIntegerv(GL_VIEWPORT, viewport);
+		Vec2u size((unsigned int)viewport[2], (unsigned int)viewport[3]);
+		if (size.x == 0 || size.y == 0)
+			return;
+		if (!m_belowCopy)
+			m_belowCopy = makesptr<RenderTexture>(size);
+		else if (!(m_belowCopy->GetSize() == size))
+			m_belowCopy->SetSize(size);
+
+		//The window's letterbox scissor clips blits too: copy the whole target.
+		GLboolean scissor = glIsEnabled(GL_SCISSOR_TEST);
+		glDisable(GL_SCISSOR_TEST);
+		glBindFramebuffer(GL_READ_FRAMEBUFFER, (GLuint)fbo);
+		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, m_belowCopy->GetFramebufferId());
+		glBlitFramebuffer(viewport[0], viewport[1], viewport[0] + viewport[2], viewport[1] + viewport[3],
+			0, 0, viewport[2], viewport[3], GL_COLOR_BUFFER_BIT, GL_NEAREST);
+		glBindFramebuffer(GL_FRAMEBUFFER, (GLuint)fbo);
+		if (scissor)
+			glEnable(GL_SCISSOR_TEST);
+		m_belowCopy->BindTexture(layer.belowSlot);
+		GPU_PROFILE(Stamp("below", layer.name));
+	}
+
 	void Renderer2D::CompositeLayer(RenderLayer& layer)
 	{
+		if (layer.belowSlot != 0)
+			CopyBelow(layer);
 		if (layer.downsampled)
 			layer.downTarget->BindTexture(0);
 		else

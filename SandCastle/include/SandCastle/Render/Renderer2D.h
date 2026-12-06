@@ -94,6 +94,9 @@ namespace SandCastle
 		//through it: they composite straight onto the window after the chain, so
 		//they sit crisp on top of the post-processed scene (e.g. UI/HUD).
 		bool excludeFromPost = false;
+		//BindLayerBelow: the sampler slot the frame composited so far is copied to before
+		//this layer's composite. 0 = none.
+		uint32_t belowSlot = 0;
 		//AddOffscreenLayer with a size: the target keeps it (even-floored) through window
 		//resizes. {0, 0} = window-sized.
 		Vec2u fixedSize = { 0, 0 };
@@ -334,6 +337,20 @@ namespace SandCastle
 		/// @param layer LayerID whose depth texture should be exposed.
 		/// @param sampler2DIndex Texture unit (1..15) the depth texture will be bound to.
 		static void BindLayerDepth(LayerID layer, uint32_t sampler2DIndex);
+		/// @brief Let a layer's compositor read the frame composited so far: every layer
+		/// below it (composited before it), the window's own drawing and clear colour
+		/// included. Right before that layer's composite, the renderer copies the target
+		/// it composites into (the window, or the post chain's target) into a texture the
+		/// size of that target, bound at `sampler2DIndex` for this composite only. E.g. a
+		/// heat haze: sample it at an offset uv and write it where the haze is.
+		/// Opt-in per layer: layers that don't ask pay nothing; each one that asks costs
+		/// one full-target copy per frame it's composited (GPU profile: `below <layer>`).
+		/// Sample it by screen pixel: `texture(uTextures[i], gl_FragCoord.xy /
+		/// vec2(textureSize(uTextures[i], 0)))` (for a full-screen layer, its vTexCoords
+		/// are the same). Use a slot no offscreen layer or bound depth uses.
+		/// @param layer A visible layer (not the window, not offscreen).
+		/// @param sampler2DIndex Texture unit (1..15), or 0 to stop.
+		static void BindLayerBelow(LayerID layer, uint32_t sampler2DIndex);
 
 		/// @brief Set the space the layer take up on the screen,
 		/// @param screenSpace  normalized screen space (vector must be of size 4)
@@ -487,6 +504,10 @@ namespace SandCastle
 		//window-sized downTarget. False when it has nothing to do (composite the layer).
 		bool DownsampleArtLayer(RenderLayer& layer);
 		void SetArtLayerUnzoomThread(LayerID layer, ArtUnzoom mode);
+		//BindLayerBelow: copy the bound composite target into m_belowCopy and bind it at
+		//the layer's belowSlot. Called by CompositeLayer, before the layer's draw.
+		void CopyBelow(RenderLayer& layer);
+		void BindLayerBelowThread(LayerID layer, uint32_t sampler2DIndex);
 		void PostProcessPass();
 
 		//GPU particles (transform feedback). All run on the render thread.
@@ -564,6 +585,9 @@ namespace SandCastle
 		//Bit samplerIndex set for each bound depth whose layer was drawn into this frame,
 		//handed to every compositor declaring uLiveDepth. Built by BindAuxLayerTextures.
 		int m_liveDepthMask = 0;
+		//BindLayerBelow's copy of the composite target, shared by every layer that asks
+		//(their composites run one after the other). Made on first use.
+		sptr<RenderTexture> m_belowCopy = nullptr;
 		Material* m_defaultLayerMaterial;
 		//DownsampleArtLayer's box filter (compiled on first use) and its fullscreen quad.
 		Shader* m_boxDownShader = nullptr;

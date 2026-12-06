@@ -81,6 +81,8 @@ Defined in [Render/Renderer2D.h](../include/SandCastle/Render/Renderer2D.h). Eve
 | `Renderer2D::SetLayerMaterial(id, material)` | Swap the layer's compositing material at runtime. |
 | `Renderer2D::SetLayerHeight(id, height)` | Resize a fixed-height layer (on the render thread; an art layer stops following). |
 | `Renderer2D::SetArtLayerUnzoom(id, ArtUnzoom)` | What an art layer does below pxZoom 1: `Smooth` (default), `Sharp` or `Fixed` ([below](#art-layers-zoomed-out)). |
+| `Renderer2D::BindLayerDepth(id, slot)` | Every compositor can sample that layer's depth at `slot` (see below). |
+| `Renderer2D::BindLayerBelow(id, slot)` | That layer's compositor can sample the frame composited so far, every layer below it, at `slot` (0 stops it): [below](#reading-the-layers-below). |
 
 **Layer order is push order.** Layers cannot be removed once added.
 
@@ -97,6 +99,17 @@ Only art layers do this: a window-sized layer (`AddLayer`) has one pixel per scr
 Each layer draws into its own target. A target is cleared on the layer's first draw of the frame (quad batch, GPU particle pool, line or wire), not every frame, and a layer nothing drew into isn't composited. Offscreen layers and bound depths (`BindLayerDepth`) are sampled by every composite, drawn this frame or not, so one still holding an older frame is cleared right before the composites. Of the layers, only the window is cleared every frame.
 
 A bound depth whose layer nothing drew into reads 1.0 everywhere. A layer compositor that declares `uniform int uLiveDepth;` is handed, on every composite, a bitmask with bit `sampler2DIndex` set for each bound depth whose layer was drawn into this frame, so it can skip sampling the empty ones (`(uLiveDepth & (1 << slot)) != 0`). The renderer owns that uniform: it is never a material property.
+
+### Reading the layers below
+
+`Renderer2D::BindLayerBelow(layer, slot)` lets one layer's compositor read the frame composited so far: every layer composited before it (the layers pushed after it), the window layer's drawing and the clear colour. E.g. a heat haze: bend what's behind the flames. Right before that layer's composite, the renderer blits the target the composites go into (the window, its minimized stand-in, or the post chain's target, for a post-excluded layer the Scene result) into one window-sized copy (`m_belowCopy`, shared by every layer that asks, letterbox scissor ignored) and binds it at `slot` (1..15). Only that layer's composite gets it; a later one sees it still bound but stale.
+
+- Opt-in per layer: a layer that doesn't ask costs nothing. One that asks costs one copy of the whole target each frame it's composited (a layer nothing drew into isn't). GPU profile: `below <layer>`, before `composite <layer>`.
+- Sample it by screen pixel, `texture(uTextures[slot], gl_FragCoord.xy / vec2(textureSize(uTextures[slot], 0)))`: right for any layer, a zoomed-out art layer's downsampled copy, a `SetLayerScreenSpace` sub-rect and any window size. For a full-screen layer the layer quad's `vTexCoords` are the same uvs.
+- The copy is nearest-filtered and clamped, like layer targets. Write premultiplied colour, as every compositor: `vec4(bent * s, s)` replaces what's below in proportion to `s`.
+- Use a slot no offscreen layer or bound depth uses: the copy takes the unit for that composite.
+
+Sample: `Tests/src/HeatHazeTest.h` with `heat_haze.frag`.
 
 Constants in [Renderer2D.h](../include/SandCastle/Render/Renderer2D.h):
 - `MAX_TEXTURE_INDEX = 16` — texture units per batch (the GL 3.3 minimum, kept under GL 4.3+).

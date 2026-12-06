@@ -28,6 +28,8 @@ namespace SandCastle
 		sptr<Texture> GetTexture(float pixelPerUnit) const;
 		/// @brief GL name of the colour attachment (render thread; kept through resizes).
 		GLuint GetTextureId() const { return m_textureId; }
+		/// @brief GL name of the framebuffer (render thread; changes on SetSize).
+		GLuint GetFramebufferId() const { return m_frameBufferId; }
 		/// @brief The target's size in pixels.
 		Vec2u GetSize() const { return m_size; }
 	private:

@@ -50,6 +50,9 @@
     <ClInclude Include="src\ArtUnzoomTest.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\HeatHazeTest.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\LayerComputeTest.h">
       <Filter>Header Files</Filter>
     </ClInclude>
