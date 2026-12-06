@@ -154,6 +154,12 @@ inline void ImGuiCaptureTest()
 	ImGuiLoader::enabled = true;
 	ImGuiLoader::PublishCapture(false, false);
 
+	// #50: the Ui's own switch (the click gate itself needs a window: see qa.md for the by-hand steps).
+	Check(!Ui::IsPassThroughImGui(), "Ui skips clicks ImGui wants by default");
+	Ui::SetPassThroughImGui(true);
+	Check(Ui::IsPassThroughImGui(), "Ui pass-through switch");
+	Ui::SetPassThroughImGui(false);
+
 	if (failed == 0)
 		LOG_INFO("ImGuiCaptureTest: all {0} checks passed", passed);
 	else

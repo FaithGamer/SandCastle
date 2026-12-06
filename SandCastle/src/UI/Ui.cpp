@@ -54,11 +54,27 @@ namespace SandCastle
 			//Handle left click
 		case SDL_EVENT_MOUSE_BUTTON_DOWN:
 			if (event.button.button == SDL_BUTTON_LEFT)
+			{
+#ifdef SC_IMGUI
+				m_imGuiClick = !m_passThroughImGui && Inputs::ImGuiCapturesMouse();
+				if (m_imGuiClick)
+					return false;
+#endif
 				return OnClick(true);
+			}
 			break;
 		case SDL_EVENT_MOUSE_BUTTON_UP:
 			if (event.button.button == SDL_BUTTON_LEFT)
+			{
+#ifdef SC_IMGUI
+				if (m_imGuiClick)
+				{
+					m_imGuiClick = false;
+					return false;
+				}
+#endif
 				return OnClick(false);
+			}
 			break;
 		default:
 			break;
@@ -1413,6 +1429,16 @@ namespace SandCastle
 	bool Ui::IsClickIsSelect()
 	{
 		return Instance()->m_clickIsSelect;
+	}
+
+	void Ui::SetPassThroughImGui(bool passThrough)
+	{
+		Instance()->m_passThroughImGui = passThrough;
+	}
+
+	bool Ui::IsPassThroughImGui()
+	{
+		return Instance()->m_passThroughImGui;
 	}
 
 	void Ui::NavigateInDir(NavDir dir, bool pressed)

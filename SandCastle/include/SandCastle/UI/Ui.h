@@ -320,6 +320,12 @@ namespace SandCastle
 		static Vec2f ScreenToUi(Vec2f screenPos);
 		/// @brief Get the mouse UI position
 		static Vec2f MousePos();
+		/// @brief Dev builds (SC_IMGUI) only. Default false: a left click that ImGui wants (cursor over one of its
+		/// windows) is ignored by the Ui, and so is its release, wherever it lands. True: the Ui gets every click.
+		/// A button held before the cursor went over ImGui is still released. No effect in Distrib.
+		static void SetPassThroughImGui(bool passThrough);
+		/// @brief True if the Ui gets clicks even when ImGui wants them (see SetPassThroughImGui).
+		static bool IsPassThroughImGui();
 		static void RegisterHoverable(UiElem* elem);
 		static void ChangeFrame(UiCanvas* canvas, String frame);
 
@@ -414,6 +420,8 @@ namespace SandCastle
 		float m_selectorBlinkElapsed = 0.f;
 		bool m_selectorTextureValid = false;
 		bool m_clickIsSelect = false;
+		bool m_passThroughImGui = false;
+		bool m_imGuiClick = false; // the held left press went to ImGui: skip its release
 		bool m_selectorWasGamepadMode = false;
 	};
 	template<typename ...Ts>
