@@ -3,6 +3,10 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 6 Dec 2026 · #49 dropped (girlfriend withdrew it)
+girlfriend's flames are now a compute gas; its other particles don't need a draw order. It will ask again if dense
+smoke shimmers. Note: `2026-12-05-1550-request-girlfriend-particle-draw-order-withdrawn.md`.
+
 ## 5 Dec 2026 · #54 A compute dispatch samples an offscreen layer (girlfriend's request)
 `ComputeDispatch::Layer(unit, layer, [filter])` binds an offscreen layer's colour texture in a dispatch; it sees the
 layer as the previous frame drew it (compute stays first in the frame). `AddOffscreenLayer(name, slot, size)` makes a
