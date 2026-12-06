@@ -130,6 +130,14 @@ namespace SandCastle
 		/// drawing after the pass are always protected by a barrier of their own.
 		ComputeDispatch& NoBarrier();
 
+		/// @brief Time this dispatch on the GPU, in the profile's "compute <label>" section
+		/// (Renderer2D::GetGpuProfile), e.g. "air" or "gas" to see each sim's cost apart.
+		/// Dispatches sharing a label in a frame are summed; consecutive ones share one pair
+		/// of timestamps. The section is part of "compute" (the whole pass, which stays) and
+		/// marked GpuProfiler::Section::within. No label (the default) costs nothing.
+		/// Measured outside Distrib builds only, like the rest of the profile.
+		ComputeDispatch& Label(const String& label);
+
 	private:
 		friend class Compute;
 		friend ComputeRuntime;
@@ -159,6 +167,7 @@ namespace SandCastle
 		Vec3u m_count = { 1, 1, 1 };
 		bool m_threads = false;
 		bool m_barrier = true;
+		String m_label;
 		std::vector<Binding> m_bindings;
 		std::vector<Uniform> m_uniforms;
 	};
@@ -177,7 +186,8 @@ namespace SandCastle
 	/// Writes are dense uploads; no float atomics are offered.
 	///
 	/// GL objects are labelled with their names (RenderDoc). The GPU profiler shows the pass
-	/// as its "compute" section. Engine shutdown frees everything before the renderer goes.
+	/// as its "compute" section, and labelled dispatches (ComputeDispatch::Label) apart in
+	/// "compute <label>" sections. Engine shutdown frees everything before the renderer goes.
 	class Compute
 	{
 	public:

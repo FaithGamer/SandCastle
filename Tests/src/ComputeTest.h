@@ -18,7 +18,11 @@
 // - a snapshot stays the same through the frame, read from a job too;
 // - 30 frames without a camera (frames the renderer doesn't draw) still run the dispatches and
 //   bring their readbacks: compute is never dropped;
-// - a destroyed buffer's readbacks stop and its handle resets.
+// - a destroyed buffer's readbacks stop and its handle resets;
+// - #56: the main dispatch is labelled "grid" and a second sim, two dispatches labelled "grid b"
+//   (into buffers of their own), runs after it: in dev builds with ImGui on, the GPU profile
+//   (read in OnImGui) lists "compute" (the whole pass), then "compute grid" and "compute grid b",
+//   both marked `within`, with times that fit inside "compute". Pressing F1 (ImGui off) skips it.
 // Then it logs PASS/FAIL and closes by itself (see logfile.txt).
 
 namespace ComputeTests
@@ -54,6 +58,14 @@ namespace ComputeTests
 		SandCastle::ComputeShader* shader = nullptr;
 		SandCastle::ComputeBuffer input, output, temp;
 		SandCastle::ComputeTexture source, texOut;
+		SandCastle::ComputeBuffer outB;
+		SandCastle::ComputeTexture texB;
+		//#56: what OnImGui saw of the GPU profile.
+		int profilesSeen = 0;
+		bool labelsListed = false;
+		bool labelsWithin = true;
+		bool labelsInOrder = true;
+		bool labelsFit = true;
 		uint32_t tempId = 0;
 		int step = 0;
 		int frame = 0;
@@ -78,7 +90,7 @@ namespace ComputeTests
 		uint64_t heldTag = 0;
 		float heldFirst = 0.f;
 
-		int GetUsedMethod() override { return Updt | LateUpdt; }
+		int GetUsedMethod() override { return Updt | LateUpdt | ImGui; }
 
 		static float SourceAt(uint32_t x, uint32_t y)
 		{
@@ -100,6 +112,8 @@ namespace ComputeTests
 			output = Compute::CreateBuffer(N * sizeof(float), "test output");
 			source = Compute::CreateTexture(W, H, ComputeFormat::R32F, "test source");
 			texOut = Compute::CreateTexture(W, H, ComputeFormat::RGBA32F, "test out");
+			outB = Compute::CreateBuffer(N * sizeof(float), "test out b");
+			texB = Compute::CreateTexture(W, H, ComputeFormat::RGBA32F, "test out b");
 			Check(input.IsValid() && output.IsValid() && source.IsValid() && texOut.IsValid(), "handles are made at once");
 			Check(Compute::GetBufferSize(output) == N * sizeof(float), "a buffer knows its size");
 			Vec2u texSize = Compute::GetTextureSize(texOut);
@@ -141,7 +155,15 @@ namespace ComputeTests
 				Compute::Dispatch(ComputeDispatch(shader).Threads(W, H)
 					.Buffer(0, input).Buffer(1, output)
 					.Image(0, texOut, ComputeAccess::Write).Sampler(1, source)
-					.Set("uStep", step).Set("uSize", Vec2i((int)W, (int)H)));
+					.Set("uStep", step).Set("uSize", Vec2i((int)W, (int)H)).Label("grid"));
+				//#56: a second sim, two consecutive dispatches of one label (one span).
+				for (int i = 0; i < 2; i++)
+				{
+					Compute::Dispatch(ComputeDispatch(shader).Threads(W, H)
+						.Buffer(0, input).Buffer(1, outB)
+						.Image(0, texB, ComputeAccess::Write).Sampler(1, source)
+						.Set("uStep", step).Set("uSize", Vec2i((int)W, (int)H)).Label("grid b"));
+				}
 				Compute::ReadBuffer(output, (uint64_t)step);
 				Compute::ReadTexture(texOut, (uint64_t)step);
 
@@ -200,6 +222,42 @@ namespace ComputeTests
 				job.Wait();
 				if (!right)
 					jobReadRight = false;
+			}
+		}
+
+		//#56: the GPU profile (render thread, so here) lists one section per dispatch label.
+		void OnImGui() override
+		{
+			using namespace SandCastle;
+			const GpuProfiler::Profile& profile = Renderer2D::GetGpuProfile();
+			if (!profile.supported || profile.frames == 0 || (step >= kNoCameraFrom && step <= kNoCameraTo + 10))
+				return;
+			int compute = -1, grid = -1, gridB = -1;
+			for (int i = 0; i < (int)profile.sections.size(); i++)
+			{
+				const String& label = profile.sections[i].label;
+				if (label == "compute")
+					compute = i;
+				else if (label == "compute grid")
+					grid = i;
+				else if (label == "compute grid b")
+					gridB = i;
+			}
+			if (compute < 0 || grid < 0 || gridB < 0)
+				return; //not in yet (the first half second)
+			profilesSeen++;
+			labelsListed = true;
+			const auto& sections = profile.sections;
+			if (sections[compute].within || !sections[grid].within || !sections[gridB].within)
+				labelsWithin = false;
+			if (!(compute < grid && grid < gridB))
+				labelsInOrder = false;
+			if (sections[grid].ms < 0.f || sections[gridB].ms < 0.f
+				|| sections[grid].ms + sections[gridB].ms > sections[compute].ms * 1.01f + 0.001f)
+			{
+				labelsFit = false;
+				LOG_WARN("Compute test: compute {0} ms, grid {1} ms, grid b {2} ms.", sections[compute].ms,
+					sections[grid].ms, sections[gridB].ms);
 			}
 		}
 
@@ -283,6 +341,14 @@ namespace ComputeTests
 			Check(tempReadRight, "a range readback (offset, bytes) of a small buffer is right");
 			Check(tempGone, "a destroyed buffer resets its handle and loses its snapshot");
 			Check(Compute::ReadbacksInFlight() < 16, "readbacks don't pile up");
+#if defined(SC_IMGUI) && !defined(SANDCASTLE_DISTRIB)
+			//ImGui is on by default in dev builds (unless toggled off while the test ran).
+			Check(labelsListed, "the GPU profile lists \"compute grid\" and \"compute grid b\" (#56)");
+			Check(labelsWithin, "labelled sections are marked within, \"compute\" isn't");
+			Check(labelsInOrder, "labelled sections follow \"compute\", in dispatch order");
+			Check(labelsFit, "labelled sections' times fit inside \"compute\"");
+			LOG_INFO("Compute test: GPU profile checked {0} times.", profilesSeen);
+#endif
 			LOG_INFO("--Compute test suite: {0} passed, {1} failed--", passed, failed);
 		}
 	};
@@ -294,7 +360,7 @@ inline void ComputeTest()
 	using namespace ComputeTests;
 
 	Engine::Init();
-	LOG_INFO("--Compute test suite (#52)--");
+	LOG_INFO("--Compute test suite (#52, #56)--");
 	Systems::Push<ComputeTestSys>();
 	Engine::Launch();
 }

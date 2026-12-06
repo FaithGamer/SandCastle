@@ -557,6 +557,12 @@ namespace SandCastle
 		return *this;
 	}
 
+	ComputeDispatch& ComputeDispatch::Label(const String& label)
+	{
+		m_label = label;
+		return *this;
+	}
+
 	//------------------------------------------------------------------------------------
 	//Compute (recording side)
 
@@ -1170,8 +1176,18 @@ namespace SandCastle
 				wrote = false;
 			};
 
+#ifndef SANDCASTLE_DISTRIB
+		//Labelled dispatches are timed in spans of their own (ComputeDispatch::Label).
+		GpuProfiler& profiler = Renderer2D::Instance()->m_gpuProfiler;
+#endif
 		for (const Cmd& c : list->cmds)
 		{
+#ifndef SANDCASTLE_DISTRIB
+			if (c.type == CmdType::Dispatch && !list->dispatches[c.index].m_label.empty())
+				profiler.BeginSpan("compute", list->dispatches[c.index].m_label);
+			else
+				profiler.EndSpan();
+#endif
 			switch (c.type)
 			{
 			case CmdType::CreateBuffer:
@@ -1271,6 +1287,9 @@ namespace SandCastle
 			}
 		}
 
+#ifndef SANDCASTLE_DISTRIB
+		profiler.EndSpan();
+#endif
 		//Whatever reads the results next (drawing, sampling, vertex pulling) sees them.
 		if (dispatched)
 			glMemoryBarrier(GL_ALL_BARRIER_BITS);
