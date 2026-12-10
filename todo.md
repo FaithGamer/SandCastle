@@ -13,3 +13,8 @@ worker's brief is its task's full text plus that file's Decisions section. Engin
 
 ## Next up
 Requests from girlfriend. Engine-source items one at a time.
+- #66 Add or reload Textual keys at run time (`2026-12-10-2125-request-girlfriend-textual-runtime-keys.md`)
+  A way to add a Textual key or reload a textual file while the game runs: e.g. `Assets::SetTextual(lang, key, value)`,
+  or `.textual` files included in `Assets::HotReload` (F5 skips them today). girlfriend's dev tech tab writes new cells
+  into en_tech.textual and can't show them until a restart. Done when a key written at run time is found by
+  `Assets::HasTextual` / `Get<Textual>` in its language, with a /// @brief. Effort: medium
