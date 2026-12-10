@@ -3,10 +3,10 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
-## 10 Dec 2026 · #62 Show/hide a sprite entity (girlfriend's request)
-`SpriteRender::SetVisible` / `IsVisible` (default visible): SpriteRenderSystem skips hidden sprites before the
-batcher; Animators keep running. Sample Tests/src/SpriteVisibleTest.h. girlfriend told by the worker. Note:
-`2026-12-10-1200-worker-62.md`.
+## 10 Dec 2026 · #62 Show/hide a sprite: built, then removed (the user)
+`SpriteRender::SetVisible` was built (76df9485, efde0056), then reverted: the user judged the per-sprite bool check
+not worth it. The engine is as before #62. girlfriend told (SetSprite(nullptr) already skips drawing). Notes:
+`2026-12-10-1200-worker-62.md`, `2026-12-10-1230-worker-62.md`.
 
 ## 10 Dec 2026 · #61 Body inertia and angular impulse (girlfriend's request)
 DynamicBody::GetRotationalInertia, GetWorldCenterOfMass, GetLocalCenterOfMass, ApplyAngularImpulse,
