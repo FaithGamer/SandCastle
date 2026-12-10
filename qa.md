@@ -2,6 +2,12 @@
 
 Newest first. Only the planner writes this file.
 
+## #63 Post pass off
+- #63: in Tests main.cpp `#include "PostOffTest.h"` and call `PostOffTest();`, Debug. At start the "GPU sections"
+  window lists no `post ...` section and says "post target: unused". G turns greyscale on (HUD stays in colour,
+  `post post_grey.shader` appears), T a red tint over everything. Both off again: the post sections go within a second.
+- #63: girlfriend with the palette mode off: no `post palette_mode.shader` in the GPU profiler; at a run's end it shows.
+
 ## #61 Body inertia
 - #61: run the Tests physics suite (PhysicsTest): the "#61" checks pass (2x2 box inertia 2.67, an angular impulse
   equal to the inertia gives 1 rad/s, an impulse at a point moves and spins it, an angular impulse wakes a sleeper).

@@ -2,6 +2,8 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (10 Dec 2026) The post target stays allocated once used, even with every pass off (memory only); passes still can't be
+  added or removed after Engine::Launch: uIntensity 0 is the off switch (#63's note)
 - (6 Dec 2026) A layer compositor that divides by alpha, or an offscreen layer read as a mask by its alpha, sees no
   coverage where only additive light was drawn (#59's note)
 - (6 Dec 2026) BindLayerBelow's copy is nearest-filtered (sub-pixel haze offsets step by whole pixels); a slot shared

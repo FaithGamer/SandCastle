@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 10 Dec 2026 · #63 A scene post pass costs nothing while off (girlfriend's request)
+Renderer2D::Begin checks each post stage once a frame; a stage whose passes are all at uIntensity 0 is left out, and
+with both out the frame renders as with no chain (no post target, no pass, no full-window copy). Games with no post
+passes pay nothing new. Sample: Tests/src/PostOffTest.h. girlfriend told (reply sent by the planner). Note:
+`2026-12-10-1600-worker-63.md`.
+
 ## 10 Dec 2026 · #62 Show/hide a sprite: built, then removed (the user)
 `SpriteRender::SetVisible` was built (76df9485, efde0056), then reverted: the user judged the per-sprite bool check
 not worth it. The engine is as before #62. girlfriend told (SetSprite(nullptr) already skips drawing). Notes:

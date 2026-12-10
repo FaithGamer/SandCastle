@@ -87,3 +87,5 @@
   is archived.
 - (10 Dec 2026) Leftover folder from #62: `.claude/worktrees/fervent-engelbart-76cd62` (and its branch); delete once
   w62-sprite-show-hide is archived.
+- (10 Dec 2026) Leftover folder from #63: `.claude/worktrees/busy-williams-3b2902`; delete once w63-scene-pass-off
+  is archived.
