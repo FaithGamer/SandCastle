@@ -146,7 +146,7 @@ Shared by every game, at the repo root (`C:/dev/SandCastle`, one level up from t
 
 ### Components added by `Entity::CreateSprite` / `CreateAnimatedSprite`
 
-`CreateSprite` adds: `Transform`, `SpriteRender`. `CreateAnimatedSprite` also adds `Animator`. Hide/show a sprite without destroying it: `SpriteRender::SetVisible(false)` (skipped before the batcher; an Animator keeps advancing; sample: `Tests/src/SpriteVisibleTest.h`). See [docs/PATTERNS.md#ecs](docs/PATTERNS.md#ecs).
+`CreateSprite` adds: `Transform`, `SpriteRender`. `CreateAnimatedSprite` also adds `Animator`. See [docs/PATTERNS.md#ecs](docs/PATTERNS.md#ecs).
 
 ### Default systems pushed by `Engine::Init`
 
