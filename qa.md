@@ -2,6 +2,11 @@
 
 Newest first. Only the planner writes this file.
 
+## #60 Indirect dispatch
+- #60: in Tests main.cpp `#include "IndirectDispatchTest.h"` and call `IndirectDispatchTest();`, Debug: closes by
+  itself in ~2 s; logfile.txt ends "--Indirect dispatch test suite: N passed, 0 failed--", with 3 expected errors
+  just before "the 3 errors just above are expected", and PASS for the "compute liquid" profile check.
+
 ## #59 Additive sprites
 - #59: in Tests main.cpp `#include "AdditiveBlendTest.h"` and call `AdditiveBlendTest();`. Three orange halos over
   characters and four squares: each brightens what's behind (black square glows orange, red goes orange-yellow,

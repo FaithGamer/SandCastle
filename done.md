@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 10 Dec 2026 · #60 Indirect compute dispatch (girlfriend's request)
+`ComputeDispatch::Indirect(buffer, offset)`: group counts (3 uint32) that an earlier dispatch wrote into a compute
+buffer, run with glDispatchComputeIndirect after a command barrier; offset and size checked at Dispatch (error logged).
+Labels and the GPU profiler unchanged. Test: Tests/src/IndirectDispatchTest.h. girlfriend told by the worker. Note:
+`2026-12-10-1054-worker-60.md`.
+
 ## 6 Dec 2026 · #59 Per-material blend mode for sprites (girlfriend's request)
 `RenderOptions::SetBlend(BlendMode::Alpha | Additive)`, Alpha the default. Additive adds colour * alpha and keeps the
 layer's alpha (adds over the layers below when composited), writes no depth; each layer draws its Additive batches

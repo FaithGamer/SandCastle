@@ -81,3 +81,5 @@
   is archived.
 - (6 Dec 2026) Leftover folder from #59: `.claude/worktrees/festive-lewin-750311`; delete once w59-blend-mode is
   archived.
+- (10 Dec 2026) Leftover folder from #60: `.claude/worktrees/stoic-euclid-ae8f56` (branch gone); delete once
+  w60-indirect-dispatch is archived.
