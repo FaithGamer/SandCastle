@@ -83,3 +83,5 @@
   archived.
 - (10 Dec 2026) Leftover folder from #60: `.claude/worktrees/stoic-euclid-ae8f56` (branch gone); delete once
   w60-indirect-dispatch is archived.
+- (10 Dec 2026) Leftover folder from #61: `.claude/worktrees/charming-ishizaka-a4b729`; delete once w61-body-inertia
+  is archived.

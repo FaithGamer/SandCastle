@@ -3,6 +3,11 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 10 Dec 2026 · #61 Body inertia and angular impulse (girlfriend's request)
+DynamicBody::GetRotationalInertia, GetWorldCenterOfMass, GetLocalCenterOfMass, ApplyAngularImpulse,
+ApplyImpulseAt(impulse, worldPoint), all waking the body, in world units. Checks in PhysicsTest. girlfriend told (reply
+sent by the planner). Note: `2026-12-10-1200-worker-61.md`.
+
 ## 10 Dec 2026 · #60 Indirect compute dispatch (girlfriend's request)
 `ComputeDispatch::Indirect(buffer, offset)`: group counts (3 uint32) that an earlier dispatch wrote into a compute
 buffer, run with glDispatchComputeIndirect after a command barrier; offset and size checked at Dispatch (error logged).

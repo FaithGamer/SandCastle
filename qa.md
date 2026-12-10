@@ -2,6 +2,10 @@
 
 Newest first. Only the planner writes this file.
 
+## #61 Body inertia
+- #61: run the Tests physics suite (PhysicsTest): the "#61" checks pass (2x2 box inertia 2.67, an angular impulse
+  equal to the inertia gives 1 rad/s, an impulse at a point moves and spins it, an angular impulse wakes a sleeper).
+
 ## #60 Indirect dispatch
 - #60: in Tests main.cpp `#include "IndirectDispatchTest.h"` and call `IndirectDispatchTest();`, Debug: closes by
   itself in ~2 s; logfile.txt ends "--Indirect dispatch test suite: N passed, 0 failed--", with 3 expected errors
