@@ -107,6 +107,20 @@ namespace SandCastle
 		/// @brief Dispatch enough work groups to cover x * y * z invocations (rounded up to the
 		/// shader's local size: guard the edges in the GLSL). The default is 1 x 1 x 1 groups.
 		ComputeDispatch& Threads(uint32_t x, uint32_t y = 1, uint32_t z = 1);
+		/// @brief An indirect dispatch: the work group counts are read on the GPU, when the
+		/// dispatch runs, from `buffer` at byte `offset`: three uint32 (x, y, z) in a row, as
+		/// `uint x, y, z;` in a GLSL buffer block (glDispatchComputeIndirect). Use it when only
+		/// the GPU knows how much work there is (a live particle count): an earlier dispatch in
+		/// the same frame writes the counts (e.g. (count + 63) / 64, 1, 1), this one runs on
+		/// them, no readback, no stall. A barrier for command reads (GL_COMMAND_BARRIER_BIT) is
+		/// put before it, so the writer may even use NoBarrier. `offset` must be a multiple of
+		/// 4, and offset + 12 fit the buffer: else Compute::Dispatch logs an error and records
+		/// nothing. Counts of 0 run nothing; counts past GL_MAX_COMPUTE_WORK_GROUP_COUNT are
+		/// undefined (guard them in the writer). The shader's local size is NOT applied: the
+		/// buffer holds groups, not threads. Replaces Groups / Threads (the last one set wins).
+		/// The buffer may also be bound to the same dispatch (Buffer) to read the count back.
+		/// Labels and the GPU profiler work as for any dispatch.
+		ComputeDispatch& Indirect(ComputeBuffer buffer, size_t offset = 0);
 
 		/// @brief Bind a buffer to SSBO `binding`.
 		ComputeDispatch& Buffer(uint32_t binding, ComputeBuffer buffer);
@@ -194,6 +208,9 @@ namespace SandCastle
 		Vec3u m_count = { 1, 1, 1 };
 		bool m_threads = false;
 		bool m_barrier = true;
+		bool m_isIndirect = false; //Indirect: the group counts come from m_indirect
+		uint32_t m_indirect = 0; //a ComputeBuffer id
+		size_t m_indirectOffset = 0;
 		String m_label;
 		std::vector<Binding> m_bindings;
 		std::vector<Uniform> m_uniforms;

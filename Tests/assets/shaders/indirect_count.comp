@@ -1,0 +1,42 @@
+#version 430
+
+// Item #60 (IndirectDispatchTest.h): writes the group counts of the indirect dispatches.
+// uMode 0 (Threads(uCapacity)): clears the outputs to a sentinel; thread 0 picks the step's live
+//   count (only here, on the GPU: 0 every 10th step), resets the counters and writes the counts
+//   (ceil(count / 64), 1, 1) at uints 4..6 of Args (byte offset 16).
+// uMode 1 (Groups(1)): thread 0 writes (uStep % 5 + 1, 2, 1) at uints 0..2 of Args.
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(std430, binding = 0) buffer State { uint ran; uint count; uint ran2; uint pad; uint outValues[]; };
+layout(std430, binding = 1) writeonly buffer Args { uint args[]; };
+
+uniform uint uStep;
+uniform uint uMode;
+uniform uint uCapacity;
+
+void main()
+{
+	uint i = gl_GlobalInvocationID.x;
+	if (uMode == 1u)
+	{
+		if (i == 0u)
+		{
+			args[0] = uStep % 5u + 1u;
+			args[1] = 2u;
+			args[2] = 1u;
+		}
+		return;
+	}
+	if (i < uCapacity)
+		outValues[i] = 0xFFFFFFFFu;
+	if (i == 0u)
+	{
+		uint c = (uStep % 10u == 0u) ? 0u : (uStep * 37u) % 900u + 1u;
+		count = c;
+		ran = 0u;
+		ran2 = 0u;
+		args[4] = (c + 63u) / 64u;
+		args[5] = 1u;
+		args[6] = 1u;
+	}
+}

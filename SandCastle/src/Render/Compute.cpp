@@ -493,6 +493,7 @@ namespace SandCastle
 	{
 		m_count = { x, y, z };
 		m_threads = false;
+		m_isIndirect = false;
 		return *this;
 	}
 
@@ -500,6 +501,16 @@ namespace SandCastle
 	{
 		m_count = { x, y, z };
 		m_threads = true;
+		m_isIndirect = false;
+		return *this;
+	}
+
+	ComputeDispatch& ComputeDispatch::Indirect(ComputeBuffer buffer, size_t offset)
+	{
+		m_isIndirect = true;
+		m_indirect = buffer.id;
+		m_indirectOffset = offset;
+		m_threads = false;
 		return *this;
 	}
 
@@ -849,7 +860,29 @@ namespace SandCastle
 		}
 		if (!CheckDispatch(s, dispatch, dispatch.m_shader, bindings))
 			return;
-		if (dispatch.m_count.x == 0 || dispatch.m_count.y == 0 || dispatch.m_count.z == 0)
+		if (dispatch.m_isIndirect)
+		{
+			//Three uint32 (x, y, z) at the offset, 4-byte aligned (glDispatchComputeIndirect).
+			const ObjectInfo* info = FindInfo(s, dispatch.m_indirect, false);
+			const String name = dispatch.m_shader->GetName();
+			if (!info)
+			{
+				LOG_ERROR("Compute::Dispatch {0}: its indirect buffer {1} doesn't exist.", name, dispatch.m_indirect);
+				return;
+			}
+			if (dispatch.m_indirectOffset % 4 != 0)
+			{
+				LOG_ERROR("Compute::Dispatch {0}: indirect offset {1} isn't a multiple of 4.", name, dispatch.m_indirectOffset);
+				return;
+			}
+			if (dispatch.m_indirectOffset > info->bytes || info->bytes - dispatch.m_indirectOffset < 12)
+			{
+				LOG_ERROR("Compute::Dispatch {0}: indirect buffer {1} ({2} bytes) is too small for 12 bytes of group counts at offset {3}.",
+					name, dispatch.m_indirect, info->bytes, dispatch.m_indirectOffset);
+				return;
+			}
+		}
+		else if (dispatch.m_count.x == 0 || dispatch.m_count.y == 0 || dispatch.m_count.z == 0)
 			return; //nothing to run
 		CommandList& list = s.lists[s.record];
 		Cmd c;
@@ -1175,6 +1208,18 @@ namespace SandCastle
 				return false;
 			}
 		}
+		GLuint indirectGL = 0;
+		if (d.m_isIndirect)
+		{
+			auto it = s.gpu.find(d.m_indirect);
+			if (it == s.gpu.end() || it->second.texture)
+			{
+				LogOnce("missing " + std::to_string(d.m_indirect), "Compute dispatch of " + shader->GetName()
+					+ " reads its group counts from buffer " + std::to_string(d.m_indirect) + ", which no longer exists: skipped.");
+				return false;
+			}
+			indirectGL = it->second.gl;
+		}
 
 		glUseProgram(shader->m_program);
 		for (auto& b : d.m_bindings)
@@ -1273,15 +1318,27 @@ namespace SandCastle
 			}
 		}
 
-		Vec3u groups = d.m_count;
-		if (d.m_threads)
+		if (d.m_isIndirect)
 		{
-			const Vec3u local = shader->m_renderLocalSize;
-			groups.x = (groups.x + local.x - 1) / std::max(1u, local.x);
-			groups.y = (groups.y + local.y - 1) / std::max(1u, local.y);
-			groups.z = (groups.z + local.z - 1) / std::max(1u, local.z);
+			//The counts were written by an earlier dispatch, maybe one with NoBarrier: make its
+			//writes visible to the command read. Uploads (glCopyBufferSubData) need nothing.
+			glMemoryBarrier(GL_COMMAND_BARRIER_BIT);
+			glBindBuffer(GL_DISPATCH_INDIRECT_BUFFER, indirectGL);
+			glDispatchComputeIndirect((GLintptr)d.m_indirectOffset);
+			glBindBuffer(GL_DISPATCH_INDIRECT_BUFFER, 0);
 		}
-		glDispatchCompute(groups.x, groups.y, groups.z);
+		else
+		{
+			Vec3u groups = d.m_count;
+			if (d.m_threads)
+			{
+				const Vec3u local = shader->m_renderLocalSize;
+				groups.x = (groups.x + local.x - 1) / std::max(1u, local.x);
+				groups.y = (groups.y + local.y - 1) / std::max(1u, local.y);
+				groups.z = (groups.z + local.z - 1) / std::max(1u, local.z);
+			}
+			glDispatchCompute(groups.x, groups.y, groups.z);
+		}
 		if (d.m_barrier)
 		{
 			glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT
