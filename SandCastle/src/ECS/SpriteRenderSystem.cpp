@@ -45,7 +45,7 @@ namespace SandCastle
 			return;
 		group.each([&](Entity e, SpriteRender& sprite, Transform& tr)
 			{
-				if (sprite.GetSprite() == nullptr)
+				if (!sprite.IsVisible() || sprite.GetSprite() == nullptr)
 					return;
 				renderer->PushQuad(MakeQuadRenderDataFromSpriteRender(&sprite, &tr));
 			});
