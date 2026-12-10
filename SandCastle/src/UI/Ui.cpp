@@ -610,7 +610,10 @@ namespace SandCastle
 		button->size.x = button->label.size.x + button->context.padding.x * 2;
 		button->size.y = button->label.size.y + button->context.padding.y * 2;
 
-		ASSERT_LOG_ERROR((button->context.frameIdle != nullptr), "Trying to create a button without at least a frame idle context.");
+		if (button->context.frameIdle == nullptr)
+		{
+			LOG_ERROR("Ui::Button \"{0}\": no idle frame template (Ui::SetButtonFrame with a texture made by Ui::MakeFrameTemplate). Drawn without a frame.", String(utf8));
+		}
 		button->frameIdle = UiFrame(
 			button->context.frameIdle,
 			i->m_context.material,
@@ -759,12 +762,18 @@ namespace SandCastle
 		loadBar->goal = goal;
 		loadBar->current = current;
 
-		ASSERT_LOG_ERROR((loadBar->context.frameContour != nullptr), "Trying to create a LoadBar without at least a contour frame context.");
+		if (loadBar->context.frameContour == nullptr)
+		{
+			LOG_ERROR("Ui::LoadBar: no contour frame template (Ui::SetLoadBarFrameContour with a texture made by Ui::MakeFrameTemplate). Drawn without a contour.");
+		}
 		loadBar->frameContour = UiFrame(
 			loadBar->context.frameContour,
 			i->m_context.material,
 			i->m_context.layer);
-		ASSERT_LOG_ERROR((loadBar->context.frameFilling != nullptr), "Trying to create a LoadBar without at least a filling frame context.");
+		if (loadBar->context.frameFilling == nullptr)
+		{
+			LOG_ERROR("Ui::LoadBar: no filling frame template (Ui::SetLoadBarFrameFilling with a texture made by Ui::MakeFrameTemplate). Drawn without a filling.");
+		}
 		loadBar->frameFilling = UiFrame(
 			loadBar->context.frameFilling,
 			i->m_context.material,
@@ -1266,7 +1275,7 @@ namespace SandCastle
 		auto it = i->m_frameTemplates.find(frame);
 		if (it == i->m_frameTemplates.end())
 		{
-			LOG_ERROR("Ui::SetFrame, the frame template {0}, doesn't exists.", frame);
+			LOG_ERROR("Ui::ChangeFrame: no frame template for texture \"{0}\" (call Ui::MakeFrameTemplate(\"{0}\") first). Frame left as it was.", frame);
 			return;
 		}
 		// The new template wears the old frame's tint (UiCanvas::SetFrameColor).
@@ -1360,7 +1369,7 @@ namespace SandCastle
 		auto it = m_frameTemplates.find(texture);
 		if (it == m_frameTemplates.end())
 		{
-			LOG_ERROR("Ui::SetFrame, the frame template {0}, doesn't exists.", texture);
+			LOG_ERROR("Ui::SetFrame: no frame template for texture \"{0}\" (call Ui::MakeFrameTemplate(\"{0}\") first). Widgets built without a frame draw none.", texture);
 			return;
 		}
 		*frame = &it->second;

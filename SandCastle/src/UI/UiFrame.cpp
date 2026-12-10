@@ -47,6 +47,11 @@ namespace SandCastle
 
 			String spriteName = texture + y + x;
 			auto sprite = Assets::Get<Sprite>(spriteName);
+			if (sprite == nullptr)
+			{
+				tex.emplace_back(nullptr);
+				continue;
+			}
 			auto subTexture = Renderer2D::CreateSubTexture(sprite->GetTexture(), sprite->GetTextureRect());
 			subTexture->SetWrapping(TextureWrapping::Repeat);
 			tex.emplace_back(subTexture);
@@ -163,9 +168,21 @@ namespace SandCastle
 			String spriteName = texture + y + x;
 			templ.cornerSpr.emplace_back(Assets::Get<Sprite>(spriteName));
 		}
+		if (!templ.IsValid())
+		{
+			LOG_ERROR("UiFrame::MakeTemplate: frame texture \"{0}\" is missing or isn't a 3x3 spritesheet; frames using it draw nothing.", texture);
+		}
 	}
 	Vec2f UiFrame::Update(UiElem* elem, float z)
 	{
+		// No template (Ui::SetFrame named a missing one) or a broken one: draw nothing.
+		// Checked here, on rebuilds only, never per frame.
+		if (templ == nullptr || !templ->IsValid())
+		{
+			if (root.Valid())
+				root.Destroy();
+			return elem->GetSize();
+		}
 		//Dimensions
 		Vec2f sDim = templ->cornerSpr[0]->GetDimensions();
 		if (root.Valid())

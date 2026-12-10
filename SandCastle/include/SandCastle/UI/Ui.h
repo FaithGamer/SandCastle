@@ -118,6 +118,8 @@ namespace SandCastle
 		/// @brief Checkbox optionally bound to an external bool*.
 		static UiCheckbox* Checkbox(bool* value = nullptr);
 		/// @brief Progress bar widget. `current` and `goal` set the initial value.
+		/// With no contour or filling frame template (the texture given to SetLoadBarFrame*
+		/// was never made by MakeFrameTemplate), it logs which is missing and draws without it.
 		static UiLoadBar* LoadBar(Vec2f size, double goal = 1.0, double current = 0.0);
 		/// @brief Close the canvas opened by the most recent Begin().
 		static void End();
@@ -178,7 +180,9 @@ namespace SandCastle
 		/// Set the layer that will be used for ui creation
 		static void SetLayer(LayerID layer);
 		/// @brief Context setting.
-		/// Set the frame that will be used for canvas creation
+		/// Set the frame that will be used for canvas creation.
+		/// Every Set*Frame* logs the texture's name when it has no frame template
+		/// (Ui::MakeFrameTemplate) and keeps the previous one; a widget with none draws no frame.
 		static void SetCanvasFrame(String texture);
 		/// @brief Context setting.
 		/// Set the padding for  canvas creation

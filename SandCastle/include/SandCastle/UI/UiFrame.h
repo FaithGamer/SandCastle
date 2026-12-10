@@ -47,6 +47,16 @@ namespace SandCastle
 			bool fixedStep = false;
 			std::vector<Sprite*> cornerSpr;
 			std::vector<Texture*> repeatTex;
+			/// @brief True when every corner sprite and border texture loaded. A frame whose
+			/// template isn't valid draws nothing (checked when it's rebuilt, not per frame).
+			bool IsValid() const
+			{
+				if (cornerSpr.size() != 4 || repeatTex.size() != 5)
+					return false;
+				for (auto s : cornerSpr) if (s == nullptr) return false;
+				for (auto t : repeatTex) if (t == nullptr) return false;
+				return true;
+			}
 		};
 
 	public:
@@ -79,6 +89,7 @@ namespace SandCastle
 		/// @brief The tint and alpha the slices wear (opaque white by default).
 		inline Color GetColor() const { return color; }
 		/// @brief Recompute the frame geometry to fit `elem` at depth z.
+		/// A null or invalid template draws nothing and returns the element's size (no crash).
 		Vec2f Update(UiElem* elem, float z);
 	public:
 		Entity root;
