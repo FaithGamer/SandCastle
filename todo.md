@@ -10,6 +10,8 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
+- #62 Remove SpriteRender::SetVisible (the user: one bool check too much); the #62 worker reverts it and tells
+  girlfriend. Effort: low
 
 ## Next up
 Requests from girlfriend. Engine-source items one at a time.
