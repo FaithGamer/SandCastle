@@ -289,6 +289,22 @@ namespace SandCastle
 		void SetAngularDamping(float damping);
 		/// @brief Mass computed from the colliders.
 		float GetMass() const;
+		/// @brief Rotational inertia about the center of mass (b2Body_GetRotationalInertia), in
+		/// mass * world units^2, from the colliders (density 1). Angular velocity change in radians/s =
+		/// angular impulse / inertia. 0 for a body without colliders or with SetFixedRotation.
+		float GetRotationalInertia() const;
+		/// @brief Center of mass in world units, in Box2D's plane like GetPosition (b2Body_GetWorldCenterOfMass).
+		Vec2f GetWorldCenterOfMass() const;
+		/// @brief Center of mass relative to the body's origin, unrotated (b2Body_GetLocalCenterOfMass).
+		Vec2f GetLocalCenterOfMass() const;
+		/// @brief Apply an instant angular impulse (b2Body_ApplyAngularImpulse), in mass * units^2 / s,
+		/// counter-clockwise positive: angular velocity changes by impulse / GetRotationalInertia()
+		/// radians per second (GetAngularVelocity reads degrees). Wakes the body.
+		void ApplyAngularImpulse(float impulse);
+		/// @brief Apply an instant impulse at a world point (b2Body_ApplyLinearImpulse), in mass * units / s:
+		/// changes the velocity by impulse / mass and, off the center of mass, the spin too. The point
+		/// is in world units, in Box2D's plane like GetPosition. Wakes the body.
+		void ApplyImpulseAt(Vec2f impulse, Vec2f worldPoint);
 		/// @brief Sleep threshold in units per second (b2Body_SetSleepThreshold): slower than this for
 		/// half a second, the body may sleep, with the rest of its island (a pile of touching bodies
 		/// sleeps whole or not at all). Default Physics::GetDefaultSleepThreshold(): Box2D's

@@ -919,6 +919,26 @@ inline void PhysicsTest()
 				"point velocity above a CCW spin goes left");
 		}
 
+		//Inertia and angular impulses (#61): a 2x2 box, density 1: mass 4, inertia 4 * (4 + 4) / 12
+		{
+			DynamicBody box(Vec2f(1100.f, 0.f));
+			box.AddCollider(makesptr<Box2D>(2.f, 2.f));
+			box.SetGravityScale(0.f);
+			float inertia = box.GetRotationalInertia();
+			Check(Approx(inertia, 4.f * 8.f / 12.f, 0.01f), "GetRotationalInertia of a 2x2 box is m(w2+h2)/12");
+			Check(Approx(box.GetWorldCenterOfMass(), Vec2f(1100.f, 0.f), 0.001f), "center of mass of a box is its center");
+			box.ApplyAngularImpulse(inertia);
+			Check(Approx(box.GetAngularVelocity(), Math::Degrees(1.f), 0.01f), "angular impulse = inertia gives 1 rad/s");
+			box.SetAngularVelocity(0.f);
+			box.ApplyImpulseAt(Vec2f(0.f, 4.f), Vec2f(1101.f, 0.f));
+			Check(Approx(box.GetVelocity(), Vec2f(0.f, 1.f), 0.001f), "impulse at a point moves the body by impulse / mass");
+			Check(Approx(box.GetAngularVelocity(), Math::Degrees(4.f / inertia), 0.01f),
+				"impulse right of center pushing up spins it CCW by r x p / inertia");
+			box.SetAwake(false);
+			box.ApplyAngularImpulse(1.f);
+			Check(box.IsAwake(), "an angular impulse wakes the body");
+		}
+
 		//GetContacts (#48): the bodies a body touches, the normal toward them and the points, world or body frame
 		{
 			Physics::SetGravity(Vec2f(0, -10));

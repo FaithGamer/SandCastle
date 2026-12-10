@@ -526,6 +526,41 @@ namespace SandCastle
 		return b2Body_GetMass(m_bodyId);
 	}
 
+	float DynamicBody::GetRotationalInertia() const
+	{
+		if (B2_IS_NULL(m_bodyId))
+			return 0.f;
+		return b2Body_GetRotationalInertia(m_bodyId);
+	}
+
+	Vec2f DynamicBody::GetWorldCenterOfMass() const
+	{
+		if (B2_IS_NULL(m_bodyId))
+			return Vec2f(0, 0);
+		return b2Body_GetWorldCenterOfMass(m_bodyId);
+	}
+
+	Vec2f DynamicBody::GetLocalCenterOfMass() const
+	{
+		if (B2_IS_NULL(m_bodyId))
+			return Vec2f(0, 0);
+		return b2Body_GetLocalCenterOfMass(m_bodyId);
+	}
+
+	void DynamicBody::ApplyAngularImpulse(float impulse)
+	{
+		if (B2_IS_NULL(m_bodyId))
+			return;
+		b2Body_ApplyAngularImpulse(m_bodyId, impulse, true);
+	}
+
+	void DynamicBody::ApplyImpulseAt(Vec2f impulse, Vec2f worldPoint)
+	{
+		if (B2_IS_NULL(m_bodyId))
+			return;
+		b2Body_ApplyLinearImpulse(m_bodyId, impulse, worldPoint, true);
+	}
+
 	void DynamicBody::SetSleepThreshold(float unitsPerSecond)
 	{
 		if (B2_IS_NULL(m_bodyId))
