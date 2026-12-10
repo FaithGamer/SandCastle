@@ -2,6 +2,11 @@
 
 Newest first. Only the planner writes this file.
 
+## #65 Error count off
+- #65: in girlfriend (once it sets `showErrorCount = false`), Debug: log an error (e.g. a missing sprite name): no red
+  count in the top-right corner; logfile.txt still has the error.
+- #65: in madman, Debug, same error: the red count still shows (default on).
+
 ## #64 Missing frame template
 - #64: in girlfriend, comment out the Ui::MakeFrameTemplate call for the run timer bar's texture and start a run: no
   crash, the bar draws without that frame, and logfile.txt says `no frame template for texture "<name>"`. Put it back:

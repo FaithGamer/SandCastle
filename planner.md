@@ -91,3 +91,5 @@
   is archived.
 - (10 Dec 2026) Leftover folder from #64: `.claude/worktrees/zealous-wright-f140ce` (and its branch); delete once
   w64-loadbar-frame is archived.
+- (10 Dec 2026) Leftover folder from #65: `.claude/worktrees/exciting-haibt-3ecc2d`; delete once w65-error-count-off
+  is archived.
