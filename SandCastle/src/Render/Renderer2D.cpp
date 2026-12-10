@@ -3,6 +3,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include "SandCastle/Render/Renderer2D.h"
 #include "SandCastle/Core/Log.h"
+#include <atomic>
 #include "SandCastle/Render/RenderTarget.h"
 #include "SandCastle/Render/RenderTexture.h"
 #include "SandCastle/Render/Shader.h"
@@ -47,6 +48,7 @@ namespace SandCastle
 	//("3 errors, see logfile.txt"), so a broken asset name can't go unnoticed in the log.
 	//Drawn on ImGui's foreground list: above every ImGui window, and even with the F10
 	//overlay hidden.
+	static std::atomic<bool> s_errorCountShown{ true };
 	static void DrawErrorCount(int errors)
 	{
 		char text[64];
@@ -717,7 +719,7 @@ void main()
 		CaptureScreenshots();
 
 #ifdef SC_IMGUI
-		const int errors = Log::ErrorCount();
+		const int errors = s_errorCountShown.load(std::memory_order_relaxed) ? Log::ErrorCount() : 0;
 		const bool imGuiEnabled = ImGuiLoader::enabled;
 		if (imGuiEnabled || errors > 0)
 		{
@@ -2075,5 +2077,23 @@ void main()
 		}
 		if (depthSaved && depthTest)
 			glEnable(GL_DEPTH_TEST);
+	}
+
+	void Renderer2D::SetErrorCountShown(bool shown)
+	{
+#ifdef SC_IMGUI
+		s_errorCountShown.store(shown, std::memory_order_relaxed);
+#else
+		(void)shown;
+#endif
+	}
+
+	bool Renderer2D::IsErrorCountShown()
+	{
+#ifdef SC_IMGUI
+		return s_errorCountShown.load(std::memory_order_relaxed);
+#else
+		return false;
+#endif
 	}
 }

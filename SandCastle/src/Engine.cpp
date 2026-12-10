@@ -62,6 +62,7 @@ namespace SandCastle
 		Window::SetFullScreen(settings.fullscreen);
 		LOG_INFO("Initializing context...");
 		Renderer2D::Instance()->Init();
+		Renderer2D::SetErrorCountShown(settings.showErrorCount);
 		LoadingScreen::Begin(settings.loadingScreen);
 		LOG_INFO("Initializing audio...");
 		Audio::Instance()->Init();

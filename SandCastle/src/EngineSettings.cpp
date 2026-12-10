@@ -35,6 +35,9 @@ namespace SandCastle
 		int64_t jobs = 0;
 		if (settings.TryGet<int64_t>("job_threads", jobs))
 			jobThreads = jobs > 0 ? (int)jobs : 0;
+		bool showErrors = true;
+		if (settings.TryGet<bool>("show_error_count", showErrors))
+			showErrorCount = showErrors;
 		//Optional: missing keys keep the defaults (physics on, 60 Hz)
 		bool physicsOn = true;
 		if (settings.TryGet<bool>("physics", physicsOn))
@@ -71,6 +74,7 @@ namespace SandCastle
 		s["default_lang"] = defaultLang;
 		s["asset_folder"] = assetFolder;
 		s["job_threads"] = jobThreads;
+		s["show_error_count"] = showErrorCount;
 		s["physics"] = physics;
 		s["physics_step_hz"] = physicsStepRate;
 		s["physics_workers"] = physicsWorkers;

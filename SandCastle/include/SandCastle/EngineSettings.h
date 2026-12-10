@@ -37,6 +37,10 @@ namespace SandCastle
 		/// Job pool threads (JSON "job_threads"). 0 = automatic: cores - 2, at least 1, at most 16.
 		/// A value set here may go above 16.
 		int jobThreads = 0;
+		/// Red "N errors, see logfile.txt" in the window's top-right corner in Debug and Release
+		/// (JSON "show_error_count", default true). False: never drawn; the count and the log stay.
+		/// Same as Renderer2D::SetErrorCountShown.
+		bool showErrorCount = true;
 		/// Physics on (JSON "physics", default true). False: no Box2D world, no
 		/// PhysicsSystem; Physics calls and new Bodies log one error and do nothing.
 		/// For games that don't use physics.

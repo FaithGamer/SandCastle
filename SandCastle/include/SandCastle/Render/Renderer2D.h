@@ -244,6 +244,12 @@ namespace SandCastle
 		/// @brief Queue one particle into a GPU pool for the next frame. Cheap; main-thread only.
 		/// Dropped if that frame isn't drawn (minimized window, no camera).
 		static void EmitGpuParticle(GpuParticleSystemId id, const GpuParticleSpawn& spawn);
+		/// @brief Show or hide the red "N errors, see logfile.txt" in the window's top-right corner
+		/// (Debug and Release; Distrib never draws it). Default shown. Hidden: nothing is drawn, the
+		/// count (Log::ErrorCount) and the log stay. Also EngineSettings::showErrorCount.
+		static void SetErrorCountShown(bool shown);
+		/// @brief Whether the on-screen error count is shown (see SetErrorCountShown).
+		static bool IsErrorCountShown();
 		/// @brief Free a GPU particle pool. Blocks until the render thread releases its GL objects.
 		static void DestroyGpuParticleSystem(GpuParticleSystemId id);
 		/// @brief Live-tweak a GPU pool's simulation/look. Cheap, main-thread, takes effect next frame.
