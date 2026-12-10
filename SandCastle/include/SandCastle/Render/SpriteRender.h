@@ -27,21 +27,6 @@ namespace SandCastle
 		/// @brief Override the render layer this sprite is drawn on.
 		void SetLayer(LayerID Layer);
 
-		/// @brief Hide or show the sprite without destroying the entity. A hidden sprite is skipped by
-		/// SpriteRenderSystem before it reaches the batcher (no quad pushed, no cost there). Everything else
-		/// keeps running: an Animator still advances frames (shown again, it's on the current frame), and
-		/// Transform, physics and other components are untouched. Visible by default.
-		inline void SetVisible(bool visible)
-		{
-			m_visible = visible;
-		}
-
-		/// @brief True unless hidden with SetVisible(false).
-		inline bool IsVisible() const
-		{
-			return m_visible;
-		}
-
 		inline Sprite* GetSprite() const
 		{
 			return m_sprite;
@@ -70,7 +55,6 @@ namespace SandCastle
 	protected:
 		MaterialID m_material = 0;
 		Sprite* m_sprite;
-		bool m_visible = true;
 
 	};
 }
