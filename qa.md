@@ -2,6 +2,12 @@
 
 Newest first. Only the planner writes this file.
 
+## #64 Missing frame template
+- #64: in girlfriend, comment out the Ui::MakeFrameTemplate call for the run timer bar's texture and start a run: no
+  crash, the bar draws without that frame, and logfile.txt says `no frame template for texture "<name>"`. Put it back:
+  the bar looks as before.
+- #64: buttons and canvases in madman/girlfriend look unchanged.
+
 ## #63 Post pass off
 - #63: in Tests main.cpp `#include "PostOffTest.h"` and call `PostOffTest();`, Debug. At start the "GPU sections"
   window lists no `post ...` section and says "post target: unused". G turns greyscale on (HUD stays in colour,

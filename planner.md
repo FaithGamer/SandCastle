@@ -89,3 +89,5 @@
   w62-sprite-show-hide is archived.
 - (10 Dec 2026) Leftover folder from #63: `.claude/worktrees/busy-williams-3b2902`; delete once w63-scene-pass-off
   is archived.
+- (10 Dec 2026) Leftover folder from #64: `.claude/worktrees/zealous-wright-f140ce` (and its branch); delete once
+  w64-loadbar-frame is archived.

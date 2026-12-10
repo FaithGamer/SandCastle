@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 10 Dec 2026 · #64 A missing frame template no longer crashes UI widgets (girlfriend's request)
+UiFrame::Update draws nothing when its template is null or incomplete, so LoadBar, Button and canvas frames can't crash
+on a missing template (checked on rebuilds only, never per frame). Ui::SetFrame/ChangeFrame/LoadBar/Button logs name
+the missing texture and say to call MakeFrameTemplate; MakeTemplate logs a texture missing or not a 3x3 sheet.
+girlfriend told (reply sent by the planner). Note: `2026-12-10-1700-worker-64.md`.
+
 ## 10 Dec 2026 · #63 A scene post pass costs nothing while off (girlfriend's request)
 Renderer2D::Begin checks each post stage once a frame; a stage whose passes are all at uIntensity 0 is left out, and
 with both out the frame renders as with no chain (no post target, no pass, no full-window copy). Games with no post
