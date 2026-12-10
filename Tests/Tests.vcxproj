@@ -61,6 +61,7 @@
     <ClInclude Include="src\SimTextureTest.h" />
     <ClInclude Include="src\ArtUnzoomTest.h" />
     <ClInclude Include="src\HeatHazeTest.h" />
+    <ClInclude Include="src\PostOffTest.h" />
     <ClInclude Include="src\AdditiveBlendTest.h" />
     <ClInclude Include="src\IndirectDispatchTest.h" />
     <ClInclude Include="src\LayerComputeTest.h" />

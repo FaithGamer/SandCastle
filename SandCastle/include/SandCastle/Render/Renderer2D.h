@@ -377,6 +377,13 @@ namespace SandCastle
 		/// Add appends one pass to the given stage; Clear empties both stages.
 		/// A pass whose material has a float uIntensity uniform at exactly 0 is skipped
 		/// for the frame, so at zero intensity a pass must leave the image unchanged.
+		/// That is how a pass is switched off: while every pass of both stages is at 0,
+		/// the frame renders straight to the window as if there were no chain (no post
+		/// target, no clear of it, no pass, no full-window copy). A stage whose passes are
+		/// all at 0 is left out the same way (a Frame stage all at 0: the Scene stage ends
+		/// on the window, the UI composited on top). So a pass used now and then (a mode, a
+		/// transition) is added once at start-up at uIntensity 0 and costs nothing until
+		/// it's raised. Checked once a frame, on the render thread (Material::SetFloat).
 		static void SetPostProcessMaterial(Material* material, PostStage stage = PostStage::Scene);
 		static void AddPostProcessMaterial(Material* material, PostStage stage = PostStage::Scene);
 		static void ClearPostProcessMaterials();
@@ -520,11 +527,14 @@ namespace SandCastle
 		//Run a ping-pong fullscreen-pass chain, skipping the passes at zero uIntensity.
 		//`src` is sampled by the first pass (bound to slot 0); passes alternate between
 		//m_postTarget/m_postTargetB. If `endOnWindow` the last pass targets the window
-		//(when every pass is at zero the chain's last one still runs: at zero it copies),
+		//(when every pass is at zero the chain's last one still runs: at zero it copies;
+		//Begin leaves such a stage out, so only an intensity set to 0 mid-frame gets here),
 		//else it targets the buffer that isn't `src` and that buffer is returned (`src`
 		//itself when every pass was skipped). Returns the texture holding the final
 		//result (nullptr when endOnWindow).
 		sptr<RenderTexture> RunEffectChain(const std::vector<Material*>& chain, sptr<RenderTexture> src, bool endOnWindow);
+		//True when a pass of `chain` isn't at zero uIntensity (no uIntensity: on).
+		static bool AnyPostPassOn(const std::vector<Material*>& chain);
 		void SetShaderUniformSampler(Shader* shader, uint32_t count);
 		sptr<VertexArray> GenerateLayerVertexArray(const std::vector<Vec2f>& screenSpace, LayerID layer);
 	private:
@@ -569,12 +579,18 @@ namespace SandCastle
 		//Two stages around the excluded-layer (UI) composite:
 		//  m_postScene   runs before excluded layers -> processes the game scene only.
 		//  m_postOverlay runs after excluded layers   -> processes the whole frame.
-		//When either is non-empty, all non-excluded layers composite into m_postTarget;
+		//When either has a pass on (not at zero uIntensity), all non-excluded layers
+		//composite into m_postTarget;
 		//passes ping-pong between m_postTarget and m_postTargetB.
 		std::vector<Material*> m_postScene;
 		std::vector<Material*> m_postOverlay;
 		//The passes of the chain RunEffectChain is running that aren't skipped.
 		std::vector<Material*> m_runPasses;
+		//This frame's stages with a pass not at zero uIntensity (Begin). Neither: the
+		//frame renders as if there were no chain (straight to the window, no copy).
+		bool m_postSceneOn = false;
+		bool m_postFrameOn = false;
+		bool PostOn() const { return m_postSceneOn || m_postFrameOn; }
 		sptr<RenderTexture> m_postTarget = nullptr;
 		sptr<RenderTexture> m_postTargetB = nullptr;
 		std::vector<RenderLayer> m_layers;

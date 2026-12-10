@@ -936,7 +936,11 @@ void main()
 		m_layers[0].target->Clear();
 		m_layers[0].cleared = true;
 
-		if (!m_postScene.empty() || !m_postOverlay.empty())
+		//A stage is on while one of its passes isn't at zero uIntensity: a chain whose
+		//passes are all off costs no post target clear, no pass and no full-window copy.
+		m_postSceneOn = AnyPostPassOn(m_postScene);
+		m_postFrameOn = AnyPostPassOn(m_postOverlay);
+		if (PostOn())
 		{
 			if (!m_postTarget)
 				m_postTarget = makesptr<RenderTexture>(EvenSize(Window::GetSize()));
@@ -1040,9 +1044,17 @@ void main()
 		GPU_PROFILE(Stamp("sprites"));
 		RenderGpuParticles();
 		RenderLayers();
-		if ((!m_postScene.empty() || !m_postOverlay.empty()) && m_postTarget)
+		if (PostOn())
 			PostProcessPass();
 		m_rendering = false;
+	}
+
+	bool Renderer2D::AnyPostPassOn(const std::vector<Material*>& chain)
+	{
+		for (Material* pass : chain)
+			if (pass->GetFloat("uIntensity", 1.f) != 0.f)
+				return true;
+		return false;
 	}
 
 	sptr<RenderTexture> Renderer2D::RunEffectChain(const std::vector<Material*>& chain, sptr<RenderTexture> src, bool endOnWindow)
@@ -1111,8 +1123,9 @@ void main()
 		//Pipeline: non-excluded layers are already composited into m_postTarget.
 		//  Scene passes  -> excluded-layer (UI) composite -> Frame passes -> window.
 		//Vignette-style Scene passes never touch the UI; noise-style Frame passes do.
-		bool hasScene = !m_postScene.empty();
-		bool hasOverlay = !m_postOverlay.empty();
+		//Only the stages with a pass on (Begin): one all at zero is left out.
+		bool hasScene = m_postSceneOn;
+		bool hasOverlay = m_postFrameOn;
 
 		if (hasOverlay)
 		{
@@ -1332,7 +1345,7 @@ void main()
 
 		//When a post chain is active, post-excluded layers are composited later,
 		//after the Scene-stage passes (see CompositeExcludedLayers / PostProcessPass).
-		bool postActive = (!m_postScene.empty() || !m_postOverlay.empty()) && m_postTarget;
+		bool postActive = PostOn();
 
 		//Draw every layers
 		for (auto layer = m_layers.rbegin(); layer != m_layers.rend(); layer++)
