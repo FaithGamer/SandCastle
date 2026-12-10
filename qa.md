@@ -2,6 +2,10 @@
 
 Newest first. Only the planner writes this file.
 
+## #62 Sprite show/hide
+- #62: in Tests main.cpp `#include "SpriteVisibleTest.h"` and call `SpriteVisibleTest();`: the left trollface blinks
+  each second, H hides/shows the right one; ImGui stats show one quad fewer while one is hidden.
+
 ## #61 Body inertia
 - #61: run the Tests physics suite (PhysicsTest): the "#61" checks pass (2x2 box inertia 2.67, an angular impulse
   equal to the inertia gives 1 rad/s, an impulse at a point moves and spins it, an angular impulse wakes a sleeper).

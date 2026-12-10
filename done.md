@@ -3,6 +3,11 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 10 Dec 2026 · #62 Show/hide a sprite entity (girlfriend's request)
+`SpriteRender::SetVisible` / `IsVisible` (default visible): SpriteRenderSystem skips hidden sprites before the
+batcher; Animators keep running. Sample Tests/src/SpriteVisibleTest.h. girlfriend told by the worker. Note:
+`2026-12-10-1200-worker-62.md`.
+
 ## 10 Dec 2026 · #61 Body inertia and angular impulse (girlfriend's request)
 DynamicBody::GetRotationalInertia, GetWorldCenterOfMass, GetLocalCenterOfMass, ApplyAngularImpulse,
 ApplyImpulseAt(impulse, worldPoint), all waking the body, in world units. Checks in PhysicsTest. girlfriend told (reply

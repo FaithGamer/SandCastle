@@ -10,9 +10,6 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #62 Show/hide a sprite entity (`2026-12-08-2223-request-girlfriend-sprite-show-hide.md`)
-  A flag or a call to hide a sprite entity and show it again without destroying it, with a /// @brief. girlfriend's
-  liquid canvas sprite is destroyed and remade when there's no liquid. Effort: low
 
 ## Next up
 Requests from girlfriend. Engine-source items one at a time.

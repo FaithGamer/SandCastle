@@ -85,3 +85,5 @@
   w60-indirect-dispatch is archived.
 - (10 Dec 2026) Leftover folder from #61: `.claude/worktrees/charming-ishizaka-a4b729`; delete once w61-body-inertia
   is archived.
+- (10 Dec 2026) Leftover folder from #62: `.claude/worktrees/fervent-engelbart-76cd62` (and its branch); delete once
+  w62-sprite-show-hide is archived.
