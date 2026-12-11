@@ -183,6 +183,7 @@ SDL3, glad 0.1.36 (OpenGL 4.6 core loader), glm, EnTT, Box2D v3.1.1, miniaudio, 
 | `SC_FANCY` | Enables `sys(T)` macro = `Systems::Get<T>()` in [Core/Fancy.h](include/SandCastle/Core/Fancy.h) | client-defined |
 | `SANDCASTLE_DISTRIB` | Distrib build flag | Distrib only |
 | `SandCastle_NO_LOGGING` | Compiles all `LOG_*`/`ASSERT_LOG_ERROR` macros to no-ops | client-defined |
+| `SC_SPRITE_EXPORT_KEEPDATA` | `ShowSpriteExport()`'s "Keep data" checkbox starts checked (KeepData in the exported `.texture`); unchecked when undefined | client-defined |
 
 ### Build configurations
 

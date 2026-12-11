@@ -59,6 +59,7 @@ namespace SandCastle
 			int                   frameOffsetY = 0;
 			float                 originX  = 0.0f;
 			float                 originY  = 0.0f;
+			bool                  keepData = false;
 			std::vector<FrameInfo> frames;
 			std::vector<TagInfo>   tags;
 			bool                   includeAnim = false;
@@ -79,6 +80,7 @@ namespace SandCastle
 			int   maxColumns   = 0;
 			float originX      = 0.0f;
 			float originY      = 0.0f;
+			bool  keepData     = false;
 
 			std::string status;
 			bool        statusOk = true;
@@ -173,6 +175,7 @@ namespace SandCastle
 			st.maxColumns   = cfg.maxColumns;
 			st.originX      = cfg.originX;
 			st.originY      = cfg.originY;
+			st.keepData     = cfg.keepData;
 		}
 
 		std::string QuoteArg(const std::string& s) { return "\"" + s + "\""; }
@@ -350,24 +353,8 @@ namespace SandCastle
 
 		void WriteTextureFile(const std::filesystem::path& path,
 		                      int frameW, int frameH, int padding,
-		                      float originX, float originY)
+		                      float originX, float originY, bool keepData)
 		{
-			//Re-exporting over an existing .texture keeps its KeepData (a game may have set it true,
-			//e.g. to read the pixels on the CPU); a new file gets false.
-			bool keepData = false;
-			{
-				std::ifstream existing(path);
-				if (existing.is_open())
-				{
-					Json old = Json::parse(existing, nullptr, false);
-					if (!old.is_discarded() && old.is_object() && old.contains("ImportSettings"))
-					{
-						const Json& settings = old["ImportSettings"];
-						if (settings.is_object() && settings.contains("KeepData") && settings["KeepData"].is_boolean())
-							keepData = settings["KeepData"].get<bool>();
-					}
-				}
-			}
 			Json j;
 			j["ImportSettings"] = {
 				{"Filtering",    "Nearest"},
@@ -502,7 +489,7 @@ namespace SandCastle
 			}
 
 			WriteTextureFile(ex.finalTexture, ex.frameW, ex.frameH, ex.padding,
-				ex.originX, ex.originY);
+				ex.originX, ex.originY, ex.keepData);
 
 			if (ex.includeAnim)
 			{
@@ -545,6 +532,7 @@ namespace SandCastle
 			ex.padding       = st.innerPadding < 0 ? 0 : st.innerPadding;
 			ex.originX       = st.originX;
 			ex.originY       = st.originY;
+			ex.keepData      = st.keepData;
 			std::string stem = input.stem().generic_string();
 			ex.pngFileName   = stem + ".png";
 			ex.finalPng      = ex.textureDir / ex.pngFileName;
@@ -682,6 +670,7 @@ namespace SandCastle
 			st.originX = origin[0];
 			st.originY = origin[1];
 		}
+		ImGui::Checkbox("Keep data (pixels on the CPU)", &st.keepData);
 
 		const bool wantSprite     = ImGui::Button("export sprite");
 		ImGui::SameLine();

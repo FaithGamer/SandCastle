@@ -2,6 +2,14 @@
 
 #include <string>
 
+/// @brief Define `SC_SPRITE_EXPORT_KEEPDATA` in a game's project to start the sprite
+/// exporter's "Keep data" checkbox checked (unchecked otherwise).
+#ifdef SC_SPRITE_EXPORT_KEEPDATA
+#define SC_SPRITE_EXPORT_KEEPDATA_DEFAULT true
+#else
+#define SC_SPRITE_EXPORT_KEEPDATA_DEFAULT false
+#endif
+
 namespace SandCastle
 {
 	/// @brief Configuration for the sprite exporter tool.
@@ -27,6 +35,10 @@ namespace SandCastle
 		/// (0,0) = top-left, (0.5,0.5) = center, (1,1) = bottom-right.
 		float       originX      = 0.0f;
 		float       originY      = 0.0f;
+		/// Starting value of the "Keep data" checkbox: the KeepData written to
+		/// the .texture (keeps the pixels on the CPU, `Texture::GetPixels`).
+		/// Checked when the game defines `SC_SPRITE_EXPORT_KEEPDATA`.
+		bool        keepData     = SC_SPRITE_EXPORT_KEEPDATA_DEFAULT;
 	};
 
 	/// @brief Renders an inline ImGui widget that exports an Aseprite file

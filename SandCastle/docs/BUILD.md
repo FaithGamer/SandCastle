@@ -22,6 +22,7 @@ The vcxproj also has stray `Application` (`x64`) configs left over from an earli
 | `SC_FANCY` | client-defined | Enables `sys(T)` macro = `Systems::Get<T>()` in [Core/Fancy.h](../include/SandCastle/Core/Fancy.h). |
 | `SANDCASTLE_DISTRIB` | Distrib | Marker for shipping builds. |
 | `SandCastle_NO_LOGGING` | client-defined | All `LOG_*` and `ASSERT_LOG_ERROR` macros become no-ops. |
+| `SC_SPRITE_EXPORT_KEEPDATA` | client-defined | The sprite exporter's "Keep data" checkbox starts checked (KeepData in the exported `.texture`); unchecked when undefined. Read where the game includes `Tools/SpriteExport.h`. |
 
 The PCH is `src/pch.h` (included as `pch.h`). New `.cpp` files must include it as the first include.
 
