@@ -10,11 +10,11 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-
-## Next up
-Requests from girlfriend. Engine-source items one at a time.
 - #67 Sprite export tool: a KeepData checkbox, default set at compile time (the user, 11 Dec)
   In `ShowSpriteExport()` (`SandCastle/src/Tools/SpriteExport.cpp`), add a checkbox for the exported `.texture`'s
   KeepData (today: kept from an existing .texture, else true), and a compile-time config (a preprocessor define a
   game sets) that makes the checkbox start checked; without it, it starts unchecked. Done when the checkbox sets
   KeepData in the written .texture, the define is documented (`/// @brief`, docs/BUILD.md defines table). Effort: low
+
+## Next up
+Requests from girlfriend. Engine-source items one at a time.
