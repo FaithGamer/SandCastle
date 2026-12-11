@@ -120,7 +120,7 @@ Shared by every game, at the repo root (`C:/dev/SandCastle`, one level up from t
 | ECS via EnTT | [ECS/Entity.h](include/SandCastle/ECS/Entity.h) — `Entity::Create`, `Add<T>`, `View<T...>`, `GetFirst<T>`, `CreateSprite`, `CreateAnimatedSprite`. Macro `PointableComponent` for stable pointers. Every storage is created by `Entity::WarmAll()` at `Engine::Launch` (no hand-kept warm list), see [docs/PATTERNS.md#threading](docs/PATTERNS.md#threading). |
 | System scheduling, priority, hooks | [ECS/Systems.h](include/SandCastle/ECS/Systems.h), [ECS/System.h](include/SandCastle/ECS/System.h) — `Updt`/`FixedUpdt`/`Event`/`ImGui`/`LateUpdt` bitmask in `GetUsedMethod()` |
 | Time + Clock + delta accessors | [Core/Time.h](include/SandCastle/Core/Time.h) — `Time::Delta`, `FixedDelta`, `UnscaledDelta` |
-| Localization + lang signal | [Core/Assets.h](include/SandCastle/Core/Assets.h) `langSignal`, [Core/LangSignal.h](include/SandCastle/Core/LangSignal.h), [Core/Textual.h](include/SandCastle/Core/Textual.h). See [docs/ASSETS.md#localization](docs/ASSETS.md#localization) |
+| Localization + lang signal (+ `Assets::SetTextual` for keys added at run time) | [Core/Assets.h](include/SandCastle/Core/Assets.h) `langSignal`, [Core/LangSignal.h](include/SandCastle/Core/LangSignal.h), [Core/Textual.h](include/SandCastle/Core/Textual.h). See [docs/ASSETS.md#localization](docs/ASSETS.md#localization) |
 | Number formatting (`Math::FormatCompact`, `ToString`) | [Core/Math.h](include/SandCastle/Core/Math.h) |
 | 128-bit integer for big counters | [Core/Int128.h](include/SandCastle/Core/Int128.h) (boost) |
 | Smoothed event-rate tracker | [Core/Rate.h](include/SandCastle/Core/Rate.h) (drives `HighrateSound`) |
@@ -136,7 +136,7 @@ Shared by every game, at the repo root (`C:/dev/SandCastle`, one level up from t
 | Sprite blend mode per material (`RenderOptions::SetBlend(BlendMode::Additive)`: sprites add their light to their layer and the layers below; drawn after the layer's Alpha batches, no depth written; sample: `Tests/src/AdditiveBlendTest.h`) | [Render/RenderOptions.h](include/SandCastle/Render/RenderOptions.h), see [docs/RENDERING.md](docs/RENDERING.md#blend-mode) |
 | Compositor reading the layers below (`Renderer2D::BindLayerBelow`: the frame composited so far, copied before that layer's composite, opt-in per layer; sample: `Tests/src/HeatHazeTest.h`) | [Render/Renderer2D.h](include/SandCastle/Render/Renderer2D.h), see [docs/RENDERING.md](docs/RENDERING.md#reading-the-layers-below) |
 | Pixel-art zoom (`Camera::SetPxZoom` snapped, `SnapPxZoom`, `SetPxZoomUnsnapped` for easing, `GetPxZoom`; art layers zoomed out: `Renderer2D::SetArtLayerUnzoom`; sample: `Tests/src/ArtUnzoomTest.h`) | [Render/Camera.h](include/SandCastle/Render/Camera.h), see [docs/RENDERING.md](docs/RENDERING.md#art-layers-zoomed-out) |
-| Hot-reload textures and compute shaders (`.png` and `.comp`; F5 in non-Distrib) | `Assets::HotReload()`, [Tools/TextureHotReload.h](include/SandCastle/Tools/TextureHotReload.h) |
+| Hot-reload textures, compute shaders and textuals (`.png`, `.comp`, `.textual`; F5 in non-Distrib); Textual keys set at run time (`Assets::SetTextual`) | `Assets::HotReload()`, [Tools/TextureHotReload.h](include/SandCastle/Tools/TextureHotReload.h) |
 | Steam Deck detection | [Core/Hardware.h](include/SandCastle/Core/Hardware.h) `Hardware::IsSteamDeck()` |
 | Versioning stack (push per release for save migration) | [Core/Versioning.h](include/SandCastle/Core/Versioning.h) |
 | Roaming/save folder paths | [Core/Roaming.h](include/SandCastle/Core/Roaming.h) |

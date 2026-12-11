@@ -70,7 +70,7 @@ Quad shaders see a fixed vertex layout (location 0 vec3 pos, 1 vec2 uv, 2 vec4 c
 
 ## Hot reload
 
-`Assets::HotReload()` re-walks the folder and refreshes changed assets in place. Texture pointers and Sprite atlas slices are re-uploaded, so existing references stay valid. Only `.png` textures and `.comp` compute shaders are reloaded (a compute shader is recompiled; one that fails to compile is logged and its previous version keeps running); other asset types are skipped. In non-Distrib builds, pressing **F5** triggers it ([Tools/TextureHotReload.h](../include/SandCastle/Tools/TextureHotReload.h)); it can also be called from a debug tool (e.g. `DevSys::OnImGui`).
+`Assets::HotReload()` re-walks the folder and refreshes changed assets in place. Texture pointers and Sprite atlas slices are re-uploaded, so existing references stay valid. Only `.png` textures, `.comp` compute shaders and `.textual` files are reloaded (a compute shader is recompiled; one that fails to compile is logged and its previous version keeps running); other asset types are skipped. A reloaded `.textual` adds its new keys and overwrites changed ones, in its language (shown at once if it's the active one, else on the next `SetLang`); a key removed from the file keeps its last value until restart. Existing `Textual*` stay valid and read the new text; UI built with `Ui::TextLoc` keeps the text it was built with until the next `langSignal`. Main thread only, while no job reads assets. In non-Distrib builds, pressing **F5** triggers it ([Tools/TextureHotReload.h](../include/SandCastle/Tools/TextureHotReload.h)); it can also be called from a debug tool (e.g. `DevSys::OnImGui`).
 
 ## Localization
 
@@ -79,6 +79,8 @@ Three moving parts:
 1. **Folder structure.** Anything under `localized/<lang>/...` is loaded into the registry tagged with `<lang>`. Currently the `textuals/` folder is the typical use, but the same path works for swapping textures/animations between languages.
 2. **Textual files.** `localized/<lang>/textuals/<lang>_<domain>.textual` is a flat JSON `key → string`. Read code-side via `Assets::Get<Textual>(key)`.
 3. **Active language.** `Assets::SetLang("en")` swaps the active set atomically. Listeners on `Assets::Instance()->langSignal` (a `Signal<LangSignal*>`) re-read their text. UI elements created with `Ui::TextLoc(key)` and buttons created with `Ui::ButtonLoc(key)` subscribe automatically.
+
+**Keys at run time.** `Assets::SetTextual(lang, key, value)` adds a key or changes its text in memory (no file is written), e.g. from a dev tool that also writes the `.textual` file. In the active language `HasTextual` / `Get<Textual>` see it at once; in another language, once `SetLang` switches to it. `lang` is `""` for a game without `localized/` folders; an unknown language logs an error. Main thread only, while no job reads Textuals (no locking: reads stay free). Re-reading the files instead: `Assets::HotReload()` (F5) also reloads `.textual` files, see [Hot reload](#hot-reload).
 
 Inline icons in text: register with `writer->AddIcon(id, sprite, offset)` ([RENDERING.md#text](RENDERING.md#text)) then write `\|id\|` inside any localized string. The Writer expands them to glyph entities.
 

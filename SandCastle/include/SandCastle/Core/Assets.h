@@ -80,8 +80,10 @@ namespace SandCastle
 		/// every asset found under it. Called by Engine::Init().
 		void Init(const String& folder, const String& defaultLang);
 
-		/// @brief Re-scan the asset folder and reload changed assets in place: textures (`.png`)
-		/// and compute shaders (`.comp`, recompiled; one that fails keeps its old version).
+		/// @brief Re-scan the asset folder and reload changed assets in place: textures (`.png`),
+		/// compute shaders (`.comp`, recompiled; one that fails keeps its old version) and
+		/// `.textual` files (keys added or changed; a key removed from its file keeps its last value).
+		/// Main thread only, while no job reads assets.
 		void HotReload();
 		/// @brief Root asset folder (e.g. "assets/").
 		static String GetFolder();
@@ -119,6 +121,13 @@ namespace SandCastle
 		{
 			return Instance()->m_textuals.find(name) != Instance()->m_textuals.end();
 		}
+		/// @brief Add a Textual key, or change its text, while the game runs (no file is written).
+		/// @param lang the language it belongs to (e.g. "en"); "" for a game without localized
+		/// folders. A key set in the active language is found right away by HasTextual / Get<Textual>;
+		/// in another language, once SetLang switches to it. Unknown language: logs an error, does nothing.
+		/// A Textual* already fetched for this key stays valid and reads the new text.
+		/// Main thread only, while no job reads Textuals.
+		static void SetTextual(const String& lang, const String& key, const String& value);
 		/// @brief Check whether a compute shader with this name ("name.comp") was loaded (no assert if absent).
 		inline static bool HasComputeShader(const String& name)
 		{
@@ -178,6 +187,8 @@ namespace SandCastle
 		void AddComputeShader(const String& filename, const String& path, bool localized, const String& lang);
 		void AddAudio(const String& filename, const String& path, bool localized, const String& lang);
 		void AddTextual(const String& filename, const String& path, bool localized, const String& lang);
+		//Adds or overwrites a key in lang ("" = not localized), and in m_textuals when lang is active.
+		void PutTextual(const String& lang, const String& key, const String& value);
 
 		struct ShaderSources
 		{

@@ -255,6 +255,12 @@ namespace SandCastle
 			{
 				auto& key = it.key();
 				auto value = it.value().get<std::string>();
+				if (m_reloading)
+				{
+					//Hot reload: keys added or changed in the file overwrite the old ones
+					PutTextual(localized ? lang : "", key, value);
+					continue;
+				}
 				if (localized)
 				{
 					m_localized[lang].assets.insert(std::make_pair(key, MakeAsset<Textual>(value)));
@@ -276,6 +282,28 @@ namespace SandCastle
 		{
 			ASSERT_LOG_ERROR(false, "Textual exception {0}, when reading {1}", exception.what(), path);
 		}
+	}
+
+	void Assets::PutTextual(const String& lang, const String& key, const String& value)
+	{
+		if (lang != "")
+		{
+			m_localized[lang].assets[key] = MakeAsset<Textual>(value);
+			if (lang != m_lang)
+				return;
+		}
+		m_textuals[key] = value;
+	}
+
+	void Assets::SetTextual(const String& lang, const String& key, const String& value)
+	{
+		auto i = Instance();
+		if (lang != "" && i->m_localized.find(lang) == i->m_localized.end())
+		{
+			LOG_ERROR("SetTextual: the language {0} doesn't exist (key {1}).", lang, key);
+			return;
+		}
+		i->PutTextual(lang, key, value);
 	}
 
 	Assets::Assets()
@@ -539,8 +567,8 @@ namespace SandCastle
 			return;
 		String extension = path.substr(i, path.size() - i);
 
-		//Reloading affects only textures and compute shaders
-		if (m_reloading && extension != ".png" && extension != ".comp")
+		//Reloading affects only textures, compute shaders and textuals
+		if (m_reloading && extension != ".png" && extension != ".comp" && extension != ".textual")
 			return;
 
 		if (extension == ".texture")
