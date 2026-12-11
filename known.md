@@ -2,6 +2,8 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (11 Dec 2026) Text built by `Ui::TextLoc` keeps its old string after F5 or `Assets::SetTextual` until the next
+  language change; a key removed from a `.textual` file stays in memory until restart (#66's note)
 - (10 Dec 2026) The post target stays allocated once used, even with every pass off (memory only); passes still can't be
   added or removed after Engine::Launch: uIntensity 0 is the off switch (#63's note)
 - (6 Dec 2026) A layer compositor that divides by alpha, or an offscreen layer read as a mask by its alpha, sees no

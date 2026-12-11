@@ -93,3 +93,5 @@
   w64-loadbar-frame is archived.
 - (10 Dec 2026) Leftover folder from #65: `.claude/worktrees/exciting-haibt-3ecc2d`; delete once w65-error-count-off
   is archived.
+- (11 Dec 2026) Leftover folder from #66: `.claude/worktrees/sleepy-williamson-e08d5c`; delete once
+  w66-textual-runtime is archived.

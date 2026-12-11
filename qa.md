@@ -2,6 +2,12 @@
 
 Newest first. Only the planner writes this file.
 
+## #66 Textual keys at run time
+- #66: in girlfriend's dev "tech" tab, add a new tech cell while the game runs: its localized name and description
+  show at once, no restart (once girlfriend calls `Assets::SetTextual` after writing en_tech.textual).
+- #66: with any game running, edit a string in a `.textual` file and add a new key, press F5: the changed key shows
+  its new text the next time it's read, and the new key is found.
+
 ## #65 Error count off
 - #65: in girlfriend (once it sets `showErrorCount = false`), Debug: log an error (e.g. a missing sprite name): no red
   count in the top-right corner; logfile.txt still has the error.

@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 11 Dec 2026 · #66 Textual keys at run time (girlfriend's request)
+`Assets::SetTextual(lang, key, value)` adds or overwrites a Textual key in memory (seen at once in the active language,
+else on the next SetLang), and `Assets::HotReload()` (F5) now reloads `.textual` files (new and changed keys). Main
+thread only, no per-frame cost. Documented in Assets.h and docs/ASSETS.md. girlfriend told (reply sent by the planner).
+Note: `2026-12-11-1034-worker-66.md`.
+
 ## 10 Dec 2026 · #65 A switch to hide the on-screen error count (girlfriend's request)
 `EngineSettings::showErrorCount` (JSON `show_error_count`, default true) and `Renderer2D::SetErrorCountShown(bool)` /
 `IsErrorCountShown()`. Off: nothing drawn; the count and log stay. Per frame: one relaxed atomic load in the existing
