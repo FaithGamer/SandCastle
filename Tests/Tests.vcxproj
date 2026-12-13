@@ -64,6 +64,7 @@
     <ClInclude Include="src\PostOffTest.h" />
     <ClInclude Include="src\AdditiveBlendTest.h" />
     <ClInclude Include="src\IndirectDispatchTest.h" />
+    <ClInclude Include="src\WeakGpuBench.h" />
     <ClInclude Include="src\GlErrorCheckTest.h" />
     <ClInclude Include="src\LayerComputeTest.h" />
     <ClInclude Include="src\TextureComputeTest.h" />

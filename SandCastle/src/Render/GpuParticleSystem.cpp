@@ -273,6 +273,19 @@ void main()
 		s.wFactor = s.updateWind->GetUniformLocation("uWindFactor");
 	}
 
+	//SetLiveSpan: on by default (the passes cover the live span, not the capacity).
+	static std::atomic<bool> s_liveSpan{ true };
+
+	void GpuParticleSystem::SetLiveSpan(bool on)
+	{
+		s_liveSpan.store(on, std::memory_order_relaxed);
+	}
+
+	bool GpuParticleSystem::IsLiveSpanOn()
+	{
+		return s_liveSpan.load(std::memory_order_relaxed);
+	}
+
 	GpuParticleSystem::GpuParticleSystem(const GpuParticleSystemDesc& desc)
 	{
 		m_capacity = desc.capacity ? desc.capacity : 1;
@@ -396,6 +409,9 @@ void main()
 
 		m_front = 0;
 		m_cursor = 0;
+		m_batches.clear();
+		m_batchSlots = 0;
+		m_span = 0;
 		m_glReady = true;
 	}
 
@@ -453,6 +469,9 @@ void main()
 			}
 		}
 
+		//Batches that died since the last frame leave the span, before this frame's spawns join it.
+		PruneBatches();
+
 		int front = m_spawnCurrent.load();
 		auto& spawns = m_spawns[front];
 		if (spawns.empty())
@@ -492,6 +511,69 @@ void main()
 		m_longestLife = std::max(m_longestLife, longest);
 		m_lastDeath = std::max(m_lastDeath, m_clock + (double)longest);
 		spawns.clear();
+
+		//This frame's spawns are the span's newest slots, up to the new cursor.
+		m_batches.push_back(SpawnBatch{ n, m_clock + (double)longest });
+		m_batchSlots += n;
+		PruneBatches();
+	}
+
+	double GpuParticleSystem::RoundingMargin() const
+	{
+		//The GPU sums each particle's age in floats, one add per step, the clock in
+		//doubles. While a particle lives its age stays under its life, so an add rounds
+		//it by at most half a float epsilon of that life: after n steps an age trails
+		//the clock by at most n * life * epsilon / 2. A particle counts as dead once even
+		//that has passed, plus a fixed grace.
+		constexpr double kGrace = 0.1;
+		return kGrace + (double)m_steps * (double)m_longestLife * (double)FLT_EPSILON * 0.5;
+	}
+
+	void GpuParticleSystem::PruneBatches()
+	{
+		//The oldest batches whose particles are all dead. One that is dead behind a
+		//longer-lived older one stays in the span until that one goes: the span is a
+		//bound, every live particle is in it.
+		const double margin = RoundingMargin();
+		while (!m_batches.empty() && m_clock >= m_batches.front().death + margin)
+		{
+			m_batchSlots -= m_batches.front().count;
+			m_batches.pop_front();
+		}
+		//Batches the ring has wrapped over entirely: newer spawns already fill the capacity.
+		while (m_batches.size() > 1 && m_batchSlots - m_batches.front().count >= m_capacity)
+		{
+			m_batchSlots -= m_batches.front().count;
+			m_batches.pop_front();
+		}
+		m_span = std::min(m_batchSlots, m_capacity);
+	}
+
+	int GpuParticleSystem::SpanRanges(uint32_t first[2], uint32_t count[2]) const
+	{
+		if (!s_liveSpan.load(std::memory_order_relaxed))
+		{
+			first[0] = 0;
+			count[0] = m_capacity;
+			return 1;
+		}
+		if (m_span == 0)
+			return 0;
+		//The span ends at the cursor (the next slot to write).
+		const uint32_t start = (m_cursor + m_capacity - m_span) % m_capacity;
+		if (start + m_span <= m_capacity)
+		{
+			first[0] = start;
+			count[0] = m_span;
+			return 1;
+		}
+		//Wrapped: in slot order, as the whole buffer was drawn (the blend order of
+		//overlapping particles stays the same).
+		first[0] = 0;
+		count[0] = start + m_span - m_capacity;
+		first[1] = start;
+		count[1] = m_capacity - start;
+		return 2;
 	}
 
 	void GpuParticleSystem::Update(const GpuParticleShaders& shaders, float dt)
@@ -501,6 +583,10 @@ void main()
 		m_clock += dt;
 		//No time passing changes nothing: the pass would copy every slot as it is.
 		if (dt == 0.f)
+			return;
+		uint32_t first[2], count[2];
+		const int ranges = SpanRanges(first, count);
+		if (ranges == 0)
 			return;
 		m_steps++;
 
@@ -530,10 +616,18 @@ void main()
 
 		glEnable(GL_RASTERIZER_DISCARD);
 		glBindVertexArray(m_vao[m_front]);
-		glBindBufferBase(GL_TRANSFORM_FEEDBACK_BUFFER, 0, m_vbo[back]);
-		glBeginTransformFeedback(GL_POINTS);
-		glDrawArrays(GL_POINTS, 0, (GLsizei)m_capacity);
-		glEndTransformFeedback();
+		//Each range's output goes to the same slots of the back buffer: transform feedback
+		//writes from the start of the bound range. Slots outside the span aren't copied:
+		//nothing reads them until a spawn writes them again (into the front buffer, which
+		//the next update then copies).
+		const GLsizeiptr stride = (GLsizeiptr)sizeof(GpuParticle);
+		for (int r = 0; r < ranges; r++)
+		{
+			glBindBufferRange(GL_TRANSFORM_FEEDBACK_BUFFER, 0, m_vbo[back], (GLintptr)first[r] * stride, (GLsizeiptr)count[r] * stride);
+			glBeginTransformFeedback(GL_POINTS);
+			glDrawArrays(GL_POINTS, (GLint)first[r], (GLsizei)count[r]);
+			glEndTransformFeedback();
+		}
 		glBindBufferBase(GL_TRANSFORM_FEEDBACK_BUFFER, 0, 0);
 		glBindVertexArray(0);
 		glDisable(GL_RASTERIZER_DISCARD);
@@ -543,19 +637,17 @@ void main()
 
 	bool GpuParticleSystem::HasLiveParticles() const
 	{
-		//The GPU sums each particle's age in floats, one add per step, the clock in
-		//doubles. While a particle lives its age stays under its life, so an add rounds
-		//it by at most half a float epsilon of that life: after n steps an age trails
-		//the clock by at most n * life * epsilon / 2. The pool goes idle once even that
-		//has passed, plus a fixed grace.
-		constexpr double kGrace = 0.1;
-		const double rounding = (double)m_steps * (double)m_longestLife * (double)FLT_EPSILON * 0.5;
-		return m_clock < m_lastDeath + kGrace + rounding;
+		//The pool goes idle once its last particle is dead, rounding included.
+		return m_clock < m_lastDeath + RoundingMargin();
 	}
 
 	void GpuParticleSystem::Render(const GpuParticleShaders& shaders)
 	{
 		if (!m_glReady)
+			return;
+		uint32_t first[2], count[2];
+		const int ranges = SpanRanges(first, count);
+		if (ranges == 0)
 			return;
 
 		// Blend into the layer FBO (bound by Renderer2D). The fragment colour is
@@ -594,7 +686,8 @@ void main()
 		glBindTexture(GL_TEXTURE_2D, m_textureID);
 
 		glBindVertexArray(m_vao[m_front]);
-		glDrawArrays(GL_POINTS, 0, (GLsizei)m_capacity);
+		for (int r = 0; r < ranges; r++)
+			glDrawArrays(GL_POINTS, (GLint)first[r], (GLsizei)count[r]);
 		glBindVertexArray(0);
 	}
 

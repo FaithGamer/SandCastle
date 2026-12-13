@@ -1178,8 +1178,9 @@ namespace SandCastle
 		{
 			if (ComputeDispatch::IsEngineTexture(b.kind))
 			{
-				//Uploads made on another context (UpdateRegion on the main thread) land first.
-				b.texture->WaitIfPending();
+				//Uploads made on another context (UpdateRegion on the main thread) land first:
+				//a GPU-side wait (glWaitSync), so the render thread doesn't block on it.
+				b.texture->WaitIfPendingOnGpu();
 				//Its GL name now (a hot reload replaces it), and one that still exists.
 				const GLuint gl = b.texture->GetId();
 				if (gl == 0 || !glIsTexture(gl))

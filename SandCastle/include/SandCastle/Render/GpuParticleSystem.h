@@ -2,6 +2,7 @@
 
 #include <glad/glad.h>
 #include <vector>
+#include <deque>
 #include <atomic>
 #include "SandCastle/Core/std_macros.h"
 #include "SandCastle/Core/Vec.h"
@@ -101,12 +102,20 @@ namespace SandCastle
 	/// and no global particle cap. Purely cosmetic: no CPU readback, no per-particle
 	/// destroy callbacks.
 	///
-	/// Both passes cover the whole capacity, so a pool only costs while it holds a
-	/// live particle: it keeps the latest time one of its particles dies, and once
-	/// that time is past (plus a margin covering the rounding of the GPU's float
-	/// ages) it is neither updated nor drawn until the next spawn. A frame where no
-	/// time passes (dt 0, the game paused) skips the update pass, which would only
-	/// copy every slot.
+	/// Both passes cover only the pool's live span: the ring slots from the oldest
+	/// spawn that may still be alive up to the newest. Spawns are written in ring
+	/// order, so every live particle is in it; the CPU keeps each frame's spawns as a
+	/// batch with the time its longest-lived particle dies, and drops the oldest
+	/// batches once that time is past (plus a margin covering the rounding of the
+	/// GPU's float ages). So a pool costs about its live count: with one life for all
+	/// its particles the span is the live count exactly, with mixed lives it is the
+	/// slots spawned since the oldest live one (never more than the capacity). Slots
+	/// outside the span are neither updated nor drawn; a wrapped span is drawn in slot
+	/// order, as the whole buffer was, so overlapping particles blend as before. Once
+	/// every batch is dead the pool is neither updated nor drawn until the next spawn.
+	/// A frame where no time passes (dt 0, the game paused) skips the update pass,
+	/// which would only copy every slot. SetLiveSpan(false) goes back to covering the
+	/// whole capacity (for measuring the difference).
 	///
 	/// Wind (optional, SetWind): a 2D velocity texture over a world-space rect. Each
 	/// update step a particle inside the rect moves by the texture's velocity there
@@ -139,6 +148,14 @@ namespace SandCastle
 		void DropSpawns();
 		LayerID GetLayer() const { return m_layer; }
 		uint32_t GetCapacity() const { return m_capacity; }
+
+		/// @brief Every pool's update and draw cover only its live span (on, the default) or
+		/// the whole capacity, as before #72 (off: kept for measuring the difference,
+		/// Tests/src/WeakGpuBench.h). Same particles and the same picture either way. Any
+		/// thread; read by the render thread each frame.
+		static void SetLiveSpan(bool on);
+		/// @brief True when the pools cover only their live span (SetLiveSpan).
+		static bool IsLiveSpanOn();
 
 		// Live tweaks (main thread). These members are read by the render thread each
 		// frame; the writes are unsynchronised on purpose — fine for debug/tuning (a
@@ -179,6 +196,7 @@ namespace SandCastle
 		bool HasWind() const { return m_windOn; }                      // a wind texture is uploaded (render thread)
 		void Update(const GpuParticleShaders& shaders, float dt);      // transform-feedback simulation step
 		bool HasLiveParticles() const;                                 // false once every particle spawned so far is dead
+		uint32_t GetLiveSpan() const { return m_span; }                // slots the passes cover (render thread)
 		void Render(const GpuParticleShaders& shaders);                // draw into the bound framebuffer (Renderer2D binds the layer)
 		void DestroyGL();
 
@@ -215,6 +233,22 @@ namespace SandCastle
 		double m_lastDeath = -1.;  // latest m_clock at which a particle spawned so far dies
 		uint64_t m_steps = 0;      // simulation steps since the pool was last idle
 		float m_longestLife = 0.f; // longest life spawned since the pool was last idle
+
+		// Live span (render thread): one batch per frame's spawns, oldest first, each with
+		// its slot count and the clock time its longest-lived particle dies. The span is
+		// the batches' slots, ending at m_cursor (capped at the capacity).
+		struct SpawnBatch
+		{
+			uint32_t count;
+			double death;
+		};
+		std::deque<SpawnBatch> m_batches;
+		uint32_t m_batchSlots = 0; // sum of m_batches' counts (may pass the capacity)
+		uint32_t m_span = 0;       // min(m_batchSlots, m_capacity)
+		void PruneBatches();       // drop the dead batches and the overwritten ones
+		double RoundingMargin() const;
+		// The span as at most two slot ranges, in slot order (first, count); returns how many.
+		int SpanRanges(uint32_t first[2], uint32_t count[2]) const;
 
 		// Double-buffered spawn queue: Emit() writes the back buffer, the render
 		// thread drains the front in ApplySpawns(), SwapSpawns() flips them, and

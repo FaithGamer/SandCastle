@@ -53,7 +53,9 @@ namespace SandCastle
         /// shared with every copy of this texture: their id is dead after this too.
         void Destroy();
 
-        /// @brief Bind to a sampler slot for the next draw call.
+        /// @brief Bind to a sampler slot for the next draw call. A pending upload from another
+        /// context (UpdateRegion on the main thread) is waited for on the GPU (glWaitSync), not
+        /// the CPU; see SetFenceWaitOnCpu.
         void Bind(uint32_t textureUnit = 0) const;
         /// @brief Override pixel-per-unit used when computing sprite world dimensions.
         void SetPixelPerUnit(float ppu);
@@ -78,6 +80,16 @@ namespace SandCastle
         /// 0 (the default) means w: rows packed tightly. Less than w is an error.
         /// With mipmaps on, every call also regenerates the whole mip chain.
         void UpdateRegion(int x, int y, int w, int h, const void* rgba8, int srcRowPixels = 0);
+        /// @brief How the render thread waits for an upload made on the main thread's context
+        /// (UpdateRegion, creation) before it binds the texture (a sprite batch, a compute
+        /// dispatch binding it: ComputeDispatch::Image / Sampler). Off (the default): on the GPU,
+        /// glWaitSync, so the render thread queues the wait and goes on while the upload finishes;
+        /// what it binds still sees the upload. On: the CPU blocks until the upload is done
+        /// (glClientWaitSync), the behaviour before #72, kept for measuring the difference
+        /// (Tests/src/WeakGpuBench.h). Any thread; read when a texture is bound.
+        static void SetFenceWaitOnCpu(bool onCpu);
+        /// @brief True when SetFenceWaitOnCpu(true) is in effect.
+        static bool IsFenceWaitOnCpu();
         /// @brief Returns the CPU-side RGBA8 pixel buffer.
         /// Only valid when the texture was imported with keepData = true, nullptr otherwise.
         const unsigned char* GetPixels() const { return m_pixels; }
@@ -91,8 +103,12 @@ namespace SandCastle
         inline void LoadFromFile(std::string paths);
         inline void Generate(TextureImportSettings importSettings);
         inline void SignalReady();
-        //Not inline: ComputeRuntime (a friend) waits on it too before a dispatch binds the texture.
+        //Blocks the CPU until the pending upload is done (Reload, Destroy, SetWrapping).
         void WaitIfPending() const;
+        //Before a bind on the render thread: queues a GPU-side wait on the pending upload
+        //(glWaitSync), or blocks like WaitIfPending under SetFenceWaitOnCpu(true).
+        //Not inline: ComputeRuntime (a friend) calls it before a dispatch binds the texture.
+        void WaitIfPendingOnGpu() const;
         inline void GenerateEmpty(TextureImportSettings importSettings);
 
         void Create1x1White();

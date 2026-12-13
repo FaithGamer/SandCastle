@@ -363,7 +363,7 @@ namespace SandCastle
 
 	void Texture::Bind(uint32_t textureUnit) const
 	{
-		WaitIfPending();
+		WaitIfPendingOnGpu();
 		glActiveTexture(GL_TEXTURE0 + textureUnit);
 		glBindTexture(GL_TEXTURE_2D, m_id);
 	}
@@ -514,6 +514,37 @@ namespace SandCastle
 	{
 		if (GLsync f = m_pendingFence.exchange(0, std::memory_order_acq_rel)) {
 			glClientWaitSync(f, GL_SYNC_FLUSH_COMMANDS_BIT, GL_TIMEOUT_IGNORED);
+			glDeleteSync(f);
+		}
+	}
+
+	//SetFenceWaitOnCpu: off by default (the GPU waits, not the render thread).
+	static std::atomic<bool> s_fenceWaitOnCpu{ false };
+
+	void Texture::SetFenceWaitOnCpu(bool onCpu)
+	{
+		s_fenceWaitOnCpu.store(onCpu, std::memory_order_relaxed);
+	}
+
+	bool Texture::IsFenceWaitOnCpu()
+	{
+		return s_fenceWaitOnCpu.load(std::memory_order_relaxed);
+	}
+
+	void Texture::WaitIfPendingOnGpu() const
+	{
+		if (s_fenceWaitOnCpu.load(std::memory_order_relaxed))
+		{
+			WaitIfPending();
+			return;
+		}
+		if (GLsync f = m_pendingFence.exchange(0, std::memory_order_acq_rel)) {
+			//The fence was flushed on the context that made it (SignalReady), which glWaitSync
+			//needs across shared contexts. This context's later commands (the bind, the draw or
+			//dispatch reading the texture) run on the GPU only once the upload is done; the
+			//render thread doesn't stop. Deleting it now is fine: GL keeps a sync object alive
+			//while a wait is on it.
+			glWaitSync(f, 0, GL_TIMEOUT_IGNORED);
 			glDeleteSync(f);
 		}
 	}
