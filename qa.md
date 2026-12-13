@@ -2,6 +2,10 @@
 
 Newest first. Only the planner writes this file.
 
+## #68 Click-through HUD canvas
+- #68: in girlfriend, call `SetClickThrough(true)` on the timer bar and van fill bar canvases; start a grab on the play
+  area, release it over a bar: the release reaches the game. Press over a bar: the grab starts. The bars draw as before.
+
 ## #67 Sprite export KeepData
 - #67: open the sprite exporter, export with "Keep data" off then on: the .texture's ImportSettings.KeepData follows
   the box.

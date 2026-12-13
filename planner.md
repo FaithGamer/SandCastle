@@ -97,3 +97,5 @@
   w66-textual-runtime is archived.
 - (13 Dec 2026) Leftover folder from #67: `.claude/worktrees/epic-murdock-5bc02b`; delete once w67-export-keepdata is
   archived.
+- (13 Dec 2026) Leftover folder from #68: `.claude/worktrees/nervous-cohen-729c79`; delete once w68-hud-click-through
+  is archived.

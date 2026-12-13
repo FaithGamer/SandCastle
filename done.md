@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 13 Dec 2026 · #68 A root canvas that lets clicks through (girlfriend's request)
+`UiCanvas::SetClickThrough(bool)` / `IsClickThrough()`: a root canvas marked display-only no longer counts as "over UI"
+in `Ui::OnClick`, so left presses/releases over it reach `Inputs`; hoverable widgets inside it still swallow clicks
+over themselves. No cost for other canvases. Documented in the header and docs/UI.md. girlfriend told (reply sent by
+the planner). Note: `2026-12-13-1359-worker-68.md`.
+
 ## 11 Dec 2026 · #67 Sprite export: a KeepData checkbox (the user's request)
 ShowSpriteExport() has a "Keep data (pixels on the CPU)" checkbox that sets KeepData in the exported .texture
 (`SpriteExportConfig::keepData`), replacing "keep the existing file's value". A game defining
