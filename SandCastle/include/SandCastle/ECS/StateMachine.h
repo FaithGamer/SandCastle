@@ -1,14 +1,46 @@
 #pragma once
 
+#include <chrono>
+#include <cstdint>
 #include <functional>
+#include <typeinfo>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
 #include "SandCastle/Core/std_macros.h"
+#include "SandCastle/Core/TypeId.h"
 
 namespace SandCastle
 {
+    /// @brief The state-bound callbacks' times of one owner (the class whose method was pushed: BurnSys,
+    /// AirSys...), this frame, in milliseconds. Read them with Systems::GetStateProfiles.
+    struct StateOwnerTiming
+    {
+        std::string name;
+        int32_t typeId = 0;
+        float updateMs = 0.f;
+        float fixedMs = 0.f;
+        float lateMs = 0.f;
+    };
+
+    /// @brief Engine-internal: the timing of state-bound callbacks, by owner (dev builds; Systems'
+    /// profiling switch turns it on). The template below calls it; games use Systems::GetStateProfiles.
+    namespace StateTiming
+    {
+        enum class Phase : uint8_t { Update, Fixed, Late };
+        /// @brief True while Systems' profiling is on (always false in Distrib). Main thread.
+        extern bool on;
+        /// @brief The owner's row, made on first use (nullptr in Distrib). Stable for the program's life.
+        StateOwnerTiming* OwnerFor(const std::type_info& type, int32_t typeId);
+        /// @brief Add one callback's time to its owner's row.
+        void Add(StateOwnerTiming* owner, Phase phase, float ms);
+        /// @brief Zero every owner's times (Systems, at the start of a profiled frame).
+        void ResetFrame();
+        /// @brief Every owner seen so far, in first-push order.
+        const std::vector<StateOwnerTiming*>& Owners();
+    }
+
     /// @brief Type-erased base for StateMachine<T>, used by States to drive
     /// every machine without knowing its enum type at the call site.
     class StateMachineOpaque
@@ -58,41 +90,44 @@ namespace SandCastle
         }
 
         /// @brief Dispatch every Update callback registered for the current state.
-        void Update() override     { Callback(_state, _update); }
+        void Update() override     { Callback(_state, _update, StateTiming::Phase::Update); }
         /// @brief Dispatch every LateUpdate callback registered for the current state.
-        void LateUpdate() override { Callback(_state, _lateUpdate); }
+        void LateUpdate() override { Callback(_state, _lateUpdate, StateTiming::Phase::Late); }
         /// @brief Dispatch every FixedUpdate callback registered for the current state.
-        void FixedUpdate() override{ Callback(_state, _fixed); }
+        void FixedUpdate() override{ Callback(_state, _fixed, StateTiming::Phase::Fixed); }
 
         /// @brief Register `caller->method()` to run every Update while in `state`.
+        /// Timed under C's name while Systems' profiling is on (Systems::GetStateProfiles).
         template <class C>
         void PushUpdate(T state, void (C::* method)(), C* caller)
         {
-            _update[state].emplace_back(std::bind(method, caller));
+            _update[state].emplace_back(Entry{ std::bind(method, caller), StateTiming::OwnerFor(typeid(C), TypeId::GetId<C>()) });
         }
         /// @brief Register `caller->method()` to run every LateUpdate while in `state`.
+        /// Timed under C's name while Systems' profiling is on (Systems::GetStateProfiles).
         template <class C>
         void PushLateUpdate(T state, void (C::* method)(), C* caller)
         {
-            _lateUpdate[state].emplace_back(std::bind(method, caller));
+            _lateUpdate[state].emplace_back(Entry{ std::bind(method, caller), StateTiming::OwnerFor(typeid(C), TypeId::GetId<C>()) });
         }
         /// @brief Register `caller->method()` to run every FixedUpdate while in `state`.
+        /// Timed under C's name while Systems' profiling is on (Systems::GetStateProfiles).
         template <class C>
         void PushFixedUpdate(T state, void (C::* method)(), C* caller)
         {
-            _fixed[state].emplace_back(std::bind(method, caller));
+            _fixed[state].emplace_back(Entry{ std::bind(method, caller), StateTiming::OwnerFor(typeid(C), TypeId::GetId<C>()) });
         }
         /// @brief Register `caller->method()` to run when entering `state`.
         template <class C>
         void PushEnter(T state, void (C::* method)(), C* caller)
         {
-            _enter[state].emplace_back(std::bind(method, caller));
+            _enter[state].emplace_back(Entry{ std::bind(method, caller), nullptr });
         }
         /// @brief Register `caller->method()` to run when leaving `state`.
         template <class C>
         void PushExit(T state, void (C::* method)(), C* caller)
         {
-            _exit[state].emplace_back(std::bind(method, caller));
+            _exit[state].emplace_back(Entry{ std::bind(method, caller), nullptr });
         }
 
         /// @brief Register a scope: a set of states paired with enter/exit-of-scope
@@ -111,7 +146,13 @@ namespace SandCastle
         }
 
     private:
-        using CallbackMap = std::unordered_map<T, std::vector<std::function<void()>>>;
+        // owner: where the callback's time goes while profiling (Update, LateUpdate, FixedUpdate callbacks).
+        struct Entry
+        {
+            std::function<void()> fn;
+            StateOwnerTiming* owner = nullptr;
+        };
+        using CallbackMap = std::unordered_map<T, std::vector<Entry>>;
 
         struct Scope
         {
@@ -127,8 +168,29 @@ namespace SandCastle
             auto it = cb.find(state);
             if (it == cb.end())
                 return;
-            for (auto& fn : it->second)
-                fn();
+            for (auto& entry : it->second)
+                entry.fn();
+        }
+
+        void Callback(T state, CallbackMap& cb, StateTiming::Phase phase)
+        {
+            if (!StateTiming::on)
+            {
+                Callback(state, cb);
+                return;
+            }
+            auto it = cb.find(state);
+            if (it == cb.end())
+                return;
+            for (auto& entry : it->second)
+            {
+                StateOwnerTiming* owner = entry.owner;
+                const auto start = std::chrono::steady_clock::now();
+                entry.fn();
+                if (owner)
+                    StateTiming::Add(owner, phase,
+                        std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - start).count());
+            }
         }
 
         CallbackMap _update;

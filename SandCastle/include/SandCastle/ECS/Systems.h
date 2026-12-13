@@ -144,7 +144,15 @@ namespace SandCastle
 		/// @brief True while per-system timing is being recorded.
 		static bool IsProfilingEnabled();
 		/// @brief Snapshot of the last frame's per-system phase timings, ordered by run priority.
+		/// The "States" row holds every state-bound callback (StateMachine PushUpdate, PushFixedUpdate,
+		/// PushLateUpdate): GetStateProfiles splits it by owner.
 		static std::vector<SystemProfile> GetProfiles();
+		/// @brief The last frame's state-bound callbacks timed per owner (the class whose method was pushed:
+		/// BurnSys, AirSys...), with update, fixed (summed over the substeps) and late times; ordered by the
+		/// owner's run priority when it is a pushed system (else priority 0). Their times are inside the
+		/// "States" row of GetProfiles (and of a machine a system drives itself, inside that system's row):
+		/// to list them instead of "States", drop it and add these. Only while profiling is on; Distrib: empty.
+		static std::vector<SystemProfile> GetStateProfiles();
 	private:
 
 		friend Engine;

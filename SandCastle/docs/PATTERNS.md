@@ -162,6 +162,8 @@ The engine ships `StateMachine<T>` ([ECS/StateMachine.h](../include/SandCastle/E
 
 `GameSys<D, A>` ([ECS/GameSys.h](../include/SandCastle/ECS/GameSys.h)) subclasses register per-state callbacks from `LinkCallbacks()` via `PushEnter/PushExit/PushUpdate/PushLateUpdate/PushFixedUpdate(state, &Sys::Method)`.
 
+**Timed per owner.** While `Systems::SetProfilingEnabled(true)`, each `PushUpdate`/`PushFixedUpdate`/`PushLateUpdate` callback is timed under its owner, the class whose method was pushed (`BurnSys`, `AirSys`...): `Systems::GetStateProfiles()` lists them like `GetProfiles` (name, priority of the owner when it's a pushed system, `updateMs`, `fixedMs` summed over the substeps, `lateMs`). Their times are inside the `States` row of `GetProfiles`: to show the frame by system, drop that row and add these. Enter/Exit callbacks aren't split (they run inside whoever calls `SetState`). Off, a dispatch reads one bool (`StateTiming::on`); Distrib pushes no owner and never times (games build without the engine's defines, so the template checks the lib's flag instead of a define). Sample: `Tests/src/ProfilingHooksTest.h`.
+
 ### Data scope
 
 A `GameSys` can declare the lifetime of its data entity declaratively:
@@ -244,7 +246,9 @@ One shared pool ([Core/Jobs.h](../include/SandCastle/Core/Jobs.h), [src/Core/Job
 - **`Jobs::ParallelFor(name, count, minChunk, fn(begin, end), kind)`** is one job split into chunks of at least `minChunk` (about 64 chunks). The chunk bounds depend only on `count` and `minChunk`, never on the thread count, so results don't change with the machine.
 - **Waiting helps.** `handle.Wait()` and `Jobs::WaitEcsReaders()` run the waited job's still-queued work on the waiting thread, so a job may `ParallelFor` and wait on it, even with a pool of one thread. A wait never picks up an unrelated job (the main thread doesn't get stuck in someone else's long job).
 - **`JobKind::EcsReader`** marks a job that reads the registry (rule D: it only reads; it writes its own output, which the main thread applies after the wait). A reader is *live* from `Run` until it is waited (its handle's `Wait` or `Jobs::WaitEcsReaders()`), not until it finishes, so a missing wait is caught every time. `Jobs::LiveEcsReaders()` / `FirstLiveEcsReader()` give the count and the oldest one (name, and where it was run in dev builds). `Jobs::WaitEcsReaders()` waits only readers; plain jobs keep running. Call it before structural changes (create, destroy, add, remove).
-- **Wait ledger** (dev builds, not `SANDCASTLE_DISTRIB`): `Jobs::SetWaitLedger(true)` times every wait per call site x job name (ms, and "blocks": waits over 2 microseconds). `Jobs::DrainWaits(rows)` adds the rows into yours and empties the ledger. `Jobs::ShowImGui()` (call from an `OnImGui`) is a "Jobs" window: pool size, live readers, a record switch and the waits slowest first; its totals are kept apart from `DrainWaits`. Distrib has no ledger code; the `source_location` arguments are unused there.
+- **Wait ledger** (dev builds, not `SANDCASTLE_DISTRIB`): `Jobs::SetWaitLedger(true)` times every wait per call site x job name x waiting thread (ms, and "blocks": waits over 2 microseconds). `JobWait::thread` is the thread that waited: `JobThread::Main` (tagged by `Engine::Init`), `Render` (tagged by the render thread's init), `Pool` (a job waiting on its own `ParallelFor`), or `Other` (a thread of the game's; `Jobs::TagThisThread` tags one, `Jobs::ThisThread` reads the tag, `ToString(JobThread)` names it). `Jobs::DrainWaits(rows)` adds the rows into yours and empties the ledger. Distrib has no ledger code; the `source_location` arguments are unused there.
+- **Run times** (dev builds): `Jobs::SetRunTimes(true)` times every job's work, chunk by chunk, wherever it runs (a pool thread, or a thread helping in a wait). `Jobs::DrainRuns(rows)` adds what ran since the previous drain into your `JobRun` rows (by job name: `ms` summed over the threads, `waiterMs` the part waiting threads ran, `chunks`) and returns a `JobPoolUse`: `wallMs` since the previous drain, `busyMs` the pool's threads spent in jobs, `threads`, and `busyShare` = busyMs / (wallMs x threads). Drain it once a frame for ms a frame. Cost while on: two clock reads per chunk into a table of the running thread's own (made on its first chunk; 64 names a thread, more share an "(other jobs)" row); no lock and no allocation per job. Off: one relaxed atomic load per chunk. Turning it on or off restarts both readers' intervals.
+- **`Jobs::ShowImGui()`** (call from an `OnImGui`) is a "Jobs" window: pool size, live readers, a run-times switch with the jobs' totals and the pool's busy share since its "Reset runs", a waits switch and the waits slowest first, with the thread that waited. Its totals are kept apart from `DrainWaits` and `DrainRuns`.
 - Jobs are `std::function`s: one allocation per job, fine at tens a frame. Use `ParallelFor`, not a job per element.
 - **Box2D uses the pool.** While `PhysicsSystem` steps the world (in its `Update`, on the main thread), Box2D's tasks run as plain `"Box2D"` jobs (never `EcsReader`: they touch no ECS): each is a `ParallelFor` in at most `Physics::GetWorkerCount()` chunks, and Box2D's finish is the job's `Wait` (it shows in the wait ledger under `Physics.cpp`). Worker count: `Physics::SetWorkerCount` / EngineSettings `physicsWorkers` / JSON `physics_workers`, 0 = automatic `min(4, pool threads + 1)`, 1 = all on the main thread; past 4 Box2D gains little. Box2D's solver workers spin-wait on each other for the whole solve, so they can hold up to `workers` pool threads during it: other jobs queued then wait behind them. A long job already on the pool only takes away the speedup (Box2D's worker 0 can do the whole solve on the main thread). No deadlock with any pool size. How the worker index is handed out, and why it's safe: the comment above `EnqueueBox2DTask` in [src/Physics/Physics.cpp](../src/Physics/Physics.cpp) (re-check it on a Box2D update).
 
@@ -315,4 +319,22 @@ physics.Step(dt);
 STOP_PROFILING("PhysicsStep");
 ```
 
-Macros compile out unless `SC_PROFILING` is defined. Read back with `Profiling::GetLastCycleMs(name)` or dump everything with `Profiling::LogAllClocks()`.
+Macros compile out unless `SC_PROFILING` is defined. Read back with `Profiling::GetLastCycleMs(name)` or dump everything with `Profiling::LogAllClocks()`. The clocks map (`Profiling::clocks`) is main-thread only: `StartClock` inserts into it.
+
+### Frame clocks
+
+`Profiling::GetFrameClocks()` reads the engine's own frame clocks from any thread (an `OnImGui` on the render thread, a job), from the first frame on: each is an atomic, written once a frame (the engine's Debug and Release, `SC_PROFILING`; all zero in Distrib). In ms:
+
+| Field | Thread | What |
+|---|---|---|
+| `frameMs` | main | `Systems::Update` start to after `Renderer2D::Process` (`"frame_time"` in the map) |
+| `cpuMainMs` | main | `Systems::Update` start to before `Renderer2D::Process` (`"cpu_main"`) |
+| `renderWaitMs` | main | in `Renderer2D::Process`, waiting for the render thread to finish the previous frame |
+| `cpuRenderMs` | render | its whole frame (`"cpu_render"`) = `renderWorkMs + readbackPollMs + swapMs` |
+| `renderWorkMs` | render | its own work: compute pass, batching, drawing, layers, post, ImGui |
+| `readbackPollMs` | render | `ComputeRuntime::PollReadbacks`: the compute readbacks' fences and copies |
+| `swapMs` | render | the buffer swap (`SDL_GL_SwapWindow`), where vsync and a GPU running behind block |
+
+`mainFrame` / `renderFrame` count the frames each thread finished. The render values are of the frame the render thread last finished, usually one behind the main values; a read may catch one field from the frame before (fine for a view averaged over frames). Reading the split: a big `swapMs` is vsync or the GPU (the GPU profile, [RENDERING.md#stats](RENDERING.md#stats), tells which); a big `renderWorkMs` is the render thread's CPU; a big `renderWaitMs` is the main thread waiting on the render thread. The map's `"cpu_render"` is now written by the main thread, from these.
+
+The rest of a frame view: per-system times (`Systems::GetProfiles`, and `GetStateProfiles` for the state-bound callbacks, see [State machines](#state-machines)) and the job pool's run times and waits (`Jobs::DrainRuns`, `Jobs::DrainWaits`, see [Job pool](#job-pool)).

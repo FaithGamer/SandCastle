@@ -233,6 +233,64 @@ inline void JobsTest()
 		Jobs::Run("test.ledger", [] {}).Wait();
 		Jobs::DrainWaits(again);
 		Check(again.empty(), "nothing recorded while off");
+
+		// Rows are kept apart by the thread that waited.
+		Jobs::SetWaitLedger(true);
+		const JobThread before = Jobs::ThisThread();
+		Jobs::TagThisThread(JobThread::Main);
+		Check(Jobs::ThisThread() == JobThread::Main, "TagThisThread tags the calling thread");
+		Jobs::Run("test.tagged", [] {}).Wait();
+		JobThread waiter = JobThread::Other;
+		std::thread other([&]
+			{
+				waiter = Jobs::ThisThread();
+				Jobs::Run("test.tagged", [] {}).Wait();
+			});
+		other.join();
+		Check(waiter == JobThread::Other, "an untagged thread is Other");
+		Jobs::DrainWaits(again);
+		bool mainRow = false, otherRow = false;
+		for (auto& w : again)
+		{
+			mainRow |= w.thread == JobThread::Main;
+			otherRow |= w.thread == JobThread::Other;
+		}
+		Check(again.size() == 2 && mainRow && otherRow, "a wait row names the thread that waited");
+		Jobs::SetWaitLedger(false);
+		Jobs::TagThisThread(before);
+		Jobs::Stop();
+	}
+
+	// The run times.
+	{
+		Jobs::Start(2);
+		std::vector<JobRun> runs;
+		Jobs::Run("test.untimed", [] {}).Wait();
+		Jobs::DrainRuns(runs);
+		Check(runs.empty(), "no run times while off");
+
+		Jobs::SetRunTimes(true);
+		Jobs::Run("test.run", [] { std::this_thread::sleep_for(std::chrono::milliseconds(5)); }).Wait();
+		Jobs::ParallelFor("test.runfor", 1000, 1, [](size_t, size_t) {}).Wait();
+		const JobPoolUse use = Jobs::DrainRuns(runs);
+		const JobRun* run = nullptr;
+		const JobRun* runFor = nullptr;
+		for (auto& r : runs)
+		{
+			if (std::string(r.job) == "test.run") run = &r;
+			if (std::string(r.job) == "test.runfor") runFor = &r;
+		}
+		Check(run && run->ms >= 4.0 && run->chunks == 1, "a Run's run time is timed");
+		Check(runFor && runFor->chunks == 63, "a ParallelFor counts its chunks, wherever they ran");
+		Check(use.threads == 2 && use.wallMs > 0.0 && use.busyShare >= 0.f && use.busyShare <= 1.f,
+			"the pool's busy share is a share");
+		std::vector<JobRun> again;
+		Jobs::DrainRuns(again);
+		Check(again.empty(), "DrainRuns gives only what ran since the last drain");
+		Jobs::SetRunTimes(false);
+		Jobs::Run("test.run", [] {}).Wait();
+		Jobs::DrainRuns(again);
+		Check(again.empty(), "nothing timed once off");
 		Jobs::Stop();
 	}
 #endif

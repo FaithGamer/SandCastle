@@ -31,8 +31,16 @@ namespace SandCastle
 		std::shared_ptr<JobsInternal::JobState> m_state;
 	};
 
-	/// @brief One row of the wait ledger: a call site waiting on a job (dev builds only).
-	/// ms: total time the caller spent in the wait; blocks: waits that took over 2 microseconds.
+	/// @brief Which kind of thread: the engine tags its main thread (Engine::Init), its render thread
+	/// (Renderer2D's init) and the pool's threads; any other thread is Other unless tagged (Jobs::TagThisThread).
+	enum class JobThread : uint8_t { Other, Main, Render, Pool };
+
+	/// @brief The tag's name: "other", "main", "render", "pool".
+	const char* ToString(JobThread thread);
+
+	/// @brief One row of the wait ledger: a call site waiting on a job, on one kind of thread (dev builds only).
+	/// ms: total time the caller spent in the wait; blocks: waits that took over 2 microseconds;
+	/// thread: the thread that waited (rows are kept apart by it).
 	struct JobWait
 	{
 		const char* file;
@@ -41,6 +49,30 @@ namespace SandCastle
 		const char* job;
 		double ms;
 		uint32_t blocks;
+		JobThread thread = JobThread::Other;
+	};
+
+	/// @brief One row of the run times (dev builds only): a job's run time, by job name.
+	/// ms: time spent running its work (its Run, or its ParallelFor's chunks), summed over every thread that ran
+	/// it; waiterMs: the part of ms run by threads waiting on it (main, render: a wait helps), the rest ran on
+	/// the pool; chunks: chunks run (a Run is one).
+	struct JobRun
+	{
+		const char* job;
+		double ms;
+		double waiterMs;
+		uint32_t chunks;
+	};
+
+	/// @brief How busy the pool was between two DrainRuns (dev builds only).
+	/// wallMs: time since the previous drain; busyMs: time the pool's threads spent running jobs, summed over
+	/// them; threads: the pool's size; busyShare: busyMs / (wallMs x threads), 0 to 1.
+	struct JobPoolUse
+	{
+		double wallMs = 0.0;
+		double busyMs = 0.0;
+		int threads = 0;
+		float busyShare = 0.f;
 	};
 
 	/// @brief Where a job was run, for error messages. file/function are null in Distrib.
@@ -85,6 +117,12 @@ namespace SandCastle
 		/// @brief The oldest live EcsReader job, if any (for error messages).
 		static bool FirstLiveEcsReader(JobInfo& out);
 
+		/// @brief Tag the calling thread (a thread-local), for the wait ledger's and the run times' rows. The
+		/// engine tags its main, render and pool threads; a game may tag a thread of its own.
+		static void TagThisThread(JobThread thread);
+		/// @brief The calling thread's tag (Other if untagged).
+		static JobThread ThisThread();
+
 #ifndef SANDCASTLE_DISTRIB
 		/// @brief The wait ledger (dev builds only): while on, every Wait and WaitEcsReaders is timed per call
 		/// site x job. On or off, emptied either way. Off by default.
@@ -93,9 +131,19 @@ namespace SandCastle
 		static bool IsWaitLedgerOn();
 		/// @brief Add the ledger's rows into `into` (matched by call site and job), then empty the ledger.
 		static void DrainWaits(std::vector<JobWait>& into);
-		/// @brief ImGui "Jobs" window: pool size, live readers, the ledger's waits slowest first.
-		/// Call from a System's OnImGui. Its totals are kept apart from DrainWaits. Draws nothing in an
-		/// engine build without ImGui (SC_IMGUI).
+		/// @brief The run times (dev builds only): while on, every job's work is timed (two clock reads per
+		/// chunk, no lock, no allocation) into a per-thread table. Off by default. Turning it on or off starts
+		/// DrainRuns' and the ImGui window's next interval from now.
+		static void SetRunTimes(bool on);
+		/// @brief True while the run times record.
+		static bool IsRunTimesOn();
+		/// @brief Add the run times since the previous DrainRuns into `into` (matched by job name), and return
+		/// how busy the pool was over that time. Call it once a frame for ms a frame (from any one thread).
+		static JobPoolUse DrainRuns(std::vector<JobRun>& into);
+		/// @brief ImGui "Jobs" window: pool size, live readers, the ledger's waits slowest first (with the
+		/// thread that waited), and the run times with the pool's busy share. Call from a System's OnImGui. Its
+		/// totals are kept apart from DrainWaits and DrainRuns. Draws nothing in an engine build without ImGui
+		/// (SC_IMGUI).
 		static void ShowImGui(bool* open = nullptr);
 #endif
 	};

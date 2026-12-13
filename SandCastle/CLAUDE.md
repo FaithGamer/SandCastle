@@ -112,7 +112,7 @@ Shared by every game, at the repo root (`C:/dev/SandCastle`, one level up from t
 |---|---|
 | Engine init/shutdown sequence | [docs/PATTERNS.md#init-order](docs/PATTERNS.md#init-order), [src/Engine.cpp](src/Engine.cpp) |
 | Render thread (Renderer2D runs work on its own thread) | [docs/RENDERING.md#threading](docs/RENDERING.md#threading) |
-| Job pool (`Jobs::Run`, `ParallelFor`, `JobHandle::Wait`, `WaitEcsReaders`; dev-build wait ledger + ImGui "Jobs" panel) | [Core/Jobs.h](include/SandCastle/Core/Jobs.h), see [docs/PATTERNS.md#job-pool](docs/PATTERNS.md#job-pool). Pool size: EngineSettings `job_threads` (0 = cores - 2, 1..16). Box2D's solver runs on it during the physics step (`physics_workers`). |
+| Job pool (`Jobs::Run`, `ParallelFor`, `JobHandle::Wait`, `WaitEcsReaders`; dev-build wait ledger by waiting thread (`DrainWaits`), run times by job and the pool's busy share (`DrainRuns`), ImGui "Jobs" panel) | [Core/Jobs.h](include/SandCastle/Core/Jobs.h), see [docs/PATTERNS.md#job-pool](docs/PATTERNS.md#job-pool). Pool size: EngineSettings `job_threads` (0 = cores - 2, 1..16). Box2D's solver runs on it during the physics step (`physics_workers`). |
 | `WorkerThread` for background tasks | [Core/Worker.h](include/SandCastle/Core/Worker.h) — used by `RenderQueue`; one private thread (long-lived non-ECS work). For ECS reads and per-frame work, use `Jobs`. |
 | Dev-build ECS checks (`SC_ECS_CHECKS`: structural ECS changes stop off the main thread or while an `EcsReader` job is live) | [ECS/Entity.h](include/SandCastle/ECS/Entity.h) `CheckMutation`, [src/ECS/EcsChecks.cpp](src/ECS/EcsChecks.cpp), see [docs/PATTERNS.md#ecs-checks-dev-builds](docs/PATTERNS.md#ecs-checks-dev-builds) |
 | Signal / Listener pattern | [Core/Signal.h](include/SandCastle/Core/Signal.h), see [docs/PATTERNS.md#signals](docs/PATTERNS.md#signals) |
@@ -140,7 +140,7 @@ Shared by every game, at the repo root (`C:/dev/SandCastle`, one level up from t
 | Steam Deck detection | [Core/Hardware.h](include/SandCastle/Core/Hardware.h) `Hardware::IsSteamDeck()` |
 | Versioning stack (push per release for save migration) | [Core/Versioning.h](include/SandCastle/Core/Versioning.h) |
 | Roaming/save folder paths | [Core/Roaming.h](include/SandCastle/Core/Roaming.h) |
-| Profiling clocks | [Core/Profiling.h](include/SandCastle/Core/Profiling.h), `START_PROFILING`/`STOP_PROFILING` macros (compiled out unless `SC_PROFILING` defined) |
+| Profiling clocks | [Core/Profiling.h](include/SandCastle/Core/Profiling.h), `START_PROFILING`/`STOP_PROFILING` macros (compiled out unless `SC_PROFILING` defined); `Profiling::GetFrameClocks` (thread-safe frame clocks: main, render work, readback poll, swap, the wait on render); per-system times `Systems::GetProfiles`, state-bound callbacks by owner `Systems::GetStateProfiles`. See [docs/PATTERNS.md#profiling](docs/PATTERNS.md#profiling) |
 | Logging macros (`LOG_INFO`/`WARN`/`ERROR`/`TRACE`, `ASSERT_LOG_ERROR`) | [Core/Log.h](include/SandCastle/Core/Log.h) |
 | On-screen error count (Debug/Release: red "3 errors, see logfile.txt", `Log::ErrorCount()`; compiled out of Distrib) | [docs/PATTERNS.md#logging](docs/PATTERNS.md#logging) |
 

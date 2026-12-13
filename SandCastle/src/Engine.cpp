@@ -53,6 +53,7 @@ namespace SandCastle
 		SetRoamingApp(settings.appName);
 
 		// Before the game's Init, so its systems can run jobs from OnStart.
+		Jobs::TagThisThread(JobThread::Main);
 		Jobs::Start(settings.jobThreads);
 		LOG_INFO("Job pool: {0} threads.", Jobs::ThreadCount());
 

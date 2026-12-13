@@ -10,6 +10,7 @@
 #include "SandCastle/Render/Camera.h"
 #include "SandCastle/Input/Mouse.h"
 #include "SandCastle/Core/Profiling.h"
+#include "SandCastle/ECS/StateMachine.h"
 #include "SandCastle/UI/Ui.h"
 #include "SandCastle/Input/Inputs.h"
 #include "SandCastle/Audio/Audio.h"
@@ -118,8 +119,11 @@ namespace SandCastle
 #ifndef SANDCASTLE_DISTRIB
 		// fixedMs accumulates across every substep below, so reset it once per frame.
 		if (m_profilingEnabled)
+		{
 			for (auto& kvp : m_profiles)
 				kvp.second.fixedMs = 0.f;
+			StateTiming::ResetFrame();
+		}
 #endif
 
 		m_fixedUpdateAccumulator += m_fixedUpdateClock.Restart();
@@ -179,6 +183,16 @@ namespace SandCastle
 		STOP_PROFILING("cpu_main");
 		Renderer2D::Instance()->Process();
 		STOP_PROFILING("frame_time");
+#ifdef SC_PROFILING
+		{
+			//The thread-safe copies (Profiling::GetFrameClocks), and the render thread's clock into the map:
+			//only this thread writes the map.
+			auto& clocks = Profiling::clocks;
+			Profiling::RecordMainFrame((float)clocks["frame_time"].lastCycle * 1000.f,
+				(float)clocks["cpu_main"].lastCycle * 1000.f);
+			clocks["cpu_render"].lastCycle = Time(Profiling::GetFrameClocks().cpuRenderMs / 1000.f);
+		}
+#endif
 	}
 
 	void Systems::WindowEvents(SDL_Event& event)
@@ -386,6 +400,11 @@ namespace SandCastle
 	void Systems::SetProfilingEnabled(bool enabled)
 	{
 		Instance()->m_profilingEnabled = enabled;
+#ifndef SANDCASTLE_DISTRIB
+		StateTiming::on = enabled;
+		if (!enabled)
+			StateTiming::ResetFrame();
+#endif
 	}
 
 	bool Systems::IsProfilingEnabled()
@@ -406,5 +425,27 @@ namespace SandCastle
 		return out;
 	}
 
-}
+	std::vector<Systems::SystemProfile> Systems::GetStateProfiles()
+	{
+		auto ins = Instance();
+		std::vector<SystemProfile> out;
+		if (!ins->m_profilingEnabled)
+			return out;
+		out.reserve(StateTiming::Owners().size());
+		for (const StateOwnerTiming* row : StateTiming::Owners())
+		{
+			SystemProfile p;
+			p.name = row->name;
+			auto it = ins->m_allSystems.find(row->typeId);
+			p.priority = it != ins->m_allSystems.end() ? it->second->GetPriority() : 0;
+			p.updateMs = row->updateMs;
+			p.fixedMs = row->fixedMs;
+			p.lateMs = row->lateMs;
+			out.push_back(std::move(p));
+		}
+		std::stable_sort(out.begin(), out.end(),
+			[](const SystemProfile& a, const SystemProfile& b) { return a.priority > b.priority; });
+		return out;
+	}
 
+}

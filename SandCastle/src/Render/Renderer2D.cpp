@@ -20,6 +20,7 @@
 #include "SandCastle/Core/Assets.h"
 #include "SandCastle/Core/Print.h"
 #include "SandCastle/Core/Profiling.h"
+#include "SandCastle/Core/Jobs.h"
 #include "SandCastle/Core/Math.h"
 #include "SandCastle/Core/Time.h"
 #include "SandCastle/Internal/ImGuiLoader.h"
@@ -206,6 +207,8 @@ void main()
 
 	void Renderer2D::InitThread()
 	{
+		//The job wait ledger and run times tell this thread's rows apart.
+		Jobs::TagThisThread(JobThread::Render);
 		if (!SDL_GL_MakeCurrent(Window::GetSDLWindow(), Window::GetRenderContext()))
 		{
 			LOG_ERROR(LogSDLError("Cannot set the context."));
@@ -718,7 +721,12 @@ void main()
 	template<bool CheckErrors>
 	void Renderer2D::RenderFrame()
 	{
-		START_PROFILING("cpu_render");
+#ifdef SC_PROFILING
+		//The frame clocks (Profiling::GetFrameClocks): this thread's work, the readback poll, the swap.
+		//Atomics, not the clocks map: the main thread owns that map.
+		using ProfClock = std::chrono::steady_clock;
+		const auto profStart = ProfClock::now();
+#endif
 		//Errors left by render-thread work queued since the last frame (uploads, resizes, new layers).
 		GL_CHECK("work queued on the render thread (uploads, resizes, layers)");
 		GPU_PROFILE(BeginFrame());
@@ -787,12 +795,28 @@ void main()
 		GL_CHECK("the cursor overlay");
 		GPU_PROFILE(Stamp("cursor"));
 		GPU_PROFILE(EndFrame());
+#ifdef SC_PROFILING
+		const auto profPoll = ProfClock::now();
+#endif
 		//The frame's compute copies ran before its drawing: usually done by now.
 		ComputeRuntime::PollReadbacks();
+#ifdef SC_PROFILING
+		const auto profSwap = ProfClock::now();
+#endif
 		Window::RenderWindow();
+#ifdef SC_PROFILING
+		const auto profSwapEnd = ProfClock::now();
+#endif
 		GL_CHECK("the readback poll and the swap");
 		m_queue.Clear();
-		STOP_PROFILING("cpu_render");
+#ifdef SC_PROFILING
+		using Ms = std::chrono::duration<float, std::milli>;
+		//Work: everything but the poll and the swap (the queue clear and the GL check after it included).
+		const float pollMs = Ms(profSwap - profPoll).count();
+		const float swapMs = Ms(profSwapEnd - profSwap).count();
+		const float totalMs = Ms(ProfClock::now() - profStart).count();
+		Profiling::RecordRenderFrame(totalMs - pollMs - swapMs, pollMs, swapMs);
+#endif
 	}
 	template void Renderer2D::RenderFrame<false>();
 #ifndef SANDCASTLE_DISTRIB
@@ -1918,7 +1942,16 @@ void main()
 			}
 			return;
 		}
+#ifdef SC_PROFILING
+		{
+			//The main thread waiting for the render thread's previous frame (Profiling::GetFrameClocks).
+			const auto waitStart = std::chrono::steady_clock::now();
+			Wait();
+			Profiling::RecordRenderWait(std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - waitStart).count());
+		}
+#else
 		Wait();
+#endif
 		m_queue.Swap();
 		ComputeRuntime::Swap();
 		//Flip every GPU pool's spawn queue while the render thread is idle, and

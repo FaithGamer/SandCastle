@@ -88,12 +88,139 @@ namespace SandCastle
 			p.doneCv.notify_all();
 		}
 
-		// Claim and run one chunk of s. False when every chunk is already claimed.
-		bool RunOneChunk(JobState& s)
+		thread_local JobThread t_thread = JobThread::Other;
+
+#ifndef SANDCASTLE_DISTRIB
+		// ── The run times ──
+		// Each thread that runs job work gets one table, made on its first timed chunk (one allocation per
+		// thread, never per job) and kept for the program's life. Only its thread writes it, with plain
+		// relaxed stores of ever-growing totals; a reader keeps the totals it saw last and takes the difference.
+		// No lock, no read-modify-write on the hot path.
+		constexpr size_t kRunSlots = 64; // job names a thread can tell apart; more share the "(other jobs)" slot
+		const char* const kOtherJobs = "(other jobs)";
+
+		struct RunSlot
 		{
-			const size_t i = s.next.fetch_add(1, std::memory_order_relaxed);
-			if (i >= s.chunks)
-				return false;
+			std::atomic<const char*> name{ nullptr };
+			std::atomic<uint64_t> ns{ 0 };
+			std::atomic<uint32_t> chunks{ 0 };
+		};
+
+		struct RunTable
+		{
+			std::atomic<JobThread> thread{ JobThread::Other };
+			RunSlot slots[kRunSlots];
+			RunSlot other; // name kOtherJobs
+		};
+
+		std::atomic<bool> g_runsOn{ false };
+		std::mutex g_runsMutex; // the table list (a thread's first chunk), and the readers' cursors
+		std::vector<std::unique_ptr<RunTable>> g_runTables;
+		thread_local RunTable* t_runTable = nullptr;
+
+		RunTable& ThisRunTable()
+		{
+			if (!t_runTable)
+			{
+				auto table = std::make_unique<RunTable>();
+				table->other.name.store(kOtherJobs, std::memory_order_relaxed);
+				table->thread.store(t_thread, std::memory_order_relaxed);
+				std::lock_guard lock(g_runsMutex);
+				t_runTable = g_runTables.emplace_back(std::move(table)).get();
+			}
+			return *t_runTable;
+		}
+
+		void RecordRun(const char* name, uint64_t ns)
+		{
+			RunTable& t = ThisRunTable();
+			// Names are string literals: the pointer is the key (one name may get two slots across TUs; the
+			// readers merge them by text).
+			size_t i = (reinterpret_cast<uintptr_t>(name) >> 3) & (kRunSlots - 1);
+			RunSlot* slot = &t.other;
+			for (size_t probe = 0; probe < kRunSlots; probe++, i = (i + 1) & (kRunSlots - 1))
+			{
+				const char* at = t.slots[i].name.load(std::memory_order_relaxed);
+				if (at == name)
+				{
+					slot = &t.slots[i];
+					break;
+				}
+				if (!at)
+				{
+					t.slots[i].name.store(name, std::memory_order_release);
+					slot = &t.slots[i];
+					break;
+				}
+			}
+			slot->ns.store(slot->ns.load(std::memory_order_relaxed) + ns, std::memory_order_relaxed);
+			slot->chunks.store(slot->chunks.load(std::memory_order_relaxed) + 1, std::memory_order_relaxed);
+		}
+
+		// A reader's view: the totals it saw last, per table and slot (slot kRunSlots is "other").
+		struct RunCursor
+		{
+			struct Seen { uint64_t ns = 0; uint32_t chunks = 0; };
+			std::vector<std::vector<Seen>> seen;
+			std::chrono::steady_clock::time_point last = std::chrono::steady_clock::now();
+		};
+		RunCursor g_drainCursor;
+
+		void AddRun(std::vector<JobRun>& into, const char* name, double ms, double waiterMs, uint32_t chunks)
+		{
+			for (JobRun& r : into)
+				if (r.job == name || std::strcmp(r.job, name) == 0)
+				{
+					r.ms += ms;
+					r.waiterMs += waiterMs;
+					r.chunks += chunks;
+					return;
+				}
+			into.push_back(JobRun{ name, ms, waiterMs, chunks });
+		}
+
+		// Under g_runsMutex. Adds what ran since the cursor's last read (into may be null: only move the cursor).
+		JobPoolUse ReadRuns(RunCursor& c, std::vector<JobRun>* into)
+		{
+			const auto now = std::chrono::steady_clock::now();
+			JobPoolUse use;
+			use.wallMs = std::chrono::duration<double, std::milli>(now - c.last).count();
+			c.last = now;
+			c.seen.resize(g_runTables.size());
+			for (size_t t = 0; t < g_runTables.size(); t++)
+			{
+				RunTable& table = *g_runTables[t];
+				const bool pool = table.thread.load(std::memory_order_relaxed) == JobThread::Pool;
+				auto& seen = c.seen[t];
+				seen.resize(kRunSlots + 1);
+				for (size_t i = 0; i <= kRunSlots; i++)
+				{
+					RunSlot& slot = i < kRunSlots ? table.slots[i] : table.other;
+					const char* name = slot.name.load(std::memory_order_acquire);
+					if (!name)
+						continue;
+					const uint64_t ns = slot.ns.load(std::memory_order_relaxed);
+					const uint32_t chunks = slot.chunks.load(std::memory_order_relaxed);
+					const double ms = (double)(ns - seen[i].ns) / 1e6;
+					const uint32_t dChunks = chunks - seen[i].chunks;
+					seen[i] = { ns, chunks };
+					if (dChunks == 0)
+						continue;
+					if (pool)
+						use.busyMs += ms;
+					if (into)
+						AddRun(*into, name, ms, pool ? 0.0 : ms, dChunks);
+				}
+			}
+			use.threads = ThePool().threadCount.load(std::memory_order_acquire);
+			if (use.threads > 0 && use.wallMs > 0.0)
+				use.busyShare = (float)std::min(1.0, use.busyMs / (use.wallMs * use.threads));
+			return use;
+		}
+#endif
+
+		void RunChunkWork(JobState& s, size_t i)
+		{
 			if (s.ranged)
 			{
 				const size_t begin = i * s.chunk;
@@ -104,6 +231,27 @@ namespace SandCastle
 			{
 				s.single();
 			}
+		}
+
+		// Claim and run one chunk of s. False when every chunk is already claimed.
+		bool RunOneChunk(JobState& s)
+		{
+			const size_t i = s.next.fetch_add(1, std::memory_order_relaxed);
+			if (i >= s.chunks)
+				return false;
+#ifndef SANDCASTLE_DISTRIB
+			if (g_runsOn.load(std::memory_order_relaxed))
+			{
+				const auto start = std::chrono::steady_clock::now();
+				RunChunkWork(s, i);
+				const auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count();
+				RecordRun(s.name, (uint64_t)ns);
+			}
+			else
+#endif
+			{
+				RunChunkWork(s, i);
+			}
 			if (s.remaining.fetch_sub(1, std::memory_order_acq_rel) == 1)
 				Finish(s);
 			return true;
@@ -111,6 +259,7 @@ namespace SandCastle
 
 		void Pool::ThreadMain()
 		{
+			t_thread = JobThread::Pool;
 			for (;;)
 			{
 				std::shared_ptr<JobState> s;
@@ -237,33 +386,34 @@ namespace SandCastle
 			return a == b || (a && b && std::strcmp(a, b) == 0);
 		}
 
-		bool SameRow(const JobWait& w, const char* file, uint32_t line, const char* job)
+		bool SameRow(const JobWait& w, const char* file, uint32_t line, const char* job, JobThread thread)
 		{
-			return w.line == line && SameStr(w.file, file) && SameStr(w.job, job);
+			return w.line == line && w.thread == thread && SameStr(w.file, file) && SameStr(w.job, job);
 		}
 
 		void Record(const std::source_location& at, const char* job, double ms)
 		{
 			const uint32_t block = ms > kBlockMs ? 1u : 0u;
+			const JobThread thread = t_thread;
 			std::lock_guard lock(g_ledgerMutex);
 			if (!g_ledgerOn.load(std::memory_order_relaxed))
 				return;
 
 			JobWait* row = nullptr;
 			for (JobWait& w : g_drainRows)
-				if (SameRow(w, at.file_name(), at.line(), job)) { row = &w; break; }
+				if (SameRow(w, at.file_name(), at.line(), job, thread)) { row = &w; break; }
 			if (!row)
-				row = &g_drainRows.emplace_back(JobWait{ at.file_name(), at.function_name(), at.line(), job, 0.0, 0 });
+				row = &g_drainRows.emplace_back(JobWait{ at.file_name(), at.function_name(), at.line(), job, 0.0, 0, thread });
 			row->ms += ms;
 			row->blocks += block;
 
 			PanelRow* panel = nullptr;
 			for (PanelRow& r : g_panelRows)
-				if (SameRow(r.wait, at.file_name(), at.line(), job)) { panel = &r; break; }
+				if (SameRow(r.wait, at.file_name(), at.line(), job, thread)) { panel = &r; break; }
 			if (!panel)
 			{
 				panel = &g_panelRows.emplace_back();
-				panel->wait = JobWait{ at.file_name(), at.function_name(), at.line(), job, 0.0, 0 };
+				panel->wait = JobWait{ at.file_name(), at.function_name(), at.line(), job, 0.0, 0, thread };
 			}
 			panel->wait.ms += ms;
 			panel->wait.blocks += block;
@@ -398,7 +548,61 @@ namespace SandCastle
 		return true;
 	}
 
+	const char* ToString(JobThread thread)
+	{
+		switch (thread)
+		{
+		case JobThread::Main: return "main";
+		case JobThread::Render: return "render";
+		case JobThread::Pool: return "pool";
+		default: return "other";
+		}
+	}
+
+	void Jobs::TagThisThread(JobThread thread)
+	{
+		t_thread = thread;
 #ifndef SANDCASTLE_DISTRIB
+		if (t_runTable)
+			t_runTable->thread.store(thread, std::memory_order_relaxed);
+#endif
+	}
+
+	JobThread Jobs::ThisThread()
+	{
+		return t_thread;
+	}
+
+#ifndef SANDCASTLE_DISTRIB
+	namespace
+	{
+		RunCursor g_panelCursor;
+		std::vector<JobRun> g_panelRuns; // totals since the window's reset
+		JobPoolUse g_panelUse;           // summed since the window's reset (busyShare recomputed)
+	}
+
+	void Jobs::SetRunTimes(bool on)
+	{
+		std::lock_guard lock(g_runsMutex);
+		g_runsOn.store(on, std::memory_order_relaxed);
+		// Both readers start their next interval now.
+		ReadRuns(g_drainCursor, nullptr);
+		ReadRuns(g_panelCursor, nullptr);
+		g_panelRuns.clear();
+		g_panelUse = {};
+	}
+
+	bool Jobs::IsRunTimesOn()
+	{
+		return g_runsOn.load(std::memory_order_relaxed);
+	}
+
+	JobPoolUse Jobs::DrainRuns(std::vector<JobRun>& into)
+	{
+		std::lock_guard lock(g_runsMutex);
+		return ReadRuns(g_drainCursor, &into);
+	}
+
 	void Jobs::SetWaitLedger(bool on)
 	{
 		std::lock_guard lock(g_ledgerMutex);
@@ -419,7 +623,7 @@ namespace SandCastle
 		{
 			JobWait* dst = nullptr;
 			for (JobWait& d : into)
-				if (SameRow(d, w.file, w.line, w.job)) { dst = &d; break; }
+				if (SameRow(d, w.file, w.line, w.job, w.thread)) { dst = &d; break; }
 			if (dst)
 			{
 				dst->ms += w.ms;
@@ -454,6 +658,59 @@ namespace SandCastle
 			g_panelRows.clear();
 		}
 
+		// The run times: totals since the window's reset, and the pool's busy share over that time.
+		bool runsOn = IsRunTimesOn();
+		if (ImGui::Checkbox("Record run times", &runsOn))
+			SetRunTimes(runsOn);
+		std::vector<JobRun> runs;
+		JobPoolUse use;
+		{
+			std::lock_guard lock(g_runsMutex);
+			const JobPoolUse step = ReadRuns(g_panelCursor, &g_panelRuns);
+			if (runsOn)
+			{
+				g_panelUse.wallMs += step.wallMs;
+				g_panelUse.busyMs += step.busyMs;
+				g_panelUse.threads = step.threads;
+			}
+			use = g_panelUse;
+			runs = g_panelRuns;
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("Reset runs"))
+		{
+			std::lock_guard lock(g_runsMutex);
+			g_panelRuns.clear();
+			g_panelUse = {};
+		}
+		if (use.threads > 0 && use.wallMs > 0.0)
+			use.busyShare = (float)std::min(1.0, use.busyMs / (use.wallMs * use.threads));
+		ImGui::Text("Pool busy: %.1f%% of %d threads over %.2f s", use.busyShare * 100.f, use.threads, use.wallMs / 1000.0);
+		std::sort(runs.begin(), runs.end(), [](const JobRun& a, const JobRun& b) { return a.ms > b.ms; });
+		if (!runs.empty() && ImGui::BeginTable("jobs_runs", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders
+			| ImGuiTableFlags_Resizable))
+		{
+			ImGui::TableSetupColumn("Job");
+			ImGui::TableSetupColumn("Total ms");
+			ImGui::TableSetupColumn("By waiters ms");
+			ImGui::TableSetupColumn("Chunks");
+			ImGui::TableHeadersRow();
+			for (const JobRun& r : runs)
+			{
+				ImGui::TableNextRow();
+				ImGui::TableNextColumn();
+				ImGui::TextUnformatted(r.job);
+				ImGui::TableNextColumn();
+				ImGui::Text("%.3f", r.ms);
+				ImGui::TableNextColumn();
+				ImGui::Text("%.3f", r.waiterMs);
+				ImGui::TableNextColumn();
+				ImGui::Text("%u", r.chunks);
+			}
+			ImGui::EndTable();
+		}
+		ImGui::Separator();
+
 		std::vector<PanelRow> rows;
 		{
 			std::lock_guard lock(g_ledgerMutex);
@@ -463,10 +720,11 @@ namespace SandCastle
 
 		const ImGuiTableFlags flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable
 			| ImGuiTableFlags_ScrollY;
-		if (ImGui::BeginTable("jobs_waits", 6, flags))
+		if (ImGui::BeginTable("jobs_waits", 7, flags))
 		{
 			ImGui::TableSetupScrollFreeze(0, 1);
 			ImGui::TableSetupColumn("Where");
+			ImGui::TableSetupColumn("Thread");
 			ImGui::TableSetupColumn("Job");
 			ImGui::TableSetupColumn("Total ms");
 			ImGui::TableSetupColumn("Waits");
@@ -484,6 +742,8 @@ namespace SandCastle
 				ImGui::Text("%s:%u", slash ? slash + 1 : file, r.wait.line);
 				if (ImGui::IsItemHovered() && r.wait.function)
 					ImGui::SetTooltip("%s", r.wait.function);
+				ImGui::TableNextColumn();
+				ImGui::TextUnformatted(ToString(r.wait.thread));
 				ImGui::TableNextColumn();
 				ImGui::TextUnformatted(r.wait.job ? r.wait.job : "?");
 				ImGui::TableNextColumn();
