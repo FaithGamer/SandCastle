@@ -95,3 +95,5 @@
   is archived.
 - (11 Dec 2026) Leftover folder from #66: `.claude/worktrees/sleepy-williamson-e08d5c`; delete once
   w66-textual-runtime is archived.
+- (13 Dec 2026) Leftover folder from #67: `.claude/worktrees/epic-murdock-5bc02b`; delete once w67-export-keepdata is
+  archived.

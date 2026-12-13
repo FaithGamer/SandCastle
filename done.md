@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 11 Dec 2026 · #67 Sprite export: a KeepData checkbox (the user's request)
+ShowSpriteExport() has a "Keep data (pixels on the CPU)" checkbox that sets KeepData in the exported .texture
+(`SpriteExportConfig::keepData`), replacing "keep the existing file's value". A game defining
+`SC_SPRITE_EXPORT_KEEPDATA` starts it checked. Documented in SpriteExport.h, CLAUDE.md and docs/BUILD.md. Merged once
+the user cleared their own edits to SpriteExport.cpp. Note: `2026-12-11-1036-worker-67.md`.
+
 ## 11 Dec 2026 · #66 Textual keys at run time (girlfriend's request)
 `Assets::SetTextual(lang, key, value)` adds or overwrites a Textual key in memory (seen at once in the active language,
 else on the next SetLang), and `Assets::HotReload()` (F5) now reloads `.textual` files (new and changed keys). Main

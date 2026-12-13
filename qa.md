@@ -2,6 +2,11 @@
 
 Newest first. Only the planner writes this file.
 
+## #67 Sprite export KeepData
+- #67: open the sprite exporter, export with "Keep data" off then on: the .texture's ImportSettings.KeepData follows
+  the box.
+- #67: add SC_SPRITE_EXPORT_KEEPDATA to a game's preprocessor defines and rebuild: the box starts checked.
+
 ## #66 Textual keys at run time
 - #66: in girlfriend's dev "tech" tab, add a new tech cell while the game runs: its localized name and description
   show at once, no restart (once girlfriend calls `Assets::SetTextual` after writing en_tech.textual).
