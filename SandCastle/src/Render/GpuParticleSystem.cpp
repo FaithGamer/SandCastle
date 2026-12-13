@@ -83,7 +83,100 @@ void main()
 void main() {}
 )";
 
-	// Render pass: pass particle state through to the geometry shader.
+	// Render pass (#73): one instance per particle slot, 4 vertices each (a triangle
+	// strip). The particle's attributes advance per instance (divisor 1, the draw's base
+	// instance is the range's first slot); gl_VertexID picks the corner. Same maths, same
+	// corners and the same strip order as the geometry shader below, so the same picture.
+	// A dead / empty slot puts its 4 corners on one point outside the clip volume: no
+	// fragment. No geometry shader: they're slow on AMD GPUs (the Steam Deck's).
+	static const char* kRenderInstancedVS = R"(#version 330 core
+layout(location = 0) in vec4 iPosAge;
+layout(location = 1) in vec4 iVelLifeSize;
+layout(location = 2) in vec4 iColorStart;
+layout(location = 3) in vec4 iColorEnd;
+layout(location = 4) in vec4 iRot;
+
+layout(std140) uniform scene
+{
+    mat4  camProjView;
+    float camZoom;
+    float camAspectRatio;
+    vec2  winSize;
+    vec2  targetSize;
+    int   cropMask;
+    float reduction;
+};
+
+uniform vec4  uAtlas;       // (uMin, vMin, uMax, vMax)
+uniform int   uSizeEase;    // 0 linear, 1 quadIn, 2 quadOut
+uniform float uJitterAmp;   // world units of perpendicular wobble
+uniform float uJitterFreq;  // wobble speed (radians/sec)
+
+out vec2 gUv;
+out vec4 gColor;
+
+void main()
+{
+    float life = iVelLifeSize.z;
+    float age  = iPosAge.w;
+    if (life <= 0.0 || age < 0.0 || age >= life)
+    {
+        // Dead / empty: a degenerate quad outside the clip volume -> culled.
+        gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        gUv = vec2(0.0);
+        gColor = vec4(0.0);
+        return;
+    }
+
+    float t = age / life;
+    gColor = mix(iColorStart, iColorEnd, t);
+
+    // Size lerp sizeStart -> sizeEnd with selectable easing.
+    float te = t;
+    if (uSizeEase == 1)      te = t * t;          // QuadIn  (slow then fast)
+    else if (uSizeEase == 2) te = t * (2.0 - t);  // QuadOut (fast then slow)
+    float size = mix(iVelLifeSize.w, iRot.w, te);
+
+    float h   = 0.5 * size;
+    float rad = radians(iRot.x);
+    float c   = cos(rad);
+    float s   = sin(rad);
+    vec2 right = vec2(c, s) * h;
+    vec2 up    = vec2(-s, c) * h;
+    vec3 p     = iPosAge.xyz;
+
+    // Perpendicular jitter: oscillate across the direction of travel. A two-sine
+    // sum + per-particle seed phase reads as organic noise across the swarm,
+    // while each particle wobbles smoothly. Render-only (doesn't accumulate in sim).
+    if (uJitterAmp > 0.0)
+    {
+        vec2 vel = iVelLifeSize.xy;
+        vec2 dir = (dot(vel, vel) > 1e-6) ? normalize(vel) : vec2(0.0, 1.0);
+        vec2 perp = vec2(-dir.y, dir.x);
+        float ph = iRot.z * 6.2831853;
+        float j = sin(uJitterFreq * age + ph) + 0.5 * sin(uJitterFreq * 2.17 * age + ph * 1.7);
+        p.xy += perp * (uJitterAmp * j);
+    }
+
+    // Corner of the strip, in the geometry shader's order:
+    // 0 (-right, -up), 1 (+right, -up), 2 (-right, +up), 3 (+right, +up).
+    bool px = (gl_VertexID & 1) != 0;
+    bool py = (gl_VertexID & 2) != 0;
+    // Added in the geometry shader's order ((p - right) - up), for the same rounding.
+    vec2 q = p.xy + (px ? right : -right);
+    q += (py ? up : -up);
+    gUv = vec2(px ? uAtlas.z : uAtlas.x, py ? uAtlas.w : uAtlas.y);
+
+    // Match the quad shader's world->clip transform EXACTLY: positions are scaled
+    // by reduction*camZoom before camProjView (which is built for that scaled
+    // space). Skipping this magnifies everything by 1/(reduction*camZoom).
+    float worldScale = reduction * camZoom;
+    gl_Position = camProjView * vec4(vec3(q, p.z) * worldScale, 1.0);
+}
+)";
+
+	// Render pass through a geometry shader (before #73; kept for measuring, see
+	// GpuParticleSystem::SetGeometryShader): pass particle state through to the GS.
 	static const char* kRenderVS = R"(#version 330 core
 layout(location = 0) in vec4 iPosAge;
 layout(location = 1) in vec4 iVelLifeSize;
@@ -237,7 +330,7 @@ void main()
 
 		s.update = new Shader(kUpdateVS, kUpdateFS,
 			{ "oPosAge", "oVelLifeSize", "oColorStart", "oColorEnd", "oRot" }, true, "gpu_particle_update");
-		s.render = new Shader(kRenderVS, kRenderGS, kRenderFS, "gpu_particle_render");
+		s.render = new Shader(kRenderInstancedVS, kRenderFS, "gpu_particle_render");
 
 		s.uDt = s.update->GetUniformLocation("uDt");
 		s.uGravity = s.update->GetUniformLocation("uGravity");
@@ -249,9 +342,23 @@ void main()
 		s.uJitterAmp = s.render->GetUniformLocation("uJitterAmp");
 		s.uJitterFreq = s.render->GetUniformLocation("uJitterFreq");
 		s.render->BindUniformBlock("scene", (GLint)sceneUniformBinding);
+		s.sceneBinding = sceneUniformBinding;
 
 		s.ready = true;
 		return s;
+	}
+
+	void GpuParticleSystem::CompileGeometryShader(GpuParticleShaders& s)
+	{
+		if (s.renderGs)
+			return;
+		s.renderGs = new Shader(kRenderVS, kRenderGS, kRenderFS, "gpu_particle_render_gs");
+		s.gAtlas = s.renderGs->GetUniformLocation("uAtlas");
+		s.gTexture = s.renderGs->GetUniformLocation("uTexture");
+		s.gSizeEase = s.renderGs->GetUniformLocation("uSizeEase");
+		s.gJitterAmp = s.renderGs->GetUniformLocation("uJitterAmp");
+		s.gJitterFreq = s.renderGs->GetUniformLocation("uJitterFreq");
+		s.renderGs->BindUniformBlock("scene", (GLint)s.sceneBinding);
 	}
 
 	void GpuParticleSystem::CompileWindShader(GpuParticleShaders& s)
@@ -286,6 +393,19 @@ void main()
 		return s_liveSpan.load(std::memory_order_relaxed);
 	}
 
+	//SetGeometryShader: off by default (instanced quads, #73).
+	static std::atomic<bool> s_geometryShader{ false };
+
+	void GpuParticleSystem::SetGeometryShader(bool on)
+	{
+		s_geometryShader.store(on, std::memory_order_relaxed);
+	}
+
+	bool GpuParticleSystem::IsGeometryShaderOn()
+	{
+		return s_geometryShader.load(std::memory_order_relaxed);
+	}
+
 	GpuParticleSystem::GpuParticleSystem(const GpuParticleSystemDesc& desc)
 	{
 		m_capacity = desc.capacity ? desc.capacity : 1;
@@ -310,7 +430,7 @@ void main()
 		if (spawn.life <= 0.f)
 			return;
 
-		// Layout: velLifeSize.w = sizeStart, rot.w = sizeEnd (the GS lerps between them).
+		// Layout: velLifeSize.w = sizeStart, rot.w = sizeEnd (the render pass lerps between them).
 		GpuParticle p;
 		p.posAge = Vec4f{ spawn.pos.x, spawn.pos.y, spawn.pos.z, 0.f };
 		p.velLifeSize = Vec4f{ spawn.velocity.x, spawn.velocity.y, spawn.life, spawn.sizeStart };
@@ -393,6 +513,7 @@ void main()
 
 		glGenBuffers(2, m_vbo);
 		glGenVertexArrays(2, m_vao);
+		glGenVertexArrays(2, m_drawVao);
 		for (int i = 0; i < 2; i++)
 		{
 			glBindVertexArray(m_vao[i]);
@@ -402,6 +523,14 @@ void main()
 			{
 				glEnableVertexAttribArray(a);
 				glVertexAttribPointer(a, 4, GL_FLOAT, GL_FALSE, stride, (const void*)(size_t)(a * sizeof(Vec4f)));
+			}
+			//The draw's VAO: the same buffer and layout, one particle per instance (#73).
+			glBindVertexArray(m_drawVao[i]);
+			for (GLuint a = 0; a < 5; a++)
+			{
+				glEnableVertexAttribArray(a);
+				glVertexAttribPointer(a, 4, GL_FLOAT, GL_FALSE, stride, (const void*)(size_t)(a * sizeof(Vec4f)));
+				glVertexAttribDivisor(a, 1);
 			}
 		}
 		glBindVertexArray(0);
@@ -675,19 +804,34 @@ void main()
 			break;
 		}
 
-		shaders.render->Bind();
-		shaders.render->SetUniform(shaders.uAtlas, m_atlas);
-		shaders.render->SetUniform(shaders.uTexture, (int)0);
-		shaders.render->SetUniform(shaders.uSizeEase, (int)m_sizeEase);
-		shaders.render->SetUniform(shaders.uJitterAmp, (GLfloat)m_jitterAmp);
-		shaders.render->SetUniform(shaders.uJitterFreq, (GLfloat)m_jitterFreq);
+		//The geometry shader path (before #73) only when it's switched on and compiled.
+		const bool gs = shaders.renderGs && s_geometryShader.load(std::memory_order_relaxed);
+		Shader* prog = gs ? shaders.renderGs : shaders.render;
+		prog->Bind();
+		prog->SetUniform(gs ? shaders.gAtlas : shaders.uAtlas, m_atlas);
+		prog->SetUniform(gs ? shaders.gTexture : shaders.uTexture, (int)0);
+		prog->SetUniform(gs ? shaders.gSizeEase : shaders.uSizeEase, (int)m_sizeEase);
+		prog->SetUniform(gs ? shaders.gJitterAmp : shaders.uJitterAmp, (GLfloat)m_jitterAmp);
+		prog->SetUniform(gs ? shaders.gJitterFreq : shaders.uJitterFreq, (GLfloat)m_jitterFreq);
 
 		glActiveTexture(GL_TEXTURE0);
 		glBindTexture(GL_TEXTURE_2D, m_textureID);
 
-		glBindVertexArray(m_vao[m_front]);
-		for (int r = 0; r < ranges; r++)
-			glDrawArrays(GL_POINTS, (GLint)first[r], (GLsizei)count[r]);
+		if (gs)
+		{
+			glBindVertexArray(m_vao[m_front]);
+			for (int r = 0; r < ranges; r++)
+				glDrawArrays(GL_POINTS, (GLint)first[r], (GLsizei)count[r]);
+		}
+		else
+		{
+			//One instance per slot, the range's first slot as the base instance (instanced
+			//attributes start there). Instances are drawn in order, each strip whole, so
+			//overlapping particles blend in slot order, as the point draw did.
+			glBindVertexArray(m_drawVao[m_front]);
+			for (int r = 0; r < ranges; r++)
+				glDrawArraysInstancedBaseInstance(GL_TRIANGLE_STRIP, 0, 4, (GLsizei)count[r], (GLuint)first[r]);
+		}
 		glBindVertexArray(0);
 	}
 
@@ -696,8 +840,10 @@ void main()
 		if (!m_glReady)
 			return;
 		glDeleteVertexArrays(2, m_vao);
+		glDeleteVertexArrays(2, m_drawVao);
 		glDeleteBuffers(2, m_vbo);
 		m_vao[0] = m_vao[1] = 0;
+		m_drawVao[0] = m_drawVao[1] = 0;
 		m_vbo[0] = m_vbo[1] = 0;
 		if (m_windTexture)
 			glDeleteTextures(1, &m_windTexture);

@@ -5,9 +5,9 @@
 #include <mutex>
 #include <vector>
 
-// Item #72: weak-GPU costs, before and after, in one run.
+// Items #72 and #73: weak-GPU costs, before and after, in one run.
 // Run it: in main.cpp, #include "WeakGpuBench.h" and call WeakGpuBench(). Release (or Debug) build: the GPU profile
-// and the frame clocks aren't measured in Distrib. Windowed; runs about a minute, then closes by itself.
+// and the frame clocks aren't measured in Distrib. Windowed; runs about a minute and a half, then closes by itself.
 //
 // Each phase settles, then measures for 2 s; the log prints each phase's result as it ends, and a table at the end
 // (logfile.txt, "WeakGpuBench" lines).
@@ -27,11 +27,14 @@
 //    - live ~1k, ~16k, ~64k (all living 0.5 s);
 //    - mixed: ~16k living 0.5 s, plus 1 spawn in 100 living 3 s (the span is then a bound: the slots spawned since
 //      the oldest live particle, about 96k).
-//    Each with "full" (before #72: update and draw cover the whole capacity) and "span" (#72: only the live span).
+//    Each with "full gs" (before #72: update and draw cover the whole capacity, drawn through the geometry shader),
+//    "span gs" (#72: only the live span, still the geometry shader; GpuParticleSystem::SetGeometryShader(true)) and
+//    "span inst" (#73: the live span drawn as instanced quads, the default).
 //    Logged: the GPU time of "particles bench" (update and draw), and the frame time.
-//    Right: "full" costs about the same at every N (the capacity's cost); "span" grows with N and is far cheaper at
-//    1k and 16k; at 64k it's about a quarter of "full"; mixed sits in between. The picture looks the same in both
-//    (a field of small white squares, fading).
+//    Right: "full gs" costs about the same at every N (the capacity's cost); "span gs" grows with N and is far cheaper
+//    at 1k and 16k; at 64k it's about a quarter of "full gs"; mixed sits in between. "span inst" is below "span gs" at
+//    every N (by a little on a desktop NVIDIA GPU, by much more on AMD, the Steam Deck's). The picture looks the same
+//    in all three (a field of small white squares, fading).
 //
 // No error in the log. The switches are put back as they were at the end.
 namespace WeakGpuBenchNs
@@ -43,6 +46,7 @@ namespace WeakGpuBenchNs
 		const char* name;
 		Kind kind;
 		bool on;              //Texture: the CPU waits (before #72). Particles: the live span (#72).
+		bool gs = false;      //Particles: drawn through the geometry shader (before #73).
 		float live = 0.f;     //Particles: live count aimed at (short-lived ones)
 		float longShare = 0.f; //share of spawns that live kLongLife
 	};
@@ -75,7 +79,7 @@ namespace WeakGpuBenchNs
 		SandCastle::GpuParticleSystemId pool = SandCastle::GpuParticleSystemInvalid;
 		double spawnAcc = 0., longAcc = 0.;
 		float left = 0.f, bottom = 0.f, viewW = 1.f, viewH = 1.f;
-		bool wasCpuWait = false, wasLiveSpan = true;
+		bool wasCpuWait = false, wasLiveSpan = true, wasGs = false;
 		std::vector<std::string> table;
 
 		int GetUsedMethod() override { return Updt | ImGui; }
@@ -85,18 +89,23 @@ namespace WeakGpuBenchNs
 			using namespace SandCastle;
 			wasCpuWait = Texture::IsFenceWaitOnCpu();
 			wasLiveSpan = GpuParticleSystem::IsLiveSpanOn();
+			wasGs = GpuParticleSystem::IsGeometryShaderOn();
 
 			phases = {
 				{ "texture: cpu wait (before)", Kind::Texture, true },
 				{ "texture: gpu wait (#72)", Kind::Texture, false },
-				{ "particles ~1k: full (before)", Kind::Particles, false, 1000.f },
-				{ "particles ~1k: span (#72)", Kind::Particles, true, 1000.f },
-				{ "particles ~16k: full (before)", Kind::Particles, false, 16000.f },
-				{ "particles ~16k: span (#72)", Kind::Particles, true, 16000.f },
-				{ "particles ~64k: full (before)", Kind::Particles, false, 64000.f },
-				{ "particles ~64k: span (#72)", Kind::Particles, true, 64000.f },
-				{ "particles mixed: full (before)", Kind::Particles, false, 16000.f, 0.01f },
-				{ "particles mixed: span (#72)", Kind::Particles, true, 16000.f, 0.01f },
+				{ "particles ~1k: full gs (before)", Kind::Particles, false, true, 1000.f },
+				{ "particles ~1k: span gs (#72)", Kind::Particles, true, true, 1000.f },
+				{ "particles ~1k: span inst (#73)", Kind::Particles, true, false, 1000.f },
+				{ "particles ~16k: full gs (before)", Kind::Particles, false, true, 16000.f },
+				{ "particles ~16k: span gs (#72)", Kind::Particles, true, true, 16000.f },
+				{ "particles ~16k: span inst (#73)", Kind::Particles, true, false, 16000.f },
+				{ "particles ~64k: full gs (before)", Kind::Particles, false, true, 64000.f },
+				{ "particles ~64k: span gs (#72)", Kind::Particles, true, true, 64000.f },
+				{ "particles ~64k: span inst (#73)", Kind::Particles, true, false, 64000.f },
+				{ "particles mixed: full gs (before)", Kind::Particles, false, true, 16000.f, 0.01f },
+				{ "particles mixed: span gs (#72)", Kind::Particles, true, true, 16000.f, 0.01f },
+				{ "particles mixed: span inst (#73)", Kind::Particles, true, false, 16000.f, 0.01f },
 			};
 
 			Vec2i win = Window::GetSize();
@@ -147,6 +156,7 @@ namespace WeakGpuBenchNs
 			{
 				Texture::SetFenceWaitOnCpu(wasCpuWait);
 				GpuParticleSystem::SetLiveSpan(p.on);
+				GpuParticleSystem::SetGeometryShader(p.gs);
 			}
 			phaseTime = 0.;
 			measuring = false;
@@ -263,10 +273,10 @@ namespace WeakGpuBenchNs
 			const double frame = frames ? sumFrame / frames : 0.;
 			char line[256];
 			if (p.kind == Kind::Texture)
-				snprintf(line, sizeof(line), "%-32s render work %7.3f ms, frame %7.3f ms, GPU compute bench texture %7.3f ms",
+				snprintf(line, sizeof(line), "%-34s render work %7.3f ms, frame %7.3f ms, GPU compute bench texture %7.3f ms",
 					p.name, renderWork, frame, gpuTexture);
 			else
-				snprintf(line, sizeof(line), "%-32s GPU particles bench %7.3f ms, frame %7.3f ms, render work %7.3f ms",
+				snprintf(line, sizeof(line), "%-34s GPU particles bench %7.3f ms, frame %7.3f ms, render work %7.3f ms",
 					p.name, gpuParticles, frame, renderWork);
 			LOG_INFO("WeakGpuBench: " + String(line));
 			table.push_back(line);
@@ -279,11 +289,12 @@ namespace WeakGpuBenchNs
 			}
 			if (!gpuSupported)
 				LOG_WARN("WeakGpuBench: the driver has no timestamp counter, the GPU times read 0.");
-			LOG_INFO("WeakGpuBench: results (#72, before and after)");
+			LOG_INFO("WeakGpuBench: results (#72 and #73, before and after)");
 			for (auto& l : table)
 				LOG_INFO("WeakGpuBench: " + l);
 			Texture::SetFenceWaitOnCpu(wasCpuWait);
 			GpuParticleSystem::SetLiveSpan(wasLiveSpan);
+			GpuParticleSystem::SetGeometryShader(wasGs);
 			Engine::Stop();
 		}
 	};
@@ -294,7 +305,7 @@ inline void WeakGpuBench()
 	using namespace SandCastle;
 	Engine::Init();
 	Window::SetClearColor(Vec4f(0.1f, 0.1f, 0.12f, 1.f));
-	LOG_INFO("--WeakGpuBench (#72)--");
+	LOG_INFO("--WeakGpuBench (#72, #73)--");
 	Systems::Push<WeakGpuBenchNs::WeakGpuBenchSys>();
 	Engine::Launch();
 }

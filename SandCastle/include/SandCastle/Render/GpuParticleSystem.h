@@ -73,13 +73,13 @@ namespace SandCastle
 		float windFactor = 1.f;         // multiplies the wind texture's velocity (see GpuParticleSystem::SetWind)
 	};
 
-	/// @brief The two GLSL programs shared by every GpuParticleSystem. Compiled once,
+	/// @brief The GLSL programs shared by every GpuParticleSystem. Compiled once,
 	/// lazily, on the render thread the first time a system is created (so games that
 	/// never use GPU particles pay nothing). Owned by Renderer2D.
 	struct GpuParticleShaders
 	{
 		Shader* update = nullptr;   // transform-feedback simulation program
-		Shader* render = nullptr;   // point -> camera-facing quad (geometry shader)
+		Shader* render = nullptr;   // instanced camera-facing quads, one instance per particle slot (#73)
 		GLint uDt = -1, uGravity = -1, uDrag = -1;            // update-program uniforms
 		GLint uAtlas = -1, uTexture = -1;                     // render-program uniforms
 		GLint uSizeEase = -1, uJitterAmp = -1, uJitterFreq = -1; // render-program uniforms
@@ -88,6 +88,12 @@ namespace SandCastle
 		Shader* updateWind = nullptr;
 		GLint wDt = -1, wGravity = -1, wDrag = -1;             // its copies of the update uniforms
 		GLint wTexture = -1, wRect = -1, wFactor = -1;         // wind sampler, rect, factor
+		// The render program before #73: points expanded into quads by a geometry shader.
+		// Only for measuring (GpuParticleSystem::SetGeometryShader); compiled lazily
+		// (CompileGeometryShader) the first frame the switch is on.
+		Shader* renderGs = nullptr;
+		GLint gAtlas = -1, gTexture = -1, gSizeEase = -1, gJitterAmp = -1, gJitterFreq = -1; // its uniforms
+		GLuint sceneBinding = 0;   // the scene UBO's binding point (for the lazily compiled programs)
 		bool ready = false;
 	};
 
@@ -96,8 +102,11 @@ namespace SandCastle
 	/// Particle state (position, velocity, age, life, colors) lives entirely in two
 	/// ping-pong VBOs. Each frame the GPU advances every particle in an update pass
 	/// (vertex shader + transform feedback, rasterizer discarded) and draws the
-	/// survivors as camera-facing quads expanded by a geometry shader in a render
-	/// pass. The CPU only injects spawns (ring-allocated into the buffer) and never
+	/// survivors as camera-facing quads in a render pass: one instance of a 4-vertex
+	/// triangle strip per particle slot, the vertex shader reading the slot's state as
+	/// instanced attributes (#73; dead slots become a degenerate quad, culled). Before
+	/// #73 a geometry shader expanded each point into its quad: slow on AMD GPUs such
+	/// as the Steam Deck's (SetGeometryShader brings it back, for measuring). The CPU only injects spawns (ring-allocated into the buffer) and never
 	/// reads or writes per-particle state afterwards -- so there are no ECS entities
 	/// and no global particle cap. Purely cosmetic: no CPU readback, no per-particle
 	/// destroy callbacks.
@@ -138,6 +147,9 @@ namespace SandCastle
 		/// @brief Compile the wind variant of the update program into `shaders` (render
 		/// thread), if it isn't yet. Called the first time a pool with wind updates.
 		static void CompileWindShader(GpuParticleShaders& shaders);
+		/// @brief Compile the geometry-shader render program (before #73) into `shaders`
+		/// (render thread), if it isn't yet. Called the first frame SetGeometryShader is on.
+		static void CompileGeometryShader(GpuParticleShaders& shaders);
 
 		// ---- main thread ----
 		/// @brief Queue a particle for the next frame. Cheap; thread-safe vs the render thread.
@@ -156,6 +168,14 @@ namespace SandCastle
 		static void SetLiveSpan(bool on);
 		/// @brief True when the pools cover only their live span (SetLiveSpan).
 		static bool IsLiveSpanOn();
+		/// @brief Every pool draws its particles as instanced quads (off, the default, #73)
+		/// or, as before #73, as points a geometry shader expands into quads (on: kept for
+		/// measuring the difference, Tests/src/WeakGpuBench.h; its program is compiled the
+		/// first frame it's on). The same picture either way. Any thread; read by the render
+		/// thread each frame.
+		static void SetGeometryShader(bool on);
+		/// @brief True when the pools draw through the geometry shader (SetGeometryShader).
+		static bool IsGeometryShaderOn();
 
 		// Live tweaks (main thread). These members are read by the render thread each
 		// frame; the writes are unsynchronised on purpose — fine for debug/tuning (a
@@ -209,7 +229,7 @@ namespace SandCastle
 			Vec4f velLifeSize;  // vel.xy, life, size
 			Vec4f colorStart;   // rgba 0..1
 			Vec4f colorEnd;     // rgba 0..1
-			Vec4f rot;          // rotation(deg), rotationSpeed(deg/s), seed, _
+			Vec4f rot;          // rotation(deg), rotationSpeed(deg/s), seed, sizeEnd
 		};
 
 		uint32_t m_capacity;
@@ -225,7 +245,8 @@ namespace SandCastle
 		float m_windFactor = 1.f;
 
 		GLuint m_vbo[2] = { 0, 0 };
-		GLuint m_vao[2] = { 0, 0 };
+		GLuint m_vao[2] = { 0, 0 };     // per-vertex layout: the update pass (and the geometry-shader draw)
+		GLuint m_drawVao[2] = { 0, 0 }; // the same buffers, one particle per instance: the draw (#73)
 		int m_front = 0;        // index of the buffer holding the current state
 		uint32_t m_cursor = 0;  // ring write head for spawns
 		bool m_glReady = false;

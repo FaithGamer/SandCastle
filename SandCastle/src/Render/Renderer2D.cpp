@@ -2157,6 +2157,8 @@ void main()
 			BindLayerTarget(lid);
 			if (sys->HasWind())
 				GpuParticleSystem::CompileWindShader(m_gpuShaders); //once, the first time a pool has wind
+			if (GpuParticleSystem::IsGeometryShaderOn())
+				GpuParticleSystem::CompileGeometryShader(m_gpuShaders); //once, for measuring (before #73)
 			sys->Update(m_gpuShaders, m_gpuFrameDelta); // transform-feedback sim
 			sys->Render(m_gpuShaders);                  // draw into the bound layer
 			GPU_PROFILE(Stamp("particles", m_layers[lid].name));
