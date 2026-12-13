@@ -313,7 +313,7 @@ namespace SandCastle
 		{
 			for (auto& kvp : m_roots)
 			{
-				if (kvp.second->IsInside(MousePos()))
+				if (!kvp.second->IsClickThrough() && kvp.second->IsInside(MousePos()))
 				{
 					hover = true;
 					break;

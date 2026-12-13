@@ -489,4 +489,9 @@ namespace SandCastle
 		}
 		MustUpdate();
 	}
+
+	void UiCanvas::SetClickThrough(bool clickThrough)
+	{
+		this->clickThrough = clickThrough;
+	}
 }

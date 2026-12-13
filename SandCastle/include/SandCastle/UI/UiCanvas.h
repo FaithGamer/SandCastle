@@ -49,6 +49,16 @@ namespace SandCastle
 		/// @brief Set the canvas frame's alpha (0-255), on top of its art's own. Kept across
 		/// resizes and Ui::ChangeFrame. No-op on a canvas built without a frame.
 		void SetFrameAlpha(unsigned int alpha);
+		/// @brief Display-only root canvas (e.g. a HUD bar over the play area): true, and the mouse over it no
+		/// longer counts as over UI, so left clicks pressed or released over it are not swallowed and reach
+		/// Inputs as on empty screen. Draws as before. Only read on root canvases (nested ones are covered by
+		/// their root's bounds). Hoverable widgets inside it still hover and get clicks. Default false.
+		void SetClickThrough(bool clickThrough);
+		/// @brief True if set display-only by SetClickThrough.
+		inline bool IsClickThrough() const
+		{
+			return clickThrough;
+		}
 
 	public:
 		Signal<UiCanvas*> mustUpdateSignal;
@@ -67,5 +77,6 @@ namespace SandCastle
 		Vec2f sizeLimit = Vec2f(9999999.f, 9999999.f);
 		CanvasAnchor anchor;
 		bool mustUpdate = false;
+		bool clickThrough = false;
 	};
 }
