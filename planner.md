@@ -103,3 +103,5 @@
   archived.
 - (13 Dec 2026) Leftover folder from #70: `.claude/worktrees/amazing-blackburn-42041c`; delete once w70-gl-diagnostics
   is archived.
+- (13 Dec 2026) Leftover folder from #71: `.claude/worktrees/beautiful-mirzakhani-da060e`; delete once
+  w71-profiling-hooks is archived.

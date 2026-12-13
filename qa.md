@@ -2,6 +2,14 @@
 
 Newest first. Only the planner writes this file.
 
+## #71 Profiling hooks
+- #71: in Tests main.cpp include `ProfilingHooksTest.h` and call `ProfilingHooksTest();` and `JobsTest();` before
+  Engine::Launch (Debug): logfile.txt shows every PASS.
+- #71: in a game (Debug), from an OnImGui call `Jobs::ShowImGui()`: "Record run times" lists jobs with ms and the pool's
+  busy %; "Record waits": each wait row shows main / render / pool.
+- #71: `Systems::SetProfilingEnabled(true)`, then `Systems::GetStateProfiles()` lists BurnSys, AirSys... with
+  update/fixed/late ms, summing to about the "States" row of `GetProfiles()`.
+
 ## #70 GL error check, driver limits
 - #70: in Tests main.cpp `#include "GlErrorCheckTest.h"` and call `GlErrorCheckTest();`, Release: closes by itself;
   logfile.txt ends "GL error check test: N passed, 0 failed" and has one line "GL error GL_INVALID_OPERATION (0x502)

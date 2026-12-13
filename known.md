@@ -2,6 +2,9 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (13 Dec 2026) Distrib: the StateMachine template (compiled in the game, which lacks the engine's defines) reads a
+  lib bool per Update/Fixed/Late dispatch and keeps a null owner pointer per callback, for #71's per-system state times
+  (#71's note)
 - (11 Dec 2026) Text built by `Ui::TextLoc` keeps its old string after F5 or `Assets::SetTextual` until the next
   language change; a key removed from a `.textual` file stays in memory until restart (#66's note)
 - (10 Dec 2026) The post target stays allocated once used, even with every pass off (memory only); passes still can't be

@@ -10,13 +10,6 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #71 Profiling hooks for a frame view (`2026-12-13-1400-request-girlfriend-profiling-hooks.md`)
-  (1) Jobs: each job's run time by name per frame (summed over threads), the pool's busy share, and the waiting
-  thread (main/render/pool) on each wait-ledger entry (e.g. `DrainRuns`). (2) Render thread: split "cpu_render" into
-  its own work and `SDL_GL_SwapWindow`, and time `ComputeRuntime::PollReadbacks`. (3) StateMachine updates timed per
-  owning system in `Systems::GetProfiles` (or a sibling), update/fixed/late. (4) A thread-safe getter for the frame
-  clocks (`Profiling::clocks` is written by the render thread). Each with a /// @brief; may land one at a time. All
-  dev-build only, no Distrib cost. Effort: high
 
 ## Next up
 Requests from girlfriend. Engine-source items one at a time.

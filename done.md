@@ -3,6 +3,13 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 13 Dec 2026 · #71 Profiling hooks for a frame view (girlfriend's request)
+`Jobs::SetRunTimes` / `DrainRuns` (each job's run time by name, the part run by waiting threads, the pool's busy share;
+per-thread lock-free tables), `JobWait::thread` + `Jobs::TagThisThread`, `Profiling::GetFrameClocks` (atomics: frame,
+cpu_main, wait on render, render work, readback poll, swap), `Systems::GetStateProfiles` (StateMachine callbacks timed
+per owner class). Dev builds only, except a bool read per StateMachine dispatch in Distrib (known.md). Sample:
+Tests/src/ProfilingHooksTest.h. girlfriend told (reply sent by the planner). Note: `2026-12-13-2244-worker-71.md`.
+
 ## 13 Dec 2026 · #70 GL errors in Release, driver limits in the log (girlfriend's request)
 `Renderer2D::SetGlErrorCheck` / EngineSettings `gl_error_check` (off by default, compiled out of Distrib): glGetError
 after each render phase and each compute command, each distinct (error, phase) logged once. Off: one branch a frame.
