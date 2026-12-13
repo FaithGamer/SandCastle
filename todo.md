@@ -10,13 +10,13 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-
-## Next up
-Requests from girlfriend. Engine-source items one at a time.
 - #68 A root canvas that lets clicks through (`2026-12-12-1100-request-girlfriend-hud-click-through.md`)
   Mark a root canvas display-only (a flag on `Ui::Begin` or the canvas context) so the mouse over it never counts as
   "over UI": left clicks pressed or released over it reach `Inputs` as on empty screen. girlfriend's small HUD bars
   swallow grabs today. Done when such a canvas draws as before and clicks go through, with a /// @brief. Effort: low
+
+## Next up
+Requests from girlfriend. Engine-source items one at a time.
 - #69 Doc/behaviour mismatches: z-sort default, Window::SetVsync (`2026-12-13-1402-request-girlfriend-engine-doc-bugs.md`)
   (1) Z-sort is on for every layer, but Renderer2D.h:107-113 and RENDERING.md say off by default: make them agree
   (changing the default changes how games draw: the user's call, so ask in the report if code is the fix you'd pick;
