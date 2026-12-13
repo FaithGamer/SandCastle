@@ -221,7 +221,8 @@ void main()
 		//Globally enabling blending
 		glEnable(GL_BLEND);
 
-		SDL_GL_SetSwapInterval(0);
+		//Vsync asked before init (Window::SetVsync) is applied here; off by default.
+		Window::ApplyVsyncThread(Window::GetVsync());
 	}
 
 	void Renderer2D::PostAssetInitThread()

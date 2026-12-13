@@ -40,7 +40,13 @@ namespace SandCastle
 		static void SetCompositedFullscreen(bool enabled);
 		/// @brief Whether fullscreen takes the capture-friendly composited path (above).
 		static bool GetCompositedFullscreen();
+		/// @brief Turn vsync on or off. Callable from any thread: the swap interval is set by the
+		/// render thread (which owns the GL context), in queue order. On tries adaptive vsync
+		/// first, then plain vsync (warnings logged if unsupported). Off by default; a call made
+		/// before Engine::Init is kept and applied when the renderer starts.
 		static void SetVsync(bool vsync);
+		/// @brief The vsync state last asked for with SetVsync (false by default).
+		static bool GetVsync();
 		static void ClearWindow();
 		static void RenderWindow();
 		static void SetClearColor(Vec4f color);
@@ -133,6 +139,9 @@ namespace SandCastle
 		Signal<bool> MinimizedSignal;
 	private:
 		friend Engine;
+		friend class Renderer2D;
+		static void ApplyVsyncThread(bool vsync);
+		static inline std::atomic<bool> s_vsync = false;
 		friend Singleton<Window>;
 		Window() = default;
 		void Init(std::string name, Vec2u size);

@@ -4,6 +4,7 @@
 
 #include "SandCastle/Core/Log.h"
 #include "SandCastle/Render/Window.h"
+#include "SandCastle/Render/Renderer2D.h"
 #include "SandCastle/Core/Math.h"
 #include "SandCastle/Render/RenderTexture.h"
 #include "SandCastle/Internal/GLDebug.h"
@@ -172,16 +173,28 @@ namespace SandCastle
 
 	void Window::SetVsync(bool vsync)
 	{
+		s_vsync = vsync;
+		Renderer2D* r = Renderer2D::Instance().get();
+		r->m_queue.thread.Queue(&Window::ApplyVsyncThread, vsync);
+	}
+
+	bool Window::GetVsync()
+	{
+		return s_vsync;
+	}
+
+	void Window::ApplyVsyncThread(bool vsync)
+	{
+		//SDL3: SDL_GL_SetSwapInterval returns true on success.
 		if (!vsync)
 		{
 			SDL_GL_SetSwapInterval(0);
 			return;
 		}
-
-		if (SDL_GL_SetSwapInterval(-1) != 0)
+		if (!SDL_GL_SetSwapInterval(-1))
 		{
-			LOG_WARN("Adaptative V-sync unsupported.");
-			if (SDL_GL_SetSwapInterval(1) != 0)
+			LOG_WARN("Adaptive V-sync unsupported.");
+			if (!SDL_GL_SetSwapInterval(1))
 			{
 				LOG_WARN("V-sync unsupported.");
 				SDL_GL_SetSwapInterval(0);

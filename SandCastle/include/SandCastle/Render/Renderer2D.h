@@ -317,7 +317,7 @@ namespace SandCastle
 		static void SetArtLayerUnzoom(LayerID layer, ArtUnzoom mode);
 		/// @brief Set true to draw sprites on this layer sorted by Z position.
 		/// Set to true if you want to ensure coherent drawing of overlapping sprites.
-		/// Set to false (default) if you want maximum speed.
+		/// On by default for every layer. Set to false if you want maximum speed (skips a sort per layer per frame).
 		static void SetLayerSortZ(LayerID layer, bool zsort);
 		/// @brief Add a layer that won't display but can be used in the shader of other layers.
 		/// Usage example: normal map.
@@ -456,6 +456,7 @@ namespace SandCastle
 		friend Singleton<Renderer2D>;
 		friend class LoadingScreen;
 		friend ComputeRuntime;
+		friend class Window;
 		Renderer2D();
 		//A frame Process doesn't draw: only the compute pass, then a flush so its readbacks'
 		//fences move on.

@@ -76,7 +76,7 @@ Defined in [Render/Renderer2D.h](../include/SandCastle/Render/Renderer2D.h). Eve
 | `Renderer2D::AddLayer(name, material)` | Visible layer with custom layer material (composited at end). |
 | `Renderer2D::AddOffscreenLayer(name, samplerIndex, [material])` | Doesn't display. Becomes available as `sampler2D` at `samplerIndex` (1..15) in another layer's shader, and to compute dispatches ([below](#offscreen-layers-in-compute)). Window-sized. |
 | `Renderer2D::AddOffscreenLayer(name, samplerIndex, size, [material])` | The same at a fixed size in pixels (floored to even, at least 2 x 2), kept through window resizes: e.g. a sim grid's resolution. It covers what the window shows, stretched to its size: quads land where they would on screen. |
-| `Renderer2D::SetLayerSortZ(id, true)` | Z-sort quads on this layer. Off by default. |
+| `Renderer2D::SetLayerSortZ(id, true)` | Z-sort quads on this layer. On by default for every layer; `false` skips the sort. |
 | `Renderer2D::SetLayerScreenSpace(id, vec4Verts)` | Constrain layer to a normalized screen quad (split screen, picture-in-picture). |
 | `Renderer2D::SetLayerMaterial(id, material)` | Swap the layer's compositing material at runtime. |
 | `Renderer2D::SetLayerHeight(id, height)` | Resize a fixed-height layer (on the render thread; an art layer stops following). |
