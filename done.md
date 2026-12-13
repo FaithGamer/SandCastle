@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 13 Dec 2026 · #70 GL errors in Release, driver limits in the log (girlfriend's request)
+`Renderer2D::SetGlErrorCheck` / EngineSettings `gl_error_check` (off by default, compiled out of Distrib): glGetError
+after each render phase and each compute command, each distinct (error, phase) logged once. Off: one branch a frame.
+`GLDebug::LogLimits` logs GLSL and ~30 driver limits at render init in every build. Test: Tests/src/GlErrorCheckTest.h.
+Docs: RENDERING.md. girlfriend told (reply sent by the planner). Note: `2026-12-13-1410-worker-70.md`.
+
 ## 13 Dec 2026 · #69 Window::SetVsync under SDL3; z-sort docs (girlfriend's request)
 `Window::SetVsync` queues the swap interval to the render thread and reads SDL3's bool result (vsync never came on
 before); new `Window::GetVsync`; a call before Engine::Init is applied by `Renderer2D::InitThread`. Z-sort: the

@@ -101,3 +101,5 @@
   is archived.
 - (13 Dec 2026) Leftover folder from #69: `.claude/worktrees/sharp-pasteur-93c093`; delete once w69-zsort-vsync is
   archived.
+- (13 Dec 2026) Leftover folder from #70: `.claude/worktrees/amazing-blackburn-42041c`; delete once w70-gl-diagnostics
+  is archived.

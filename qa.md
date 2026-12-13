@@ -2,6 +2,12 @@
 
 Newest first. Only the planner writes this file.
 
+## #70 GL error check, driver limits
+- #70: in Tests main.cpp `#include "GlErrorCheckTest.h"` and call `GlErrorCheckTest();`, Release: closes by itself;
+  logfile.txt ends "GL error check test: N passed, 0 failed" and has one line "GL error GL_INVALID_OPERATION (0x502)
+  after compute dispatch 'forced bad' (shader compute_test.comp)".
+- #70: near the top of any game's logfile.txt, "GL limits:" then one line per limit (after Version/Renderer/Vendor).
+
 ## #69 Vsync
 - #69: in a game, call `Window::SetVsync(true)`: the frame rate caps at the monitor's refresh; `SetVsync(false)`
   uncaps it.
