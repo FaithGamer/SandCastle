@@ -10,14 +10,14 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-
-## Next up
-Requests from girlfriend. Engine-source items one at a time.
 - #70 GL errors in Release, driver limits in the log (`2026-12-13-1401-request-girlfriend-gl-diagnostics.md`)
   (1) A cheap glGetError check per frame or per pass behind a dev flag in Release, each distinct error logged once.
   (2) Log at startup GL_MAX_TEXTURE_SIZE, compute work group counts/sizes, image units, SSBO bindings and block size,
   compute shared memory. For girlfriend's Steam Deck fire bug (Mesa RADV). Done when a forced bad dispatch logs in
   Release with the flag on, and the log shows the limits at start. Effort: medium
+
+## Next up
+Requests from girlfriend. Engine-source items one at a time.
 - #71 Profiling hooks for a frame view (`2026-12-13-1400-request-girlfriend-profiling-hooks.md`)
   (1) Jobs: each job's run time by name per frame (summed over threads), the pool's busy share, and the waiting
   thread (main/render/pool) on each wait-ledger entry (e.g. `DrainRuns`). (2) Render thread: split "cpu_render" into
