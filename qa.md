@@ -2,6 +2,14 @@
 
 Newest first. Only the planner writes this file.
 
+## #72 Weak-GPU costs
+- #72: in Tests main.cpp `#include "WeakGpuBench.h"` and call `WeakGpuBench();`, Release: runs ~1 min, closes by
+  itself; logfile.txt ends with a "WeakGpuBench: results" table: "texture: gpu wait" has lower render work than "cpu
+  wait"; "particles ... full" costs about the same at 1k/16k/64k, "span" grows with the count and is much cheaper at 1k
+  and 16k; "mixed" in between. No errors.
+- #72: madman and girlfriend scenes with GPU particles (fire, embers) look exactly as before, overlaps included.
+- #72: Tests' WindTest, SimTextureTest and TextureComputeTest still pass.
+
 ## #71 Profiling hooks
 - #71: in Tests main.cpp include `ProfilingHooksTest.h` and call `ProfilingHooksTest();` and `JobsTest();` before
   Engine::Launch (Debug): logfile.txt shows every PASS.

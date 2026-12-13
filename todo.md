@@ -10,11 +10,10 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #72 Weak-GPU costs: blocking texture sync, particle pools by capacity (`2026-12-13-1403-request-girlfriend-weak-gpu-stalls.md`)
-  (1) A dispatch binding a Texture updated this frame blocks the render thread on glClientWaitSync with no timeout
-  (Compute.cpp:1181, Texture.cpp:513-518): use a GPU-side wait (glWaitSync) or a fence checked later. (2) GPU particle
-  pools update and draw every slot each frame (GpuParticleSystem.cpp:531-597): make the cost follow the live count
-  (indirect draw over a compacted list, or a live-count bound). Each measured before and after. Effort: high
 
 ## Next up
 Requests from girlfriend. Engine-source items one at a time.
+- #73 GPU particles as instanced quads, no geometry shader (#72's follow-up)
+  GPU particle pools expand each live particle into a quad in a geometry shader (`GpuParticleSystem.cpp`), slow on AMD
+  GPUs such as the Steam Deck's. Draw instanced quads instead. Done when Tests/src/WeakGpuBench.h's "span" times drop
+  and the picture is the same (blend order, overlaps). Effort: high

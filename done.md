@@ -3,6 +3,13 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 13 Dec 2026 · #72 Weak-GPU costs: no CPU wait before compute, particle pools by live span (girlfriend's request)
+A compute dispatch (and `Texture::Bind`) binding a Texture with a pending main-thread upload queues a GPU-side wait
+(glWaitSync) instead of blocking the render thread (`Texture::SetFenceWaitOnCpu(true)` for the old wait). GPU particle
+pools update and draw only their live span, same picture (`GpuParticleSystem::SetLiveSpan(false)` for the old cost).
+Bench: Tests/src/WeakGpuBench.h. Docs: RENDERING.md. Follow-up #73. girlfriend told (reply sent by the planner). Note:
+`2026-12-13-2251-worker-72.md`.
+
 ## 13 Dec 2026 · #71 Profiling hooks for a frame view (girlfriend's request)
 `Jobs::SetRunTimes` / `DrainRuns` (each job's run time by name, the part run by waiting threads, the pool's busy share;
 per-thread lock-free tables), `JobWait::thread` + `Jobs::TagThisThread`, `Profiling::GetFrameClocks` (atomics: frame,

@@ -2,6 +2,8 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (13 Dec 2026) GPU particle live span is a bound: with mixed lives, one long-lived particle keeps every slot spawned
+  after it in the span; `Texture::Reload`/`Destroy`/`SetWrapping` still wait on the CPU (#72's note)
 - (13 Dec 2026) Distrib: the StateMachine template (compiled in the game, which lacks the engine's defines) reads a
   lib bool per Update/Fixed/Late dispatch and keeps a null owner pointer per callback, for #71's per-system state times
   (#71's note)

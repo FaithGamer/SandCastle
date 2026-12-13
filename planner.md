@@ -105,3 +105,5 @@
   is archived.
 - (13 Dec 2026) Leftover folder from #71: `.claude/worktrees/beautiful-mirzakhani-da060e`; delete once
   w71-profiling-hooks is archived.
+- (13 Dec 2026) Leftover folder from #72: `.claude/worktrees/wonderful-bartik-868458`; delete once w72-weak-gpu is
+  archived.
