@@ -107,3 +107,5 @@
   w71-profiling-hooks is archived.
 - (13 Dec 2026) Leftover folder from #72: `.claude/worktrees/wonderful-bartik-868458`; delete once w72-weak-gpu is
   archived.
+- (13 Dec 2026) Leftover folder from #73: `.claude/worktrees/adoring-shirley-ee2be2`; delete once
+  w73-instanced-particles is archived.

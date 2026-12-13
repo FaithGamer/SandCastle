@@ -2,6 +2,9 @@
 
 Known and not being fixed now, newest first. Only the planner writes this file.
 
+- (13 Dec 2026) #73's instanced particle shaders were never compiled by the worker (no GL context): a mistake shows
+  as a shader compile error and no GPU particles; the measuring switch costs one atomic load per pool per frame
+  (#73's note)
 - (13 Dec 2026) GPU particle live span is a bound: with mixed lives, one long-lived particle keeps every slot spawned
   after it in the span; `Texture::Reload`/`Destroy`/`SetWrapping` still wait on the CPU (#72's note)
 - (13 Dec 2026) Distrib: the StateMachine template (compiled in the game, which lacks the engine's defines) reads a

@@ -10,10 +10,6 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #73 GPU particles as instanced quads, no geometry shader (#72's follow-up)
-  GPU particle pools expand each live particle into a quad in a geometry shader (`GpuParticleSystem.cpp`), slow on AMD
-  GPUs such as the Steam Deck's. Draw instanced quads instead. Done when Tests/src/WeakGpuBench.h's "span" times drop
-  and the picture is the same (blend order, overlaps). Effort: high
 
 ## Next up
 Requests from girlfriend. Engine-source items one at a time.

@@ -2,6 +2,13 @@
 
 Newest first. Only the planner writes this file.
 
+## #73 Instanced GPU particles
+- #73: in Tests main.cpp `#include "WeakGpuBench.h"` and call `WeakGpuBench();`, Release: ~1.5 min, closes by itself;
+  the "WeakGpuBench: results" table shows "span inst (#73)" at or below "span gs (#72)" at every count; the fading
+  white squares look the same in all three modes; no GL or shader compile errors in the log.
+- #73: madman and girlfriend scenes with GPU particles (fire, embers, wind) look exactly as before (sizes, rotation,
+  colours, jitter, sprite, blending, overlaps). WindTest and SimTextureTest particles still ride the wind.
+
 ## #72 Weak-GPU costs
 - #72: in Tests main.cpp `#include "WeakGpuBench.h"` and call `WeakGpuBench();`, Release: runs ~1 min, closes by
   itself; logfile.txt ends with a "WeakGpuBench: results" table: "texture: gpu wait" has lower render work than "cpu

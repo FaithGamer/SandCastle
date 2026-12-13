@@ -3,6 +3,13 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 13 Dec 2026 · #73 GPU particles as instanced quads (#72's follow-up)
+GPU particle pools draw one instanced 4-vertex quad per live-span slot (instanced attributes from a second VAO,
+`glDrawArraysInstancedBaseInstance`) instead of points expanded by a geometry shader (slow on AMD). Same maths, corner
+and slot order, so the same picture. `GpuParticleSystem::SetGeometryShader(true)` brings the old draw back for
+measuring (one atomic load per pool per frame). WeakGpuBench compares full gs / span gs / span inst. Shaders not
+compiled here. girlfriend told (reply sent by the planner). Note: `2026-12-13-2257-worker-73.md`.
+
 ## 13 Dec 2026 · #72 Weak-GPU costs: no CPU wait before compute, particle pools by live span (girlfriend's request)
 A compute dispatch (and `Texture::Bind`) binding a Texture with a pending main-thread upload queues a GPU-side wait
 (glWaitSync) instead of blocking the render thread (`Texture::SetFenceWaitOnCpu(true)` for the old wait). GPU particle
