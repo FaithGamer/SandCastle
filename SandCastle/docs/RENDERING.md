@@ -30,6 +30,32 @@ Debug builds (`_DEBUG`) create debug contexts and turn on GL debug output on bot
 GL errors as `LOG_ERROR` (counted by the on-screen error count), the rest as `LOG_WARN`, each message id logged 10 times
 at most. Lines read `GL [render context] API error #1282: ...`.
 
+### GL errors in Release
+
+Release and other GPUs (Mesa on the Steam Deck raises errors other drivers don't) have no debug output. The GL error
+check (`Renderer2D::SetGlErrorCheck(true)`, or `"gl_error_check": true` in the engine settings; off by default) reads
+`glGetError` on the render thread after each phase of the frame: the work queued since the last frame (uploads,
+resizes, new layers), each compute command (a dispatch by its label and shader, plus the uploads and the pass's end),
+the clear, the sprite batches, the GPU particles, the layers, the post passes, the screenshot capture, ImGui, the
+cursor, the swap. Each distinct (error, phase) pair is logged once as an error:
+`GL error GL_INVALID_OPERATION (0x502) after compute dispatch 'fire' (shader fire.comp) (logged once; ...)`. Turning
+it on first logs, once, what earlier frames left (`after earlier frames, before the GL error check was on`). Label
+your dispatches (`ComputeDispatch::Label`) to tell them apart.
+
+Cost: off, one branch a frame (`RenderThread` picks between two instances of `RenderFrame<CheckErrors>`; the
+compute pass is a template too, so nothing inside the frame tests the flag). On, each `glGetError` makes the CPU wait
+for the driver a little: a dev tool, not for shipping. Distrib compiles it out (the setter does nothing). Test:
+`Tests/src/GlErrorCheckTest.h`.
+
+### Driver limits in the log
+
+`Renderer2D::InitThread` logs the GLSL version and the driver's limits after vendor, renderer and version
+(`GLDebug::LogLimits`, every build, Distrib too): `GL limits:` then one line each for the max texture size, array
+layers, renderbuffer and framebuffer sizes, colour attachments, texture image units per stage, vertex attributes,
+uniform blocks, compute work group count and size (x, y, z), invocations, shared memory, image units, SSBO bindings,
+block size, SSBO blocks per stage, SSBO offset alignment and atomic counter bindings. Compare two machines' logs to
+find a cap that differs.
+
 Shaders: the existing `#version 330 core` shaders compile unchanged in a 4.x core context; compute shaders use
 `#version 430`. ImGui's backend uses GLSL `#version 410`.
 

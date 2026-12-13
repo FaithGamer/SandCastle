@@ -41,6 +41,10 @@ namespace SandCastle
 		/// (JSON "show_error_count", default true). False: never drawn; the count and the log stay.
 		/// Same as Renderer2D::SetErrorCountShown.
 		bool showErrorCount = true;
+		/// Dev check for GL errors (JSON "gl_error_check", default false): glGetError after each
+		/// render phase and compute command, each distinct error logged once with where it happened.
+		/// Debug and Release; Distrib compiles it out. Same as Renderer2D::SetGlErrorCheck.
+		bool glErrorCheck = false;
 		/// Physics on (JSON "physics", default true). False: no Box2D world, no
 		/// PhysicsSystem; Physics calls and new Bodies log one error and do nothing.
 		/// For games that don't use physics.

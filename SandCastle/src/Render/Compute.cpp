@@ -10,6 +10,7 @@
 #include "SandCastle/Render/Texture.h"
 #include "SandCastle/Core/Log.h"
 #include "ComputeRuntime.h"
+#include "SandCastle/Internal/GLDebug.h"
 
 namespace SandCastle
 {
@@ -1369,6 +1370,13 @@ namespace SandCastle
 		PollFinished();
 	}
 
+#ifndef SANDCASTLE_DISTRIB
+#define COMPUTE_GL_CHECK(where) if constexpr (CheckErrors) GLDebug::CheckErrors(where)
+#else
+#define COMPUTE_GL_CHECK(where)
+#endif
+
+	template<bool CheckErrors>
 	bool ComputeRuntime::RunPass()
 	{
 		State& s = S();
@@ -1383,6 +1391,36 @@ namespace SandCastle
 
 		StagingSlot* slot = nullptr;
 		const GLuint staging = UploadStaging(*list, slot);
+		COMPUTE_GL_CHECK("compute readback poll and uploads");
+#ifndef SANDCASTLE_DISTRIB
+		//What a GL error after a command is logged with (the GL error check). A lambda: it
+		//reads ComputeDispatch's private fields, as RunPass may.
+		auto commandWhere = [list](const Cmd& c) -> String
+			{
+				switch (c.type)
+				{
+				case CmdType::Dispatch:
+				{
+					const ComputeDispatch& d = list->dispatches[c.index];
+					String where = "compute dispatch";
+					if (!d.m_label.empty())
+						where += " '" + d.m_label + "'";
+					if (d.m_shader)
+						where += " (shader " + d.m_shader->GetName() + ")";
+					return where;
+				}
+				case CmdType::CreateBuffer: return "compute CreateBuffer '" + list->names[c.index] + "'";
+				case CmdType::CreateTexture: return "compute CreateTexture '" + list->names[c.index] + "'";
+				case CmdType::Destroy: return "compute Destroy #" + std::to_string(c.id);
+				case CmdType::WriteBuffer: return "compute WriteBuffer #" + std::to_string(c.id);
+				case CmdType::WriteTexture: return "compute WriteTexture #" + std::to_string(c.id);
+				case CmdType::ReadBuffer: return "compute ReadBuffer #" + std::to_string(c.id);
+				case CmdType::ReadTexture: return "compute ReadTexture #" + std::to_string(c.id);
+				case CmdType::SwapShader: return "compute shader hot reload";
+				}
+				return "compute command";
+			};
+#endif
 
 		//Shader writes since the last barrier for copies (uploads and readbacks).
 		bool wrote = false;
@@ -1512,6 +1550,7 @@ namespace SandCastle
 				s.logged.erase("shader " + c.shader->GetName());
 				break;
 			}
+			COMPUTE_GL_CHECK(commandWhere(c));
 		}
 
 #ifndef SANDCASTLE_DISTRIB
@@ -1541,8 +1580,13 @@ namespace SandCastle
 		glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
 		glPixelStorei(GL_UNPACK_ALIGNMENT, unpackAlignment);
 		glPixelStorei(GL_PACK_ALIGNMENT, packAlignment);
+		COMPUTE_GL_CHECK("compute pass end (barrier, state reset)");
 		return true;
 	}
+	template bool ComputeRuntime::RunPass<false>();
+#ifndef SANDCASTLE_DISTRIB
+	template bool ComputeRuntime::RunPass<true>();
+#endif
 
 	uint32_t ComputeRuntime::TextureGL(uint32_t id)
 	{

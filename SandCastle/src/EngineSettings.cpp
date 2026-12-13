@@ -38,6 +38,9 @@ namespace SandCastle
 		bool showErrors = true;
 		if (settings.TryGet<bool>("show_error_count", showErrors))
 			showErrorCount = showErrors;
+		bool glCheck = false;
+		if (settings.TryGet<bool>("gl_error_check", glCheck))
+			glErrorCheck = glCheck;
 		//Optional: missing keys keep the defaults (physics on, 60 Hz)
 		bool physicsOn = true;
 		if (settings.TryGet<bool>("physics", physicsOn))
@@ -75,6 +78,7 @@ namespace SandCastle
 		s["asset_folder"] = assetFolder;
 		s["job_threads"] = jobThreads;
 		s["show_error_count"] = showErrorCount;
+		s["gl_error_check"] = glErrorCheck;
 		s["physics"] = physics;
 		s["physics_step_hz"] = physicsStepRate;
 		s["physics_workers"] = physicsWorkers;

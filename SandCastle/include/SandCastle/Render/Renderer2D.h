@@ -250,6 +250,18 @@ namespace SandCastle
 		static void SetErrorCountShown(bool shown);
 		/// @brief Whether the on-screen error count is shown (see SetErrorCountShown).
 		static bool IsErrorCountShown();
+		/// @brief Dev check for GL errors, off by default (Debug and Release; Distrib compiles it out
+		/// and this does nothing there). On: the render thread reads glGetError after each phase of
+		/// the frame (queued render-thread work, each compute command, the clear, the sprite batches,
+		/// the GPU particles, the layers, the post passes, ImGui, the cursor, the swap) and logs each
+		/// distinct error once, with the phase it came from ("GL error GL_INVALID_VALUE (0x501) after
+		/// compute dispatch 'fire'"). For drivers that raise errors the Debug build's GL debug output
+		/// never sees (another GPU: Mesa on the Steam Deck). On, each check makes the CPU wait for the
+		/// driver a little; off, it costs one branch a frame. Any thread; next frame. Also
+		/// EngineSettings::glErrorCheck.
+		static void SetGlErrorCheck(bool on);
+		/// @brief Whether the GL error check is on (see SetGlErrorCheck). Always false in Distrib.
+		static bool IsGlErrorCheckOn();
 		/// @brief Free a GPU particle pool. Blocks until the render thread releases its GL objects.
 		static void DestroyGpuParticleSystem(GpuParticleSystemId id);
 		/// @brief Live-tweak a GPU pool's simulation/look. Cheap, main-thread, takes effect next frame.
@@ -469,6 +481,9 @@ namespace SandCastle
 		void InitThread();
 		void PostAssetInitThread();
 		void RenderThread();
+		//One frame; CheckErrors reads glGetError after each phase (SetGlErrorCheck). RenderThread
+		//picks the instance once a frame, so the check costs nothing inside the frame when off.
+		template<bool CheckErrors> void RenderFrame();
 		//Startup loading bar (LoadingScreen): clear the window, draw the bar, swap.
 		//Runs before PostAssetInit, while the renderer has no layer, material or buffer
 		//yet, so it only uses scissored clears.
@@ -487,7 +502,6 @@ namespace SandCastle
 		void AddOffscreenLayerThread(std::string name, uint32_t sampler2DIndex, Material* material, Vec2u size);
 		void CreateSubTextureThread(const Texture* source, Rect region);
 		void Begin();
-		void End();
 
 		void StartBatch(QuadBatch& batch);
 		void StartBatches();

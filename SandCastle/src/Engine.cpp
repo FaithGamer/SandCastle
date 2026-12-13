@@ -63,6 +63,7 @@ namespace SandCastle
 		LOG_INFO("Initializing context...");
 		Renderer2D::Instance()->Init();
 		Renderer2D::SetErrorCountShown(settings.showErrorCount);
+		Renderer2D::SetGlErrorCheck(settings.glErrorCheck);
 		LoadingScreen::Begin(settings.loadingScreen);
 		LOG_INFO("Initializing audio...");
 		Audio::Instance()->Init();

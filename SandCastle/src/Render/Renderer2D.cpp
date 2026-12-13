@@ -41,8 +41,22 @@
 #define GPU_PROFILE(call)
 #endif
 
+//Inside RenderFrame<CheckErrors>: read glGetError after a phase (Renderer2D::SetGlErrorCheck).
+//Compiled out of the <false> frame, and of Distrib, which never runs the <true> one.
+#ifndef SANDCASTLE_DISTRIB
+#define GL_CHECK(where) if constexpr (CheckErrors) GLDebug::CheckErrors(where)
+#else
+#define GL_CHECK(where)
+#endif
+
 namespace SandCastle
 {
+#ifndef SANDCASTLE_DISTRIB
+	//Renderer2D::SetGlErrorCheck: read by the render thread once a frame.
+	static std::atomic<bool> s_glErrorCheck{ false };
+	//Set when the check turns on: the first checked frame first logs what earlier frames left.
+	static std::atomic<bool> s_glErrorCheckFresh{ false };
+#endif
 #ifdef SC_IMGUI
 	//Dev builds: the errors logged so far, in red in the window's top-right corner
 	//("3 errors, see logfile.txt"), so a broken asset name can't go unnoticed in the log.
@@ -208,10 +222,8 @@ void main()
 		LOG_INFO("Renderer: " + std::string((const char*)glGetString(GL_RENDERER)));
 		LOG_INFO("Vendor: " + std::string((const char*)glGetString(GL_VENDOR)));
 
-		int maxVertAttrib = 0;
-		glGetIntegerv(GL_MAX_VERTEX_ATTRIBS, &maxVertAttrib);
-
-		LOG_INFO("Max. Vertex attributes: " + std::to_string(maxVertAttrib));
+		//The driver's real limits: what differs from one GPU to another (Steam Deck, Mesa).
+		GLDebug::LogLimits();
 
 		//Viewport size and clear color
 		auto size = Window::GetSize();
@@ -691,15 +703,33 @@ void main()
 	}
 	void Renderer2D::RenderThread()
 	{
+#ifndef SANDCASTLE_DISTRIB
+		if (s_glErrorCheck.load(std::memory_order_relaxed))
+		{
+			if (s_glErrorCheckFresh.exchange(false, std::memory_order_relaxed))
+				GLDebug::CheckErrors("earlier frames, before the GL error check was on");
+			RenderFrame<true>();
+			return;
+		}
+#endif
+		RenderFrame<false>();
+	}
+
+	template<bool CheckErrors>
+	void Renderer2D::RenderFrame()
+	{
 		START_PROFILING("cpu_render");
+		//Errors left by render-thread work queued since the last frame (uploads, resizes, new layers).
+		GL_CHECK("work queued on the render thread (uploads, resizes, layers)");
 		GPU_PROFILE(BeginFrame());
 		//Compute first: what the game recorded this frame runs before anything draws, so
 		//this frame can already use its results on the GPU.
-		if (ComputeRuntime::RunPass())
+		if (ComputeRuntime::RunPass<CheckErrors>())
 		{
 			GPU_PROFILE(Stamp("compute"));
 		}
 		Begin();
+		GL_CHECK("the frame's clear");
 		GPU_PROFILE(Stamp("clear"));
 		m_queue.Sort();
 		for (int i = m_layers.size() - 1; i >= 0; i--)
@@ -711,13 +741,27 @@ void main()
 			}
 		}
 		GPU_PROFILE(Stamp("wait", "batching"));
-		End();
+		//End(), phase by phase.
+		FlushBatches();
+		GL_CHECK("the sprite batches");
+		GPU_PROFILE(Stamp("sprites"));
+		RenderGpuParticles();
+		GL_CHECK("the GPU particles");
+		RenderLayers();
+		GL_CHECK("the layers (offscreen, art downsample, composite)");
+		if (PostOn())
+		{
+			PostProcessPass();
+			GL_CHECK("the post passes");
+		}
+		m_rendering = false;
 
 		// The letterbox scissor is a game-scene clip; the dev ImGui overlay and
 		// the software cursor overlay must draw to the full window.
 		glDisable(GL_SCISSOR_TEST);
 
 		CaptureScreenshots();
+		GL_CHECK("the screenshot capture");
 
 #ifdef SC_IMGUI
 		const int errors = s_errorCountShown.load(std::memory_order_relaxed) ? Log::ErrorCount() : 0;
@@ -731,6 +775,7 @@ void main()
 				DrawErrorCount(errors);
 			GPU_PROFILE(Stamp("wait", "imgui"));
 			ImGuiLoader::EndImGui(Window::GetSize());
+			GL_CHECK("ImGui");
 			GPU_PROFILE(Stamp("imgui"));
 		}
 
@@ -739,17 +784,35 @@ void main()
 		// Software cursor overlay (used when capture software is detected — see
 		// Window::SetCursor docstring). No-op in the common case.
 		Window::Instance()->RenderCursorOverlay();
+		GL_CHECK("the cursor overlay");
 		GPU_PROFILE(Stamp("cursor"));
 		GPU_PROFILE(EndFrame());
 		//The frame's compute copies ran before its drawing: usually done by now.
 		ComputeRuntime::PollReadbacks();
 		Window::RenderWindow();
+		GL_CHECK("the readback poll and the swap");
 		m_queue.Clear();
 		STOP_PROFILING("cpu_render");
 	}
+	template void Renderer2D::RenderFrame<false>();
+#ifndef SANDCASTLE_DISTRIB
+	template void Renderer2D::RenderFrame<true>();
+#endif
+
 	void Renderer2D::ComputeOnlyThread()
 	{
-		ComputeRuntime::RunPass();
+#ifndef SANDCASTLE_DISTRIB
+		if (s_glErrorCheck.load(std::memory_order_relaxed))
+		{
+			if (s_glErrorCheckFresh.exchange(false, std::memory_order_relaxed))
+				GLDebug::CheckErrors("earlier frames, before the GL error check was on");
+			GLDebug::CheckErrors("work queued on the render thread (uploads, resizes, layers)");
+			ComputeRuntime::RunPass<true>();
+			glFlush();
+			return;
+		}
+#endif
+		ComputeRuntime::RunPass<false>();
 		glFlush();
 	}
 	void Renderer2D::LoadingFrameThread(Vec2i windowSize, float progress, Vec4f background, Vec4f bar)
@@ -1039,17 +1102,6 @@ void main()
 		m_stats.quadCount = 0;
 
 		StartBatches();
-	}
-
-	void Renderer2D::End()
-	{
-		FlushBatches();
-		GPU_PROFILE(Stamp("sprites"));
-		RenderGpuParticles();
-		RenderLayers();
-		if (PostOn())
-			PostProcessPass();
-		m_rendering = false;
 	}
 
 	bool Renderer2D::AnyPostPassOn(const std::vector<Material*>& chain)
@@ -2086,6 +2138,28 @@ void main()
 		s_errorCountShown.store(shown, std::memory_order_relaxed);
 #else
 		(void)shown;
+#endif
+	}
+
+	void Renderer2D::SetGlErrorCheck(bool on)
+	{
+#ifndef SANDCASTLE_DISTRIB
+		if (on)
+			s_glErrorCheckFresh.store(true, std::memory_order_relaxed);
+		const bool was = s_glErrorCheck.exchange(on, std::memory_order_relaxed);
+		if (on != was)
+			LOG_INFO("GL error check {0}.", on ? "on: glGetError after each render phase" : "off");
+#else
+		(void)on;
+#endif
+	}
+
+	bool Renderer2D::IsGlErrorCheckOn()
+	{
+#ifndef SANDCASTLE_DISTRIB
+		return s_glErrorCheck.load(std::memory_order_relaxed);
+#else
+		return false;
 #endif
 	}
 

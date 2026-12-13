@@ -1,7 +1,9 @@
 #include "pch.h"
 
 #include <mutex>
+#include <string>
 #include <unordered_map>
+#include <unordered_set>
 
 #include "SandCastle/Internal/GLDebug.h"
 #include "SandCastle/Core/Log.h"
@@ -94,4 +96,108 @@ namespace SandCastle
 	{
 	}
 #endif
+
+	namespace
+	{
+		const char* ErrorName(GLenum error)
+		{
+			switch (error)
+			{
+			case GL_INVALID_ENUM: return "GL_INVALID_ENUM";
+			case GL_INVALID_VALUE: return "GL_INVALID_VALUE";
+			case GL_INVALID_OPERATION: return "GL_INVALID_OPERATION";
+			case GL_STACK_OVERFLOW: return "GL_STACK_OVERFLOW";
+			case GL_STACK_UNDERFLOW: return "GL_STACK_UNDERFLOW";
+			case GL_OUT_OF_MEMORY: return "GL_OUT_OF_MEMORY";
+			case GL_INVALID_FRAMEBUFFER_OPERATION: return "GL_INVALID_FRAMEBUFFER_OPERATION";
+			case GL_CONTEXT_LOST: return "GL_CONTEXT_LOST";
+			default: return "unknown GL error";
+			}
+		}
+
+		// Render thread only: no lock. Keys are "<error> @ <where>".
+		std::unordered_set<std::string> s_seenErrors;
+	}
+
+	bool GLDebug::CheckErrors(const char* where)
+	{
+		GLenum error = glGetError();
+		if (error == GL_NO_ERROR)
+			return false;
+		// glGetError keeps one flag per error kind: a few reads empty them. A lost context
+		// returns GL_CONTEXT_LOST forever, hence the cap.
+		for (int i = 0; i < 32 && error != GL_NO_ERROR; i++, error = glGetError())
+		{
+			std::string key = std::string(ErrorName(error)) + " @ " + where;
+			if (s_seenErrors.insert(key).second)
+				LOG_ERROR("GL error {0} (0x{1:x}) after {2} (logged once; Renderer2D::SetGlErrorCheck).",
+					ErrorName(error), (unsigned)error, where);
+			if (error == GL_CONTEXT_LOST)
+				break;
+		}
+		return true;
+	}
+
+	bool GLDebug::CheckErrors(const String& where)
+	{
+		return CheckErrors(where.c_str());
+	}
+
+	void GLDebug::LogLimits()
+	{
+		// Nothing pending from before is blamed on the queries below.
+		while (glGetError() != GL_NO_ERROR) {}
+
+		auto one = [](const char* name, GLenum pname)
+			{
+				GLint64 v = 0;
+				glGetInteger64v(pname, &v);
+				LOG_INFO("  {0}: {1}", name, (long long)v);
+			};
+		auto three = [](const char* name, GLenum pname)
+			{
+				GLint64 v[3] = { 0, 0, 0 };
+				for (GLuint i = 0; i < 3; i++)
+					glGetInteger64i_v(pname, i, &v[i]);
+				LOG_INFO("  {0}: {1} x {2} x {3}", name, (long long)v[0], (long long)v[1], (long long)v[2]);
+			};
+		const GLubyte* glsl = glGetString(GL_SHADING_LANGUAGE_VERSION);
+		LOG_INFO("GLSL: {0}", glsl ? (const char*)glsl : "?");
+		LOG_INFO("GL limits:");
+		one("GL_MAX_TEXTURE_SIZE", GL_MAX_TEXTURE_SIZE);
+		one("GL_MAX_ARRAY_TEXTURE_LAYERS", GL_MAX_ARRAY_TEXTURE_LAYERS);
+		one("GL_MAX_RENDERBUFFER_SIZE", GL_MAX_RENDERBUFFER_SIZE);
+		one("GL_MAX_FRAMEBUFFER_WIDTH", GL_MAX_FRAMEBUFFER_WIDTH);
+		one("GL_MAX_FRAMEBUFFER_HEIGHT", GL_MAX_FRAMEBUFFER_HEIGHT);
+		one("GL_MAX_COLOR_ATTACHMENTS", GL_MAX_COLOR_ATTACHMENTS);
+		one("GL_MAX_TEXTURE_IMAGE_UNITS (fragment)", GL_MAX_TEXTURE_IMAGE_UNITS);
+		one("GL_MAX_VERTEX_TEXTURE_IMAGE_UNITS", GL_MAX_VERTEX_TEXTURE_IMAGE_UNITS);
+		one("GL_MAX_COMPUTE_TEXTURE_IMAGE_UNITS", GL_MAX_COMPUTE_TEXTURE_IMAGE_UNITS);
+		one("GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS", GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS);
+		one("GL_MAX_TEXTURE_BUFFER_SIZE", GL_MAX_TEXTURE_BUFFER_SIZE);
+		one("GL_MAX_VERTEX_ATTRIBS", GL_MAX_VERTEX_ATTRIBS);
+		one("GL_MAX_ELEMENTS_VERTICES (hint)", GL_MAX_ELEMENTS_VERTICES);
+		one("GL_MAX_ELEMENTS_INDICES (hint)", GL_MAX_ELEMENTS_INDICES);
+		one("GL_MAX_UNIFORM_BLOCK_SIZE", GL_MAX_UNIFORM_BLOCK_SIZE);
+		one("GL_MAX_UNIFORM_BUFFER_BINDINGS", GL_MAX_UNIFORM_BUFFER_BINDINGS);
+		three("GL_MAX_COMPUTE_WORK_GROUP_COUNT", GL_MAX_COMPUTE_WORK_GROUP_COUNT);
+		three("GL_MAX_COMPUTE_WORK_GROUP_SIZE", GL_MAX_COMPUTE_WORK_GROUP_SIZE);
+		one("GL_MAX_COMPUTE_WORK_GROUP_INVOCATIONS", GL_MAX_COMPUTE_WORK_GROUP_INVOCATIONS);
+		one("GL_MAX_COMPUTE_SHARED_MEMORY_SIZE", GL_MAX_COMPUTE_SHARED_MEMORY_SIZE);
+		one("GL_MAX_IMAGE_UNITS", GL_MAX_IMAGE_UNITS);
+		one("GL_MAX_COMPUTE_IMAGE_UNIFORMS", GL_MAX_COMPUTE_IMAGE_UNIFORMS);
+		one("GL_MAX_FRAGMENT_IMAGE_UNIFORMS", GL_MAX_FRAGMENT_IMAGE_UNIFORMS);
+		one("GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS", GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS);
+		one("GL_MAX_SHADER_STORAGE_BLOCK_SIZE", GL_MAX_SHADER_STORAGE_BLOCK_SIZE);
+		one("GL_MAX_COMPUTE_SHADER_STORAGE_BLOCKS", GL_MAX_COMPUTE_SHADER_STORAGE_BLOCKS);
+		one("GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS", GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS);
+		one("GL_MAX_FRAGMENT_SHADER_STORAGE_BLOCKS", GL_MAX_FRAGMENT_SHADER_STORAGE_BLOCKS);
+		one("GL_MAX_COMBINED_SHADER_STORAGE_BLOCKS", GL_MAX_COMBINED_SHADER_STORAGE_BLOCKS);
+		one("GL_SHADER_STORAGE_BUFFER_OFFSET_ALIGNMENT", GL_SHADER_STORAGE_BUFFER_OFFSET_ALIGNMENT);
+		one("GL_MAX_ATOMIC_COUNTER_BUFFER_BINDINGS", GL_MAX_ATOMIC_COUNTER_BUFFER_BINDINGS);
+		const GLenum error = glGetError();
+		if (error != GL_NO_ERROR)
+			LOG_WARN("GL limits: a query failed ({0}): its value above reads 0.", ErrorName(error));
+		while (glGetError() != GL_NO_ERROR) {}
+	}
 }

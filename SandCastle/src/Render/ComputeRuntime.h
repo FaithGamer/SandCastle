@@ -37,7 +37,10 @@ namespace SandCastle
 		//Render thread.
 
 		/// @brief Pick up finished readbacks, then run the commands Swap handed over. True when
-		/// it ran any (the GPU profiler's "compute" stamp).
+		/// it ran any (the GPU profiler's "compute" stamp). CheckErrors (Renderer2D::SetGlErrorCheck,
+		/// never in Distrib): glGetError after the uploads, each command and the end of the pass,
+		/// logged with the command (a dispatch by its label and shader).
+		template<bool CheckErrors = false>
 		static bool RunPass();
 		/// @brief Pick up the readbacks the GPU has finished (never waits). RunPass does it
 		/// first; the renderer does it again at the end of its frame, after drawing, when this
