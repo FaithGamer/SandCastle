@@ -10,11 +10,6 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
-- #69 Doc/behaviour mismatches: z-sort default, Window::SetVsync (`2026-12-13-1402-request-girlfriend-engine-doc-bugs.md`)
-  (1) Z-sort is on for every layer, but Renderer2D.h:107-113 and RENDERING.md say off by default: make them agree
-  (changing the default changes how games draw: the user's call, so ask in the report if code is the fix you'd pick;
-  else fix the docs). (2) Window::SetVsync tests SDL3's bool SDL_GL_SetSwapInterval as SDL2's int and runs on the
-  caller's thread, not the render thread that owns the context: make it work from any thread. Effort: low
 
 ## Next up
 Requests from girlfriend. Engine-source items one at a time.

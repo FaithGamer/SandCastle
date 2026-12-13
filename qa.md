@@ -2,6 +2,10 @@
 
 Newest first. Only the planner writes this file.
 
+## #69 Vsync
+- #69: in a game, call `Window::SetVsync(true)`: the frame rate caps at the monitor's refresh; `SetVsync(false)`
+  uncaps it.
+
 ## #68 Click-through HUD canvas
 - #68: in girlfriend, call `SetClickThrough(true)` on the timer bar and van fill bar canvases; start a grab on the play
   area, release it over a bar: the release reaches the game. Press over a bar: the grab starts. The bars draw as before.

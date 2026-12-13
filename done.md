@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 13 Dec 2026 · #69 Window::SetVsync under SDL3; z-sort docs (girlfriend's request)
+`Window::SetVsync` queues the swap interval to the render thread and reads SDL3's bool result (vsync never came on
+before); new `Window::GetVsync`; a call before Engine::Init is applied by `Renderer2D::InitThread`. Z-sort: the
+`SetLayerSortZ` brief and RENDERING.md now say it's on by default for every layer, as the code does (code unchanged).
+girlfriend told (reply sent by the planner). Note: `2026-12-13-1500-worker-69.md`.
+
 ## 13 Dec 2026 · #68 A root canvas that lets clicks through (girlfriend's request)
 `UiCanvas::SetClickThrough(bool)` / `IsClickThrough()`: a root canvas marked display-only no longer counts as "over UI"
 in `Ui::OnClick`, so left presses/releases over it reach `Inputs`; hoverable widgets inside it still swallow clicks
