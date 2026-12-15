@@ -10,6 +10,11 @@ Source of S1–S12: `C:\dev\SandCastle\brainstorms\sandcastle-project-setup.md` 
 worker's brief is its task's full text plus that file's Decisions section. Engine-source tasks: one worker at a time.
 
 ## In progress
+- #74 Docs: the smallest safe z gap on a depth-tested layer (`2026-12-14-0030-request-girlfriend-depth-gap-docs.md`)
+  RENDERING.md ("Layers") and the Renderer2D / SetLayerSortZ briefs don't say default.vert scales z by uCamZoom and
+  uReduction before the depth test: too small a z gap rounds to one 24-bit depth value and the quad drawn after is
+  hidden (girlfriend's bubble text). Done when RENDERING.md states the smallest safe gap, with the formula for a
+  camera's planes and zoom, and why. Docs and briefs only. Effort: low
 
 ## Next up
 Requests from girlfriend. Engine-source items one at a time.
