@@ -102,7 +102,7 @@ Defined in [Render/Renderer2D.h](../include/SandCastle/Render/Renderer2D.h). Eve
 | `Renderer2D::AddLayer(name, material)` | Visible layer with custom layer material (composited at end). |
 | `Renderer2D::AddOffscreenLayer(name, samplerIndex, [material])` | Doesn't display. Becomes available as `sampler2D` at `samplerIndex` (1..15) in another layer's shader, and to compute dispatches ([below](#offscreen-layers-in-compute)). Window-sized. |
 | `Renderer2D::AddOffscreenLayer(name, samplerIndex, size, [material])` | The same at a fixed size in pixels (floored to even, at least 2 x 2), kept through window resizes: e.g. a sim grid's resolution. It covers what the window shows, stretched to its size: quads land where they would on screen. |
-| `Renderer2D::SetLayerSortZ(id, true)` | Z-sort quads on this layer. On by default for every layer; `false` skips the sort. |
+| `Renderer2D::SetLayerSortZ(id, true)` | Z-sort quads on this layer. On by default for every layer; `false` skips the sort. Overlapping quads still need a [minimum z gap](#smallest-safe-z-gap). |
 | `Renderer2D::SetLayerScreenSpace(id, vec4Verts)` | Constrain layer to a normalized screen quad (split screen, picture-in-picture). |
 | `Renderer2D::SetLayerMaterial(id, material)` | Swap the layer's compositing material at runtime. |
 | `Renderer2D::SetLayerHeight(id, height)` | Resize a fixed-height layer (on the render thread; an art layer stops following). |
@@ -125,6 +125,36 @@ Only art layers do this: a window-sized layer (`AddLayer`) has one pixel per scr
 Each layer draws into its own target. A target is cleared on the layer's first draw of the frame (quad batch, GPU particle pool, line or wire), not every frame, and a layer nothing drew into isn't composited. Offscreen layers and bound depths (`BindLayerDepth`) are sampled by every composite, drawn this frame or not, so one still holding an older frame is cleared right before the composites. Of the layers, only the window is cleared every frame.
 
 A bound depth whose layer nothing drew into reads 1.0 everywhere. A layer compositor that declares `uniform int uLiveDepth;` is handed, on every composite, a bitmask with bit `sampler2DIndex` set for each bound depth whose layer was drawn into this frame, so it can skip sampling the empty ones (`(uLiveDepth & (1 << slot)) != 0`). The renderer owns that uniform: it is never a material property.
+
+### Smallest safe z gap
+
+On a depth-tested layer (the default, `RenderOptions::SetDepthTest`), smaller z is in front, and two overlapping quads need a minimum z gap. With an orthographic camera, `SafeGap` in world units is:
+
+```
+step    = (far - near) / ((2^24 - 1) * 2 * Camera::zoom * Camera::GetReduction())
+SafeGap = 2 * step
+```
+
+With a `pxStep`, `Camera::zoom = pxZoom / pxStep`, so `SafeGap = (far - near) * pxStep / ((2^24 - 1) * pxZoom * reduction)`.
+
+**Example:** planes -400, 400, `pxStep` 360, reduction 1 (1080p):
+
+| pxZoom | One depth step | Safe gap |
+|---|---|---|
+| 3 | 0.0029 | 0.0057 |
+| 1 | 0.0086 | 0.017 |
+| 2/3 | 0.013 | 0.026 |
+| 0.215 | 0.040 | 0.080 |
+
+A gap of 0.01 is just over one step at pxZoom 1 and under one at 2/3, where the front quad is hidden at some z values and not at others. **Take the gap at the furthest zoom out the game reaches, or simply use whole units**: 1 is safe at any usual zoom and planes.
+
+Why:
+- `default.vert` multiplies z, like x and y, by `uCamZoom * uReduction` before the projection (`uCamZoom` is `2 * Camera::zoom`). Zooming out shrinks z gaps too. GPU particles do the same.
+- The orthographic projection maps `far - near` onto the depth range 0..1, and a layer's depth buffer stores that in 24 bits (`GL_DEPTH_COMPONENT24`): `2^24 - 1` steps. Wider planes make each step bigger.
+- The depth function is OpenGL's default, `GL_LESS`: at an equal stored depth, the quad drawn first stays and the later one is hidden. Z-sorting (`SetLayerSortZ`) draws the far quad first, so the one lost is the one meant to be in front. Quads at exactly the same z are sorted in no particular order, so either can win.
+- Under one step, two z values can round to the same depth, depending on where they fall. From one step up they differ in exact maths, but the shader's 32-bit floats can be off by a fraction of a step: the second step is the margin for that.
+
+A material with the depth test off has no minimum gap: draw order decides, so the z-sort alone is enough. The formula is for `default.vert` and shaders that scale z like it. The UI's `ui.vert` ignores the camera's zoom and planes (`z * uReduction * uPpu` goes straight to NDC), and its widgets' whole-unit gaps are far above its step. A perspective camera's depth isn't linear, so the formula doesn't hold there.
 
 ### Reading the layers below
 
@@ -450,6 +480,7 @@ Sample and test: `Tests/src/SimTextureTest.h` (windowed, closes by itself): a 64
 - `Camera::Constraints` for pixel-perfect rendering — call `SetDefault()` for a 16:9 360p baseline.
 - With `pxStep` constraints active, the renderer snaps quads to the pixel grid of their layer's framebuffer in `DrawQuad`, translation-only. Without this, centered origins on odd-sized sprites put corners on half pixels at odd scales (1x at 360p, 3x at 1080p) and nearest sampling drops/doubles texel rows. Only quads that can be texel-aligned are snapped — unrotated, whole-pixel size; rotated or fractionally scaled quads (spinning particles, text glyphs) would just wobble. `SetPxZoom` also snaps so the screen-pixels-per-texel scale stays whole (`SnapPxZoom(x)` gives the pxZoom it would land on, without setting it).
 - Easing between zoom steps: each frame `SetPxZoomUnsnapped(lerp(from, to, t))` with `from` / `to` from `SnapPxZoom`, then `SetPxZoom(to)` at the end. Resizes keep an unsnapped zoom until the next `SetPxZoom`; art layers follow it ([Art layers zoomed out](#art-layers-zoomed-out)). `GetPxZoom` is the pxZoom in use.
+- The near/far planes and the zoom set the [smallest safe z gap](#smallest-safe-z-gap) between overlapping quads.
 - `WorldToScreen` / `ScreenToWorld` for hit testing.
 
 ## Stats

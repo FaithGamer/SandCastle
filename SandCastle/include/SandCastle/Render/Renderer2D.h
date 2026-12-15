@@ -301,6 +301,7 @@ namespace SandCastle
 		static void SetDefaultBatchMaterial(Material* material);
 
 		/// @brief Add a layer on the bottom of the render queue.
+		/// Its quads are depth tested by default: see SetLayerSortZ for the smallest safe z gap.
 		/// The order cannot be changed ever again, and the layers cannot be removed.
 		/// @param name A friendly identifier.
 		/// @return The identifier to use when refering to this layer.
@@ -330,6 +331,9 @@ namespace SandCastle
 		/// @brief Set true to draw sprites on this layer sorted by Z position.
 		/// Set to true if you want to ensure coherent drawing of overlapping sprites.
 		/// On by default for every layer. Set to false if you want maximum speed (skips a sort per layer per frame).
+		/// Smaller z is in front. With the depth test on, overlapping quads need a minimum z gap,
+		/// bigger when zoomed out or with wider camera planes (whole units are safe): too small,
+		/// the front quad is hidden. Formula: docs/RENDERING.md, "Smallest safe z gap".
 		static void SetLayerSortZ(LayerID layer, bool zsort);
 		/// @brief Add a layer that won't display but can be used in the shader of other layers.
 		/// Usage example: normal map.

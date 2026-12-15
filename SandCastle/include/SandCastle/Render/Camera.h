@@ -59,7 +59,10 @@ namespace SandCastle
 		void SetAspectRatio(float aspectRatio);
 		/// @brief Override the projection aspect ratio from a Vec2u dimension pair.
 		void SetAspectRatio(Vec2u xOverY);
+		/// @brief Near clipping plane. The wider the near-far range, the bigger the z gap
+		/// overlapping quads need (docs/RENDERING.md, "Smallest safe z gap").
 		void SetNearClippingPlane(float nearClippingPlane);
+		/// @brief Far clipping plane. See SetNearClippingPlane for what the range costs.
 		void SetFarClippingPlane(float farClippingPlane);
 		/// @brief Pixel perfect zoom according to constraints.
 		/// The zoom snaps to values keeping a whole number of screen pixels per
