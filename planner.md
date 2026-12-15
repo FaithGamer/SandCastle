@@ -109,3 +109,5 @@
   archived.
 - (13 Dec 2026) Leftover folder from #73: `.claude/worktrees/adoring-shirley-ee2be2`; delete once
   w73-instanced-particles is archived.
+- (15 Dec 2026) Leftover folder from #74: `.claude/worktrees/stoic-goldberg-310717`; delete once w74-depth-gap-docs is
+  archived.

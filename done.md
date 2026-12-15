@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 15 Dec 2026 · #74 Docs: the smallest safe z gap (girlfriend's request)
+RENDERING.md has a "Smallest safe z gap" section (formula, example table, why), with pointers in the SetLayerSortZ,
+AddLayer and near/far clipping plane briefs. girlfriend's bubble text, 0.01 in front of its fill, vanished depending on
+the zoom because z is scaled by the zoom before a 24-bit depth test. Docs and comments only. girlfriend told (reply
+sent by the planner). Note: `2026-12-15-1220-worker-74.md`.
+
 ## 13 Dec 2026 · #73 GPU particles as instanced quads (#72's follow-up)
 GPU particle pools draw one instanced 4-vertex quad per live-span slot (instanced attributes from a second VAO,
 `glDrawArraysInstancedBaseInstance`) instead of points expanded by a geometry shader (slow on AMD). Same maths, corner
