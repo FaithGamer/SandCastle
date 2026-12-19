@@ -2,6 +2,10 @@
 
 Newest first. Only the planner writes this file.
 
+## #75 Vendor libs without /GL
+- #75: in SandCastle.sln, Rebuild Solution in Release|x64: imgui, box2d, glad and SDL3 rebuild before SandCastle; then
+  link girlfriend Release|x64: no C1047/LNK1257. Same in Debug|x64 (and Distrib|x64 if you ship from it).
+
 ## #73 Instanced GPU particles
 - #73: in Tests main.cpp `#include "WeakGpuBench.h"` and call `WeakGpuBench();`, Release: ~1.5 min, closes by itself;
   the "WeakGpuBench: results" table shows "span inst (#73)" at or below "span gs (#72)" at every count; the fading

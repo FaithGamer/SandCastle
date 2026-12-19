@@ -3,6 +3,12 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 19 Dec 2026 · #75 Vendor libs survive a compiler update (girlfriend's request)
+imgui, box2d, glad and SDL3 build without /GL in x64 Release and Distrib, so their libs link with any later compiler
+(a VS update gave C1047/LNK1257 in every game's Release link). SandCastle.sln's x64 configs now build them (Distrib|x64
+builds their Release|x64, which the engine's Distrib merges). BUILD.md says what to rebuild after a VS update; the
+engine and games keep /GL. girlfriend told (reply sent by the planner). Note: `2026-12-19-2244-worker-75.md`.
+
 ## 15 Dec 2026 · Brainstorm 3d-voxel-engine: no 3D engine work for now
 Outperforming Unreal means more destruction before a better picture: physics leads, rendering follows. The user looks
 into physics (Box3D, Jolt, or our own) in a bigpile brainstorm; a 3D voxel engine in SandCastle waits for what that

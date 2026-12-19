@@ -111,3 +111,5 @@
   w73-instanced-particles is archived.
 - (15 Dec 2026) Leftover folder from #74: `.claude/worktrees/stoic-goldberg-310717`; delete once w74-depth-gap-docs is
   archived.
+- (19 Dec 2026) Leftover folder from #75: `.claude/worktrees/cranky-mclean-5cc9fd`; delete once w75-vendor-libs is
+  archived.
