@@ -3,6 +3,11 @@
 What was done, when and why, newest first. Only the planner writes this file. Read it only when needed (a regression,
 the history).
 
+## 15 Dec 2026 · Brainstorm 3d-voxel-engine: no 3D engine work for now
+Outperforming Unreal means more destruction before a better picture: physics leads, rendering follows. The user looks
+into physics (Box3D, Jolt, or our own) in a bigpile brainstorm; a 3D voxel engine in SandCastle waits for what that
+finds. No tasks. Notes: `brainstorms/3d-voxel-engine.md`; report `2026-12-15-1245-brainstorm-3d-voxel-engine.md`.
+
 ## 15 Dec 2026 · #74 Docs: the smallest safe z gap (girlfriend's request)
 RENDERING.md has a "Smallest safe z gap" section (formula, example table, why), with pointers in the SetLayerSortZ,
 AddLayer and near/far clipping plane briefs. girlfriend's bubble text, 0.01 in front of its fill, vanished depending on
