@@ -63,6 +63,28 @@ match), and `<out>/src/glad.c` to `vendor/glad/src/glad.c`. `khrplatform.h` stay
 reference of `SandCastle.vcxproj`, so the next solution build rebuilds it. (`--reproducible`, glad's packaged spec,
 fails to parse on Windows with 0.1.36; the command above downloads the latest `gl.xml`.)
 
+### Built in the solution, without /GL
+
+`SandCastle.sln` builds four vendor projects before the engine: imgui, box2d, glad and SDL3 (`SandCastle.vcxproj`
+depends on them). Their x64 libs go to `vendor/bin/x64-Debug` and `vendor/bin/x64-Release`, and the Librarian step
+merges them (with freetype and `steam_api64.lib`) into `SandCastle.lib`. The engine's Distrib merges the Release
+vendor libs, so the solution's Distrib|x64 builds the vendor projects' Release|x64. FreeType isn't in the solution:
+its `freetype.lib` is prebuilt.
+
+The vendor projects build without whole-program optimization (no `/GL`, so no link-time code generation in their
+libs). A `/GL` object holds compiler-internal code that only the exact compiler that made it can link: after a Visual
+Studio update, a stale vendor lib merged into `SandCastle.lib` made every game's Release link fail (C1047, then
+LNK1257 "created by a different version of the compiler"). Plain objects link with any newer compiler. The cost is
+small: the hot code (Box2D's solver) is optimised inside its own files and the math helpers are inline headers; only
+cross-library inlining at the game's link is lost. imgui is debug UI, glad is a table of GL function pointers, and
+SDL3's Release never used `/GL`. The engine itself and the games keep `/GL`, since they're rebuilt together.
+
+**After a Visual Studio update:** in `SandCastle.sln`, Rebuild Solution in Debug|x64 and in Release|x64 (and in
+Distrib|x64 if you ship from it). That rebuilds the vendor libs and the engine with the new compiler. Then rebuild
+each game. If a game's Release link still says C1047 or LNK1257, some lib in its link was built by the old compiler:
+rebuild that project (a `freetype.lib` built with `/GL` would need rebuilding from
+`vendor/freetype-2.14.1/builds/windows/vc2010/freetype.vcxproj`; its project doesn't use `/GL` today).
+
 Updating a dependency: drop new headers under `include/`, rebuild the dep's `.lib` into `vendor/`, and update `done.txt`.
 
 `credits.txt` (engine root) lists every library a shipped build carries, with the license notices they require (Dear ImGui is left out: it is only in `SC_IMGUI` builds). Each game's export writes it into the package's root `credits.txt`, after the game's own credits. Adding, removing or updating a dependency means updating this file.
